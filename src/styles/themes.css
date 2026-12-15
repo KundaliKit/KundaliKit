@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+  --font-ui: "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+
+  --canvas-light: #f5f5f2;
+  --canvas-dark: #0d1b2a;
+  --surface-dark: #1b263b;
+  --ink-light: #0d1b2a;
+  --ink-dark: #e0e1dd;
+  --muted-light: #4e5d71;
+  --muted-dark: #b7c4d6;
+  --accent-light: #415a77;
+  --accent-dark: #afc6e5;
+  --accent-ink-dark: #0d1b2a;
+  --line-light: #d6dcdf;
+  --line-dark: #3b4c66;
+  --control-line-light: #7e8e9f;
+  --control-line-dark: #778da9;
+  --chart-line-light: #b4c0ce;
+  --chart-line-dark: #566e8a;
+
+  --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+  --surface: light-dark(#fff, var(--surface-dark));
+  --surface-muted: color-mix(in srgb, var(--canvas) 66%, var(--surface));
+  --ink: light-dark(var(--ink-light), var(--ink-dark));
+  --muted: light-dark(var(--muted-light), var(--muted-dark));
+  --accent: light-dark(var(--accent-light), var(--accent-dark));
+  --accent-ink: light-dark(#fff, var(--accent-ink-dark));
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  --accent-outline: color-mix(in srgb, var(--accent) 39%, var(--line));
+  --accent-hover: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  --line: light-dark(var(--line-light), var(--line-dark));
+  --control-line: light-dark(var(--control-line-light), var(--control-line-dark));
+  --control: light-dark(#fff, color-mix(in srgb, var(--surface-dark) 62%, var(--canvas-dark)));
+  --chart-line: light-dark(var(--chart-line-light), var(--chart-line-dark));
+  --chart-highlight: var(--accent-soft);
+  --chart-marker: var(--accent);
+  --danger: light-dark(#962f2f, #ffb2b7);
+  --danger-surface: light-dark(#fff1ef, #3a222d);
+  --popover-shadow: 0 12px 32px light-dark(#0d1b2a24, #0007);
+}
+
+:root[data-palette='sapphire'] {
+  --canvas-light: #f1f6fb;
+  --canvas-dark: #081431;
+  --surface-dark: #12234b;
+  --ink-light: #101e49;
+  --ink-dark: #edf4ff;
+  --muted-light: #425779;
+  --muted-dark: #adc3e0;
+  --accent-light: #072ac8;
+  --accent-dark: #a2d6f9;
+  --accent-ink-dark: #081431;
+  --line-light: #d2dfee;
+  --line-dark: #345184;
+  --control-line-light: #748cac;
+  --control-line-dark: #6985b5;
+  --chart-line-light: #afc7e3;
+  --chart-line-dark: #5375a9;
+}
+
+:root[data-mode='light'] { color-scheme: light; }
+:root[data-mode='dark'] { color-scheme: dark; }

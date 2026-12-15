@@ -1,0 +1,52 @@
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-website
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check out Pages repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ github.repository_owner }}.github.io
+          ref: main
+          ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
+          path: pages-output
+      - name: Retain recent assets for cached pages
+        run: node .github/scripts/retain-previous-assets.mjs pages-output dist
+      - name: Publish built site
+        working-directory: pages-output
+        run: |
+          git rm -r --ignore-unmatch -- .
+          cp -a ../dist/. .
+          touch .nojekyll
+          git add --all
+          if git diff --cached --quiet; then
+            echo 'The published site is already up to date.'
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Publish Kundali Kit'
+          git push origin HEAD:main

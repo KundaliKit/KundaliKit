@@ -1,0 +1,279 @@
+import { Temporal } from '@js-temporal/polyfill'
+import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
+import { dashaYearDays } from '../astro/dasha.ts'
+import { formatDateParts } from '../shared/dateFormat.ts'
+import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
+import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
+import { messages, terms, type HoroscopeTerms, type Language } from '../shared/language.ts'
+import type { ChartStyle, DateFormat, Digits } from '../settings/settings.ts'
+
+const chartCells = [11, 0, 1, 2, 10, null, null, 3, 9, null, null, 4, 8, 7, 6, 5]
+const northBoxes = [
+  [145, 72, 110, 56], [60, 5, 80, 50], [4, 65, 53, 70], [45, 172, 110, 56],
+  [4, 265, 53, 70], [60, 345, 80, 50], [145, 272, 110, 56], [260, 345, 80, 50],
+  [343, 265, 53, 70], [245, 172, 110, 56], [343, 65, 53, 70], [260, 5, 80, 50],
+] as const
+const SkyExplorer = lazy(() => import('../sky/SkyExplorer.tsx'))
+const sections = ['summary', 'charts', 'tables', 'strengths', 'periods', 'explorer'] as const
+type ReportSection = (typeof sections)[number]
+
+interface ChartProps {
+  title?: string
+  division?: DivisionalChart['division']
+  placements: ChartPlacement[]
+  labels: string[]
+  shortLabels?: string[]
+  words: HoroscopeTerms
+  degrees?: Partial<Record<ChartPlacement['id'], string>>
+  style: ChartStyle
+  formatNumber: (value: number) => string
+  houseLabel: string
+  houseBased?: boolean
+}
+
+interface DataTableProps {
+  title: string
+  headings: ReactNode[]
+  rows: ReactNode[][]
+  footer?: ReactNode[]
+  numeric?: number[]
+}
+
+interface ReportProps {
+  report: ReportData
+  language: Language
+  digits: Digits
+  dateFormat: DateFormat
+  chartStyle: ChartStyle
+  reportRef: Ref<HTMLElement>
+}
+
+type Fact = [label: string, value: ReactNode]
+
+function Chart({ title, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseBased = false }: ChartProps) {
+  const ascendant = placements.find(({ id }) => id === 'ascendant')?.cell
+  if (style === 'north' && ascendant !== undefined) {
+    const houses = northChartHouses(placements, houseBased)
+    const description = houses.map(({ house, cell, placements: points }) =>
+      `${houseLabel} ${formatNumber(house)}, ${labels[cell]}: ${points.map(({ id }) => `${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`).join(', ')}`).join('; ')
+    return <figure className="chart" data-division={division}>
+      {title && <figcaption>{title}</figcaption>}
+      <svg className="north-chart" viewBox="0 0 400 400" role="img" aria-label={description}>
+        <rect x="1" y="1" width="398" height="398" className="north-chart-background" />
+        <path className="north-chart-lines" d="M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z" />
+        {houses.map(({ house, cell, placements: points }, index) => {
+          const [x, y, width, height] = northBoxes[index]
+          const columns = width >= 100 && points.length > 4 ? 2 : 1
+          const maxFontSize = columns === 2 ? 10 : width < 75 ? 11 : 14
+          const fontSize = Math.min(maxFontSize, (height - 16) / Math.max(1, Math.ceil(points.length / columns)))
+          return <foreignObject key={house} x={x} y={y} width={width} height={height} aria-hidden="true">
+            <div className="north-house">
+              <span className="north-sign">{houseBased ? formatNumber(house) : formatNumber(cell + 1)}</span>
+              <span className="north-planets" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, fontSize: `${fontSize}px` }}>
+                {points.map(({ id }) => <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>)}
+              </span>
+            </div>
+          </foreignObject>
+        })}
+      </svg>
+    </figure>
+  }
+  return (
+    <figure className="chart" data-division={division}>
+      {title && <figcaption>{title}</figcaption>}
+      <div className="chart-grid">
+        {chartCells.map((cell, index) => cell !== null && (
+            <div key={cell} className={`chart-cell${cell === ascendant ? ' rising' : ''}`}
+              style={{ gridRow: Math.floor(index / 4) + 1, gridColumn: index % 4 + 1 }}>
+              <span className="chart-sign" title={labels[cell]}>
+                {shortLabels ? <>
+                  <span className="chart-sign-full">{labels[cell]}</span>
+                  <span className="chart-sign-short" aria-label={labels[cell]}>{shortLabels[cell]}</span>
+                </> : labels[cell]}
+              </span>
+              <span className="chart-planets">{placements.filter((placement) => placement.cell === cell).map(({ id }) => (
+                <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`} aria-label={`${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>
+              ))}</span>
+            </div>
+        ))}
+        <span className="chart-center" aria-hidden="true"><span>✦</span></span>
+      </div>
+    </figure>
+  )
+}
+
+function DataTable({ title, headings, rows, footer, numeric = [] }: DataTableProps) {
+  const alignment = (column: number) => numeric.includes(column) ? 'numeric' : undefined
+  return (
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={title}>
+      <table aria-label={title}>
+        <thead><tr>{headings.map((heading, index) => <th key={index} scope="col" className={alignment(index)}>{heading}</th>)}</tr></thead>
+        <tbody>{rows.map(([first, ...cells], index) => (
+          <tr key={index}><th scope="row">{first}</th>{cells.map((cell, column) => <td key={column} className={alignment(column + 1)}>{cell}</td>)}</tr>
+        ))}</tbody>
+        {footer && <tfoot><tr><th scope="row">{footer[0]}</th>{footer.slice(1).map((cell, index) => <td key={index} className={alignment(index + 1)}>{cell}</td>)}</tr></tfoot>}
+      </table>
+    </div>
+  )
+}
+
+function Facts({ entries, className = '' }: { entries: Fact[]; className?: string }) {
+  return <dl className={`facts${className ? ` ${className}` : ''}`}>{entries.map(([label, value]) => (
+    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+  ))}</dl>
+}
+
+export default function Report({ report, language, digits, dateFormat, chartStyle, reportRef }: ReportProps) {
+  const [section, setSection] = useState<ReportSection>('summary')
+  const copy = messages[language]
+  const words = terms[language]
+  const { input, birth, panchanga, ayanamsa } = report
+  const isHoroscope = report.mode === 'horoscope'
+  const locale = `${language}-IN-u-nu-${digits}`
+  const number = new Intl.NumberFormat(locale)
+  const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const angle = (value: number) => `${decimal.format(value)}°`
+  const date = Temporal.PlainDate.from(input.date)
+  const localTime = Temporal.PlainTime.from(input.time)
+  const dashaDate = (value: Date) => {
+    const local = Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
+    return `${formatDateParts(local, dateFormat, locale)} ${local.toPlainTime().toLocaleString(locale, { timeStyle: 'short', hourCycle: 'h23' })}`
+  }
+  const printDate = (value: Date) => {
+    const local = Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
+    return formatDateParts(local, dateFormat, locale)
+  }
+  const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
+  const active = (key: ReportSection) => `report-section${section === key ? '' : ' inactive'}`
+  const title = isHoroscope ? input.name || copy.yourReport : copy.panchangaReport
+  const family: Fact[] = isHoroscope ? [
+    [copy.sex, input.sex ? copy[input.sex] : undefined], [copy.father, input.father], [copy.mother, input.mother], [copy.gotra, input.gotra],
+  ] : []
+  const filledFamily = family.filter(([, value]) => value)
+  const rasi = isHoroscope ? report.charts.find(({ division }) => division === 1) : undefined
+
+  const degrees = isHoroscope ? Object.fromEntries(report.positions.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))])) : {}
+
+  function vargaChart({ division, placements }: DivisionalChart) {
+    return <Chart key={division} title={`${words.vargas[division]} · D${number.format(division)}`} placements={placements}
+      division={division} labels={words.signs} shortLabels={words.signShort} words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />
+  }
+
+  async function printReport() {
+    if (input.name) await document.fonts.load('400 12px "Noto Sans Devanagari"', input.name).catch(() => [])
+    await document.fonts.ready
+    const style = document.createElement('style')
+    style.textContent = `@media print { @page { @top-left { content: ${JSON.stringify(input.name || '')}; } } }`
+    document.head.append(style)
+    const previousTitle = document.title
+    const name = (input.name || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').trim()
+    const now = new Date()
+    const two = (value: number) => String(value).padStart(2, '0')
+    const timestamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}-${two(now.getMinutes())}-${two(now.getSeconds())}`
+    document.title = name ? `${name} - KundaliKit` : `KundaliKit - ${timestamp}`
+    try { window.print() } finally { document.title = previousTitle; style.remove() }
+  }
+
+  return (
+    <article className="panel report" data-digits={digits} ref={reportRef} tabIndex={-1}>
+      <div className="report-heading">
+        <div>
+          <h2>{title}</h2>
+          <p>{formatDateParts(date, dateFormat, locale)} · {localTime.toLocaleString(locale, { timeStyle: input.time.length > 5 ? 'medium' : 'short', hourCycle: 'h23' })}{input.place && ` · ${input.place}`}</p>
+        </div>
+        {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
+      </div>
+      <div className="report-nav" role="group" aria-label={copy.yourReport}>
+        {(isHoroscope ? sections : ['summary', 'explorer'] as const).map((key) => (
+          <button type="button" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{copy[key]}</button>
+        ))}
+      </div>
+
+      <section className={active('summary')} aria-label={copy.summary}>
+        {isHoroscope && <h3>{copy.panchanga}</h3>}
+        <Facts className="panchanga-facts" entries={[
+          [copy.tithi, <>
+            {words.tithis[panchanga.tithi === 29 ? 15 : panchanga.tithi % 15]} ({decimal.format(panchanga.tithiValue)})
+            <small>{words.pakshas[panchanga.paksha]}</small>
+          </>],
+          [copy.nakshatra, <>
+            {words.nakshatras[panchanga.nakshatra]} ({decimal.format(panchanga.nakshatraValue)})
+            <small>{copy.pada} {number.format(panchanga.pada)}</small>
+          </>],
+          [copy.yoga, `${words.yogas[panchanga.yoga]} (${decimal.format(panchanga.yogaValue)})`],
+          [copy.moonSign, `${words.signs[panchanga.sign]} (${decimal.format(panchanga.rasiValue)})`],
+          [copy.weekday, date.toLocaleString(locale, { weekday: 'long' })],
+          [copy.karana, words.karanas[panchanga.karana]],
+        ]} />
+        <Facts className="context-facts" entries={[
+          [copy.method, `${copy[input.method]} · ${angle(ayanamsa)}`],
+          [copy.latitude, angle(birth.latitude)], [copy.longitude, angle(birth.longitude)],
+          [copy.utcOffset, `UTC${birth.offset}`],
+        ]} />
+        {filledFamily.length > 0 && <><h3>{copy.familyDetails}</h3><Facts className="family-facts" entries={filledFamily} /></>}
+        {isHoroscope && <div className="charts chart-preview">{report.charts.filter(({ division }) => division === 1 || division === 9).map(vargaChart)}</div>}
+      </section>
+
+      {section === 'explorer' && <section className="sky-explorer" aria-label={copy.explorer}>
+        <Suspense fallback={<p className="hint">{copy.working}</p>}>
+          <SkyExplorer report={report} language={language} locale={locale} dateFormat={dateFormat} />
+        </Suspense>
+      </section>}
+      {isHoroscope && <>
+        <section className={active('tables')} aria-label={copy.tables}>
+          <h3>{copy.positions}</h3>
+          <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
+            rows={report.positions.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
+              words.planets[id], words.signs[sign], angle(longitude), words.nakshatras[nakshatra], number.format(pada),
+              id === 'ascendant' ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
+            ])} />
+          <div className="report-bhavas">
+            <h3>{copy.bhavas}</h3>
+            <Facts entries={[[copy.siderealTime, decimal.format(report.bhavas.siderealTime)], [copy.obliquity, angle(report.bhavas.obliquity)]]} />
+            <DataTable title={copy.bhavas} numeric={[2, 3]} headings={[copy.house, copy.name, copy.beginning, copy.midpoint]}
+              rows={report.bhavas.houses.map((house) => [number.format(house.number), words.bhavas[house.number - 1], angle(house.start), angle(house.midpoint)])} />
+          </div>
+          <h3>{copy.vargas}</h3>
+          <DataTable title={copy.vargas} headings={[copy.planet, ...report.charts.map(({ division }) => `D${number.format(division)}`)]}
+            rows={report.positions.map(({ id, vargas }) => [words.planets[id], ...vargas.map((sign) => (
+              <abbr title={words.signs[sign]}>{words.signShort[sign]}</abbr>
+            ))])} />
+        </section>
+
+        {rasi && <section className="report-section print-rasi" aria-label={words.vargas[1]}>
+          {vargaChart(rasi)}
+        </section>}
+
+        <section className={active('strengths') + ' report-strengths'} aria-label={copy.strengths}>
+          <h3>{copy.ashtakaTitle}</h3>
+          <DataTable title={copy.ashtakaTitle} numeric={words.signShort.map((_, index) => index + 1)} headings={[copy.planet, ...words.signShort.map((abbr, index) => (
+            <abbr title={words.signs[index]}>{abbr}</abbr>
+          ))]} rows={report.ashtakavarga.rows.map(({ planet, scores }) => [words.planets[planet], ...scores.map((score) => number.format(score))])}
+          footer={[copy.totals, ...report.ashtakavarga.totals.map((total) => number.format(total))]} />
+        </section>
+
+        <section className={active('charts') + ' report-charts'} aria-label={copy.charts}>
+          <h3>{copy.charts}</h3>
+          <div className="charts">
+            {report.charts.map(vargaChart)}
+            <Chart title={copy.chartBhava} placements={report.bhavaChart} labels={report.bhavas.houses.map(({ number: house }) => `${copy.house} ${number.format(house)}`)} words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} houseBased />
+          </div>
+        </section>
+
+        <section className={active('periods') + ' report-periods'} aria-label={copy.periods}>
+          <h3>{copy.dashaTitle}</h3>
+          <p className="hint dasha-convention">{number.format(dashaYearDays)} {copy.dashaDaysPerYear} · {copy.dashaTimeZone} {birth.timeZone}</p>
+          <div className="dasha-list">
+            {report.dashas.map(({ lord, start, end, subperiods }) => (
+              <section className="dasha" key={lord}>
+                <h4>{words.planets[lord]} <small>{dashaDate(start)} – {dashaDate(end)}</small></h4>
+                <DataTable title={`${words.planets[lord]} · ${copy.subperiod}`} headings={[copy.subperiod, copy.from, copy.until]}
+                  rows={subperiods.map((period) => [words.planets[period.lord], dashaDateDisplay(period.start), dashaDateDisplay(period.end)])} />
+              </section>
+            ))}
+          </div>
+        </section>
+      </>}
+    </article>
+  )
+}

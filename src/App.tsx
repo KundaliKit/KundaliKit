@@ -1,0 +1,335 @@
+import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import type { Appearance } from './settings/appearance.ts'
+import AppearanceControls from './settings/AppearanceControls.tsx'
+import CoordinatesInput from './calculator/CoordinatesInput.tsx'
+import DateInput from './calculator/DateInput.tsx'
+import { BirthInputError, currentLocalTime, formatBirthTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
+import type { AyanamsaMethod } from './astro/ephemeris.ts'
+import type { ReportData, ReportMode, Sex } from './astro/horoscope.ts'
+import { languages, messages, type Language } from './shared/language.ts'
+import { monitorAppUpdates, refreshForBuild } from './shared/appUpdates.ts'
+import PlaceSearch from './calculator/PlaceSearch.tsx'
+import Report from './report/Report.tsx'
+import Settings from './settings/Settings.tsx'
+import { readChartStyle, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, saveChartStyle, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, type ChartStyle, type DateFormat, type SavedPlace, type Digits } from './settings/settings.ts'
+
+const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', hour: '', minute: '', second: '',
+  place: '', latitude: '', longitude: '', timeZone: '' }
+const familyFields = ['father', 'mother', 'gotra'] as const
+type BirthForm = typeof emptyBirth & { method: AyanamsaMethod }
+type TextField = Exclude<keyof BirthForm, 'sex' | 'method'>
+
+export default function App({ appearance }: { appearance: Appearance }) {
+  const [defaultLanguage, setDefaultLanguage] = useState<Language>(readDefaultLanguage)
+  const [language, setLanguage] = useState<Language>(defaultLanguage)
+  const [showSettings, setShowSettings] = useState(() => location.hash === '#settings')
+  const [defaultAyanamsa, setDefaultAyanamsa] = useState(readDefaultAyanamsa)
+  const [digits, setDigits] = useState(readDigits)
+  const [dateFormat, setDateFormat] = useState(readDateFormat)
+  const [chartStyle, setChartStyle] = useState(readChartStyle)
+  const [places, setPlaces] = useState(readSavedPlaces)
+  const [defaultPlace, setDefaultPlace] = useState(() => {
+    const saved = readDefaultPlace()
+    return places.some(item => item.place === saved) ? saved : ''
+  })
+  const [birth, setBirth] = useState<BirthForm>(() => {
+    const place = places.find(item => item.place === defaultPlace)
+    return { ...emptyBirth, ...place, method: defaultAyanamsa }
+  })
+  const [mode, setMode] = useState<ReportMode>('horoscope')
+  const [error, setError] = useState<BirthErrorCode | 'calculation' | 'defaultPlace' | ''>('')
+  const [generating, setGenerating] = useState(false)
+  const [report, setReport] = useState<ReportData | null>(null)
+  const [availableUpdate, setAvailableUpdate] = useState<number | null>(null)
+  const reportRef = useRef<HTMLElement>(null)
+  const copy = messages[language]
+  const isHoroscope = mode === 'horoscope'
+  const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
+
+  useEffect(() => monitorAppUpdates(setAvailableUpdate), [])
+
+  useEffect(() => {
+    const navigate = () => setShowSettings(location.hash === '#settings')
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = showSettings ? copy.settings + ' · ' + copy.brand : copy.brand
+  }, [language, copy.brand, copy.settings, showSettings])
+
+  useEffect(() => {
+    if (report) reportRef.current?.focus()
+  }, [report])
+
+  function updateBirth<Field extends keyof BirthForm>(name: Field, value: BirthForm[Field]) {
+    setBirth((current) => ({ ...current, [name]: value }))
+    setError('')
+  }
+
+  function changePlaces(next: SavedPlace[], edit?: { previous: string; updated: SavedPlace }) {
+    savePlaces(next)
+    setPlaces(next)
+    if (edit) {
+      setBirth(current => current.place === edit.previous ? { ...current, ...edit.updated } : current)
+      if (defaultPlace === edit.previous) {
+        saveDefaultPlace(edit.updated.place)
+        setDefaultPlace(edit.updated.place)
+      }
+      return
+    }
+    if (defaultPlace) {
+      const replacement = next.find(item => item.place.toLocaleLowerCase() === defaultPlace.toLocaleLowerCase())
+      if (!replacement) {
+        saveDefaultPlace('')
+        setDefaultPlace('')
+      } else if (replacement.place !== defaultPlace || replacement !== places.find(item => item.place === defaultPlace)) {
+        saveDefaultPlace(replacement.place)
+        setDefaultPlace(replacement.place)
+        setBirth(current => current.place === defaultPlace ? { ...current, ...replacement } : current)
+      }
+    }
+  }
+
+  function changeDefaultPlace(name: string) {
+    saveDefaultPlace(name)
+    setDefaultPlace(name)
+    const selected = places.find(item => item.place === name)
+    if (selected) {
+      setBirth(current => ({ ...current, ...selected }))
+      setError('')
+    }
+  }
+
+  function changeDefaultLanguage(next: Language) {
+    saveDefaultLanguage(next)
+    setDefaultLanguage(next)
+    setLanguage(next)
+  }
+
+  function changeDefaultAyanamsa(method: AyanamsaMethod) {
+    saveDefaultAyanamsa(method)
+    setDefaultAyanamsa(method)
+    updateBirth('method', method)
+  }
+
+  function changeDigits(next: Digits) {
+    saveDigits(next)
+    setDigits(next)
+  }
+
+  function changeDateFormat(next: DateFormat) {
+    saveDateFormat(next)
+    setDateFormat(next)
+  }
+
+  function changeChartStyle(next: ChartStyle) {
+    saveChartStyle(next)
+    setChartStyle(next)
+  }
+
+  function formatDigits(text: string) {
+    const characters = digits === 'deva' ? '०१२३४५६७८९' : digits === 'knda' ? '೦೧೨೩೪೫೬೭೮೯' : ''
+    return characters ? text.replace(/[0-9]/g, (digit) => characters[Number(digit)]) : text
+  }
+
+  function field(name: TextField) {
+    return {
+      id: name,
+      name,
+      value: birth[name],
+      onChange: (event: ChangeEvent<HTMLInputElement>) => updateBirth(name, event.target.value),
+    }
+  }
+
+  function selectPlace(selection: SavedPlace) {
+    setBirth((current) => ({ ...current, ...selection, timeZone: selection.timeZone || '' }))
+    setError('')
+  }
+
+  async function generateNow() {
+    if (generating) return
+    const saved = places.find(item => item.place === defaultPlace)
+    if (!saved) { setError('defaultPlace'); return }
+    setGenerating(true)
+    setError('')
+    try {
+      const zone = saved.timeZone.trim() || suggestedTimeZone(saved.latitude, saved.longitude)
+      if (!zone) throw new BirthInputError('coordinates')
+      let current
+      try { current = currentLocalTime(new Date(), zone) } catch { throw new BirthInputError('timeZone') }
+      const nextBirth = { ...birth, ...saved, date: current.date, hour: current.hour, minute: current.minute, second: '' }
+      const { hour, minute, second, name, father, mother, gotra, place, ...input } = nextBirth
+      const { generateHoroscope } = await import('./astro/horoscope.ts')
+      const next = generateHoroscope({ ...input, time: formatBirthTime(hour, minute, second), place: place.trim(), name: name.trim(),
+        father: father.trim(), mother: mother.trim(), gotra: gotra.trim(), disambiguation: current.disambiguation }, mode)
+      setBirth(nextBirth)
+      setReport(next)
+    } catch (failure) {
+      if (!(failure instanceof BirthInputError)) console.error(failure)
+      setError(failure instanceof BirthInputError ? failure.code : 'calculation')
+    } finally { setGenerating(false) }
+  }
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (generating) return
+    const form = event.currentTarget
+    setGenerating(true)
+    setError('')
+    try {
+      const { hour, minute, second, name, father, mother, gotra, place, ...input } = birth
+      const time = formatBirthTime(hour, minute, second)
+      const { generateHoroscope } = await import('./astro/horoscope.ts')
+      const next = generateHoroscope({ ...input, time, place: place.trim(), name: name.trim(),
+        father: father.trim(), mother: mother.trim(), gotra: gotra.trim() }, mode)
+      setReport(next)
+    } catch (failure) {
+      if (!(failure instanceof BirthInputError)) console.error(failure)
+      const code = failure instanceof BirthInputError ? failure.code : 'calculation'
+      setError(code)
+      if (code === 'time') form.querySelector<HTMLInputElement>('#hour')?.focus()
+      if (code === 'date') form.querySelector<HTMLInputElement>('#date')?.focus()
+      if (code === 'timeZone' || code === 'ambiguousTime') {
+        const details = form.querySelector<HTMLDetailsElement>('.timezone-details')
+        if (details) details.open = true
+        form.querySelector<HTMLInputElement>('#timeZone')?.focus()
+      }
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  return (
+    <>
+      <header className="site-header">
+        <div className="shell header-content">
+          <a className="brand" href="#"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" />{copy.brand}</a>
+          <div className="header-actions">
+            <button type="button" className="button language-trigger" popoverTarget="language-options" aria-label={copy.language} title={copy.language}>
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9Z" /></svg>
+            </button>
+            <div id="language-options" className="appearance-panel language-panel" popover="auto">
+              <div className="segments" role="group" aria-label={copy.language}>
+                {languages.map(([code, label]) =>
+                  <button type="button" key={code} lang={code} aria-pressed={language === code} onClick={() => {
+                    setLanguage(code)
+                    document.getElementById('language-options')?.hidePopover()
+                  }}>{label}</button>)}
+              </div>
+            </div>
+            <AppearanceControls copy={copy} initial={appearance} />
+            <a className="button settings-link" href="#settings" aria-current={showSettings ? 'page' : undefined}
+              aria-label={copy.settings} title={copy.settings}>
+              <span aria-hidden="true" className="settings-icon">⚙︎</span>
+            </a>
+          </div>
+        </div>
+        {availableUpdate !== null && <div className="update-notice" role="status">
+          <span>{copy.updateAvailable}</span>
+          <button className="button" type="button" onClick={() => refreshForBuild(availableUpdate)}>{copy.refreshApp}</button>
+        </div>}
+      </header>
+      {showSettings && <Settings copy={copy} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
+        digits={digits} onChangeDigits={changeDigits} places={places} onChangePlaces={changePlaces} defaultPlace={defaultPlace} onChangeDefaultPlace={changeDefaultPlace} dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
+      <main className="shell" hidden={showSettings}>
+        <div className="intro">
+          <div>
+            <h1>{isHoroscope ? copy.title : copy.calculatePanchanga}</h1>
+            <p>{isHoroscope ? copy.intro : copy.panchangaIntro}</p>
+          </div>
+          <div className="report-mode">
+            <select aria-label={copy.reportType} id="report-type" value={mode} onChange={(event) => {
+              setMode(event.target.value === 'panchanga' ? 'panchanga' : 'horoscope')
+              setError('')
+            }}>
+              <option value="horoscope">{copy.horoscope}</option>
+              <option value="panchanga">{copy.panchangaReport}</option>
+            </select>
+          </div>
+        </div>
+        <div className={`workspace${report ? "" : " workspace-empty"}`}>
+          <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
+            <div className="form-heading"><h2>{isHoroscope ? copy.birthDetails : copy.panchangaDetails}</h2>
+              <button className="button secondary" type="button" disabled={generating} onClick={generateNow}>{copy.currentTime}</button>
+            </div>
+            <div className="form-fields">
+              {isHoroscope && <div>
+                <label htmlFor="name">{copy.name} <small>({copy.optional})</small></label>
+                <input {...field('name')} lang={language} autoComplete="off" placeholder={copy.nameHint} maxLength={120} />
+              </div>}
+
+              <div className="field-pair birth-when">
+                <div><label htmlFor="date">{isHoroscope ? copy.date : copy.panchangaDate}</label>
+                  <DateInput value={birth.date} format={dateFormat} locale={`${language}-IN-u-nu-${digits}`} invalid={error === 'date'} onChange={value => updateBirth('date', value)} />
+                </div>
+                <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
+                  <span className="field-label" id="time-label">{isHoroscope ? copy.time : copy.panchangaTime}</span>
+                  <div className="clock-fields">
+                    <input {...field('hour')} autoComplete="off" inputMode="numeric" maxLength={2} required aria-label={copy.hour} aria-invalid={error === 'time'} placeholder={copy.hourShort} />
+                    <span aria-hidden="true">:</span>
+                    <input {...field('minute')} autoComplete="off" inputMode="numeric" maxLength={2} required aria-label={copy.minute} aria-invalid={error === 'time'} placeholder={copy.minuteShort} />
+                    <span aria-hidden="true">:</span>
+                    <input {...field('second')} autoComplete="off" inputMode="numeric" maxLength={2} aria-label={`${copy.second} (${copy.optional})`} aria-invalid={error === 'time'} placeholder={copy.secondShort} />
+                  </div>
+                  <p className="hint" id="time-hint">{formatDigits(copy.clockHint)}</p>
+                </div>
+              </div>
+
+              <fieldset className="location-fields">
+                <PlaceSearch placeName={birth.place} places={places} onNameChange={value => {
+                  setBirth(current => ({ ...current, place: value, latitude: '', longitude: '', timeZone: '' }))
+                  setError('')
+                }}
+                  onSelect={selectPlace} copy={copy} label={isHoroscope ? copy.place : copy.panchangaPlace} />
+                <CoordinatesInput id="coordinates" latitude={birth.latitude} longitude={birth.longitude} copy={copy}
+                  invalid={error === 'coordinates'} onChange={coordinates => { setBirth(current => ({ ...current, ...coordinates })); setError('') }} />
+                <details className="timezone-details"><summary>{copy.timeZone} <small>({copy.optional})</small></summary>
+                  <label className="visually-hidden" htmlFor="timeZone">{copy.timeZone}</label>
+                  <input {...field('timeZone')} lang="en" placeholder={suggestedZone || copy.automatic} aria-describedby="time-zone-hint" autoCapitalize="none" spellCheck={false} />
+                  <p className="hint" id="time-zone-hint">{copy.timeZoneHint}</p>
+                </details>
+              </fieldset>
+
+              <div>
+                <label htmlFor="method">{copy.method}</label>
+                <select id="method" name="method" value={birth.method} onChange={(event) => updateBirth('method', event.target.value === 'raman' ? 'raman' : 'lahiri')}>
+                  <option value="lahiri">{copy.lahiri}</option><option value="raman">{copy.raman}</option>
+                </select>
+              </div>
+              {isHoroscope && <details className="family-fields">
+                <summary>{copy.familyDetails} <small>({copy.optional})</small></summary>
+                <div className="field-pair">
+                  {familyFields.map((name) => <div key={name}>
+                    <label htmlFor={name}>{copy[name]}</label><input {...field(name)} lang={language} maxLength={120} />
+                  </div>)}
+                  <div>
+                    <label htmlFor="sex">{copy.sex}</label>
+                    <select id="sex" name="sex" value={birth.sex} onChange={(event) => {
+                      const { value } = event.target
+                      updateBirth('sex', value === 'male' || value === 'female' ? value : '')
+                    }}>
+                      <option value="">—</option><option value="male">{copy.male}</option><option value="female">{copy.female}</option>
+                    </select>
+                  </div>
+                </div>
+              </details>}
+              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href="#settings">{copy.settings}</a></> : error === 'timeZone' ? copy.error[error] : formatDigits(copy.error[error])}</p>}
+              <button className="button primary" type="submit" disabled={generating}>
+                {generating ? copy.working : copy[mode === 'panchanga' ? 'calculatePanchanga' : 'generate']}
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12h18m-7-7 7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </form>
+          {report && <Report key={`${report.mode}:${report.birth.instant.toISOString()}`} report={report}
+            language={language} digits={digits} dateFormat={dateFormat} chartStyle={chartStyle} reportRef={reportRef} />}
+        </div>
+      </main>
+    </>
+  )
+}
+

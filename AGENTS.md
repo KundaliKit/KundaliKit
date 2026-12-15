@@ -1,0 +1,28 @@
+# Kundali Kit
+
+React, TypeScript, and Vite app for Vedic horoscopes and Panchanga. Calculations run in the browser.
+
+## Project map
+
+- `src/astro/`: calculations, time zones, and ephemeris.
+- `src/App.tsx` and `src/calculator/`: calculator and input controls.
+- `src/settings/`, `src/report/`, `src/sky/`: preferences, reports, and Sky Explorer.
+- `src/shared/` and `src/sky/skyLanguage.ts`: shared utilities and translated copy.
+- `src/styles/` and `src/sky/sky.css`: screen, theme, PDF/print, and explorer styles.
+- `test/` and `test/fixtures/`: calculation and regression tests.
+
+## Conventions
+
+- Follow existing TypeScript and React patterns; keep calculations separate from presentation.
+- Update all three languages for user-visible text. Preserve Unicode, accessibility, and responsive layouts.
+- Preserve saved browser preferences and places when changing storage formats.
+- Keep time-zone conversion date-aware and preserve explicit overrides and ambiguous-time handling.
+- Check both South and North Indian chart styles and print output when changing reports.
+- Do not commit secrets or local `.env` files.
+- Follow the concise dropdown guidance in `.agents/skills/ux/SKILL.md` for relevant UI changes.
+
+## Checks
+
+- `npm test` runs the test suite; `npm run build` runs TypeScript checks and builds the app.
+- For calculation changes, also consider `npm run eval:calculations` and the reference fixtures.
+- On Windows PowerShell, use `npm.cmd` if script execution prevents `npm` from running.

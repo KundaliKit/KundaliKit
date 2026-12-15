@@ -1,0 +1,29 @@
+{
+  "name": "kundali-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test \"test/*.test.ts\"",
+    "eval:calculations": "node --experimental-strip-types test/evaluate-accuracy.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
+    "@photostructure/tz-lookup": "^11.8.0",
+    "astronomy-engine": "2.1.19",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "source": {
+    "endpoint": "https://ssd.jpl.nasa.gov/api/horizons.api",
+    "apiDocumentation": "https://ssd-api.jpl.nasa.gov/doc/horizons.html",
+    "manual": "https://ssd.jpl.nasa.gov/horizons/manual.html#obsquan",
+    "retrievedUtc": "2026-12-14",
+    "parameters": {
+      "format": "text",
+      "CENTER": "500@399",
+      "EPHEM_TYPE": "OBSERVER",
+      "TLIST_TYPE": "CAL",
+      "QUANTITIES": "31",
+      "CSV_FORMAT": "YES"
+    },
+    "targets": {
+      "sun": 10,
+      "moon": 301,
+      "mercury": 199,
+      "venus": 299,
+      "mars": 499,
+      "jupiter": 599,
+      "saturn": 699
+    },
+    "solutions": {
+      "sun": {
+        "target": "DE441",
+        "center": "DE441"
+      },
+      "moon": {
+        "target": "DE441",
+        "center": "DE441"
+      },
+      "mercury": {
+        "target": "DE441",
+        "center": "DE441"
+      },
+      "venus": {
+        "target": "DE441",
+        "center": "DE441"
+      },
+      "mars": {
+        "target": "mar099",
+        "center": "DE441"
+      },
+      "jupiter": {
+        "target": "jup365_merged",
+        "center": "jup365_merged"
+      },
+      "saturn": {
+        "target": "sat441l",
+        "center": "DE441"
+      }
+    }
+  },
+  "samples": [
+    {
+      "utc": "1800-01-01T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 280.9390014,
+        "moon": 354.69989,
+        "mercury": 267.9412507,
+        "venus": 234.1503457,
+        "mars": 244.6828818,
+        "jupiter": 84.4641775,
+        "saturn": 128.7656969
+      }
+    },
+    {
+      "utc": "1850-07-01T00:00:00Z",
+      "longitudeDegrees": {
+        "sun": 98.7386643,
+        "moon": 348.7664325,
+        "mercury": 77.8914004,
+        "venus": 129.3040558,
+        "mars": 146.9340895,
+        "jupiter": 166.829064,
+        "saturn": 20.0933518
+      }
+    },
+    {
+      "utc": "1899-12-31T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 279.6433727,
+        "moon": 265.2969812,
+        "mercury": 258.3628101,
+        "venus": 305.7525788,
+        "mars": 283.482545,
+        "jupiter": 241.0379335,
+        "saturn": 267.6585278
+      }
+    },
+    {
+      "utc": "1900-01-01T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 280.6632209,
+        "moon": 279.6163189,
+        "mercury": 259.6392831,
+        "venus": 306.9960853,
+        "mars": 284.2529683,
+        "jupiter": 241.2335461,
+        "saturn": 267.7748827
+      }
+    },
+    {
+      "utc": "1956-03-21T00:00:00Z",
+      "longitudeDegrees": {
+        "sun": 0.3583363,
+        "moon": 107.2258457,
+        "mercury": 345.5876099,
+        "venus": 44.7172036,
+        "mars": 283.84388,
+        "jupiter": 142.6535774,
+        "saturn": 242.7480838
+      }
+    },
+    {
+      "utc": "1976-05-19T00:50:00Z",
+      "longitudeDegrees": {
+        "sun": 58.1751043,
+        "moon": 306.4492675,
+        "mercury": 60.4382655,
+        "venus": 50.0244483,
+        "mars": 121.4366794,
+        "jupiter": 42.6946103,
+        "saturn": 118.3775854
+      }
+    },
+    {
+      "utc": "2000-01-01T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 280.3689092,
+        "moon": 223.323786,
+        "mercury": 271.8892699,
+        "venus": 241.5657794,
+        "mars": 327.9632921,
+        "jupiter": 25.2530685,
+        "saturn": 40.3956366
+      }
+    },
+    {
+      "utc": "2024-04-08T18:00:00Z",
+      "longitudeDegrees": {
+        "sun": 19.3861885,
+        "moon": 19.1832147,
+        "mercury": 24.8070865,
+        "venus": 4.427195,
+        "mars": 343.0401557,
+        "jupiter": 49.042528,
+        "saturn": 344.4536677
+      }
+    },
+    {
+      "utc": "2026-12-14T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 262.5019369,
+        "moon": 321.6920506,
+        "mercury": 252.4570201,
+        "venus": 217.4354807,
+        "mars": 156.3502028,
+        "jupiter": 147.021088,
+        "saturn": 7.9423641
+      }
+    },
+    {
+      "utc": "2050-07-01T00:00:00Z",
+      "longitudeDegrees": {
+        "sun": 99.3986942,
+        "moon": 230.8122404,
+        "mercury": 111.9693095,
+        "venus": 141.5285707,
+        "mars": 325.4257461,
+        "jupiter": 127.3184133,
+        "saturn": 307.5016909
+      }
+    },
+    {
+      "utc": "2100-03-01T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 340.96103,
+        "moon": 228.0285844,
+        "mercury": 314.2630429,
+        "venus": 27.402208,
+        "mars": 59.8152199,
+        "jupiter": 202.4043276,
+        "saturn": 206.09484
+      }
+    },
+    {
+      "utc": "2199-12-31T12:00:00Z",
+      "longitudeDegrees": {
+        "sun": 279.8170207,
+        "moon": 90.5059889,
+        "mercury": 299.3099849,
+        "venus": 254.1484846,
+        "mars": 153.2719931,
+        "jupiter": 334.2572624,
+        "saturn": 328.0059697
+      }
+    }
+  ]
+}

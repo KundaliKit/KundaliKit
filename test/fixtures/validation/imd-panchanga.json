@@ -1,0 +1,50 @@
+{
+  "source": {
+    "publisher": "Positional Astronomy Centre, India Meteorological Department",
+    "edition": "Rashtriya Panchang, Saka Era 1948 (2026–2027), Agrahayana",
+    "calendar": "https://packolkata.imd.gov.in/panchang/en/agrahayana",
+    "methodology": "https://packolkata.imd.gov.in/panchang/en/explanation",
+    "offset": "+05:30"
+  },
+  "days": [
+    {
+      "date": "2026-11-22",
+      "transitions": [
+        { "field": "tithi", "time": "26:38", "before": 12, "after": 13, "event": "Shukla Trayodashi ends" },
+        { "field": "nakshatra", "time": "28:16", "before": 0, "after": 1, "event": "Ashwini ends" },
+        { "field": "yoga", "time": "23:30", "before": 16, "after": 17, "event": "Vyatipata ends" },
+        { "field": "karana", "time": "15:52", "before": 3, "after": 4, "event": "Kaulava ends" }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "transitions": [
+        { "field": "tithi", "time": "30:22", "before": 29, "after": 0, "event": "Amavasya ends" },
+        { "field": "karana", "time": "30:22", "before": 10, "after": 0, "event": "Naga ends" }
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "transitions": [
+        { "field": "tithi", "time": "19:17", "before": 4, "after": 5, "event": "Shukla Panchami ends" },
+        { "field": "nakshatra", "time": "09:13", "before": 21, "after": 22, "event": "Shravana ends" },
+        { "field": "yoga", "time": "13:05", "before": 12, "after": 13, "event": "Vyaghata ends" },
+        { "field": "karana", "time": "19:17", "before": 2, "after": 3, "event": "Balava ends" },
+        { "field": "sign", "time": "22:36", "before": 9, "after": 10, "event": "Moon enters Aquarius" }
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "transitions": [
+        { "field": "sunSign", "time": "10:25", "before": 7, "after": 8, "event": "Sun enters Sagittarius" }
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "transitions": [
+        { "field": "nakshatra", "time": "15:58", "before": 26, "after": 0, "event": "Revati ends" },
+        { "field": "sign", "time": "15:58", "before": 11, "after": 0, "event": "Moon enters Aries" }
+      ]
+    }
+  ]
+}

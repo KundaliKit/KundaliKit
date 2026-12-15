@@ -1,0 +1,169 @@
+import { useState, type FormEvent } from 'react'
+import { Temporal } from '@js-temporal/polyfill'
+import { suggestedTimeZone } from '../astro/birth.ts'
+import CoordinatesInput from '../calculator/CoordinatesInput.tsx'
+import type { SavedPlace } from './settings.ts'
+import type { AyanamsaMethod } from '../astro/ephemeris.ts'
+import { languages, type Language, type MessageCopy } from '../shared/language.ts'
+import type { ChartStyle, DateFormat, Digits } from './settings.ts'
+
+interface SettingsProps {
+  copy: MessageCopy
+  defaultLanguage: Language
+  onChangeDefaultLanguage: (language: Language) => void
+  places: SavedPlace[]
+  onChangePlaces: (places: SavedPlace[], edit?: { previous: string; updated: SavedPlace }) => void
+  defaultPlace: string
+  onChangeDefaultPlace: (place: string) => void
+  dateFormat: DateFormat
+  onChangeDateFormat: (format: DateFormat) => void
+  chartStyle: ChartStyle
+  onChangeChartStyle: (style: ChartStyle) => void
+  defaultAyanamsa: AyanamsaMethod
+  onChangeAyanamsa: (method: AyanamsaMethod) => void
+  digits: Digits
+  onChangeDigits: (digits: Digits) => void
+}
+
+export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa, digits, onChangeDigits, places, onChangePlaces, defaultPlace, onChangeDefaultPlace, dateFormat, onChangeDateFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
+  const [place, setPlace] = useState({ place: '', latitude: '', longitude: '', timeZone: '' })
+  const [editingPlace, setEditingPlace] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  function addPlace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const entry = Object.fromEntries(Object.entries(place).map(([key, value]) => [key, value.trim()])) as unknown as SavedPlace
+    const zone = suggestedTimeZone(entry.latitude, entry.longitude)
+    try {
+      if (!entry.place || !zone) throw new Error()
+      if (entry.timeZone) Temporal.Now.instant().toZonedDateTimeISO(entry.timeZone)
+    } catch { setError(copy.invalidPlace); return }
+    if (places.some(item => item.place !== editingPlace && item.place.toLocaleLowerCase() === entry.place.toLocaleLowerCase())) {
+      setError(copy.duplicatePlace)
+      return
+    }
+    if (editingPlace !== null) {
+      onChangePlaces(places.map(item => item.place === editingPlace ? entry : item), { previous: editingPlace, updated: entry })
+    } else {
+      onChangePlaces([...places, entry])
+    }
+    setPlace({ place: '', latitude: '', longitude: '', timeZone: '' })
+    setEditingPlace(null)
+    setError('')
+  }
+
+  function cancelEdit() {
+    setPlace({ place: '', latitude: '', longitude: '', timeZone: '' })
+    setEditingPlace(null)
+    setError('')
+  }
+
+  function editPlace(item: SavedPlace) {
+    setPlace({ ...item })
+    setEditingPlace(item.place)
+    setError('')
+    document.getElementById('saved-place')?.focus()
+  }
+
+  function downloadPlaces() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(places, null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'kundali-kit-places.json'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return (
+    <main className="shell settings-page" id="settings">
+      <div className="intro">
+        <div>
+          <a className="settings-back" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg><span>{copy.backToCalculator}</span></a>
+          <h1>{copy.settings}</h1>
+        </div>
+      </div>
+      <div className="panel settings-fields">
+        <div className="settings-field">
+          <label htmlFor="chart-style">{copy.chartStyle}</label>
+          <select id="chart-style" value={chartStyle} onChange={event => onChangeChartStyle(event.target.value === 'north' ? 'north' : 'south')}>
+            <option value="south">{copy.southIndian}</option><option value="north">{copy.northIndian}</option>
+          </select>
+        </div>
+        <div className="settings-field">
+          <label htmlFor="date-format">{copy.dateFormat}</label>
+          <select id="date-format" value={dateFormat} onChange={event => onChangeDateFormat(event.target.value === 'mdy' ? 'mdy' : 'dmy')}>
+            <option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
+          </select>
+        </div>
+        <div className="settings-field">
+          <label htmlFor="default-language">{copy.defaultLanguage}</label>
+          <select id="default-language" value={defaultLanguage} onChange={event => {
+            const value = event.target.value
+            if (value === 'en' || value === 'kn' || value === 'hi') onChangeDefaultLanguage(value)
+          }}>
+            {languages.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
+          </select>
+        </div>
+        <div className="settings-field">
+          <div>
+            <label htmlFor="default-ayanamsa">{copy.defaultAyanamsa}</label>
+            <p className="hint" id="default-ayanamsa-hint">{copy.defaultAyanamsaHint}</p>
+          </div>
+          <select id="default-ayanamsa" aria-describedby="default-ayanamsa-hint" value={defaultAyanamsa}
+            onChange={(event) => onChangeAyanamsa(event.target.value === 'lahiri' ? 'lahiri' : 'raman')}>
+            <option value="raman">{copy.raman}</option>
+            <option value="lahiri">{copy.lahiri}</option>
+          </select>
+        </div>
+        <div className="settings-field">
+          <label htmlFor="digits">{copy.digitsLabel}</label>
+          <select id="digits" value={digits}
+            onChange={(event) => onChangeDigits(event.target.value === 'knda' ? 'knda' : event.target.value === 'deva' ? 'deva' : 'latn')}>
+            <option value="latn">{copy.englishDigits} (0–9)</option>
+            <option value="knda">{copy.kannadaDigits} (೦–೯)</option>
+            <option value="deva">{copy.devanagariDigits} (०–९)</option>
+          </select>
+        </div>
+      </div>
+      <section className="panel saved-places">
+        <h2>{copy.savedPlaces}</h2>
+        <form onSubmit={addPlace} className="saved-place-form" autoComplete="off">
+          {(['place', 'timeZone'] as const).map(key => <div key={key}>
+            <label htmlFor={`saved-${key}`}>{key === 'place' ? copy.panchangaPlace : copy[key]}{key === 'timeZone' && ` (${copy.optional})`}</label>
+            <input id={`saved-${key}`} value={place[key]} required={key !== 'timeZone'}
+              placeholder={key === 'timeZone' ? suggestedTimeZone(place.latitude, place.longitude) || copy.automatic : undefined}
+              onChange={event => setPlace({ ...place, [key]: event.target.value })} />
+          </div>)}
+          <CoordinatesInput id="saved-coordinates" latitude={place.latitude} longitude={place.longitude} copy={copy}
+            onChange={coordinates => setPlace(current => ({ ...current, ...coordinates }))} />
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <div className="saved-place-form-actions">
+            <button className="button" type="submit">{editingPlace === null ? copy.addPlace : copy.savePlace}</button>
+            {editingPlace !== null && <button className="button" type="button" onClick={cancelEdit}>{copy.cancelEdit}</button>}
+          </div>
+        </form>
+        {places.length > 0 && <><div className="saved-place-table" role="region" aria-label={copy.savedPlaces} tabIndex={0}>
+          <table><thead><tr><th scope="col">{copy.panchangaPlace}</th><th scope="col">{copy.defaultPlace}</th><th scope="col">{copy.placeActions}</th></tr></thead>
+          <tbody>{places.map((item, index) => <tr key={item.place}>
+          <th scope="row"><span className="saved-place-name">{item.place}</span><span className="saved-place-coordinates">{item.latitude}, {item.longitude}{item.timeZone && ` · ${item.timeZone}`}</span></th>
+          <td>
+            <button className="button default-place-button" type="button" aria-pressed={defaultPlace === item.place}
+              aria-label={`${defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}: ${item.place}`}
+              onClick={() => onChangeDefaultPlace(defaultPlace === item.place ? '' : item.place)}>{defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}</button>
+          </td><td><div className="saved-place-actions">
+            <button className="button icon-button" type="button" aria-label={`${copy.editPlace}: ${item.place}`} title={copy.editPlace} onClick={() => editPlace(item)}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+            </button>
+            <button className="button icon-button" type="button" aria-label={`${copy.removePlace}: ${item.place}`} title={copy.removePlace} onClick={() => {
+              if (editingPlace === item.place) cancelEdit()
+              onChangePlaces(places.filter((_, i) => i !== index))
+            }}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6" /></svg>
+            </button>
+          </div>
+          </td>
+        </tr>)}</tbody></table></div><button className="button" type="button" onClick={downloadPlaces}>{copy.downloadPlaces}</button></>}
+      </section>
+    </main>
+  )
+}

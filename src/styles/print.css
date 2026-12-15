@@ -1,0 +1,85 @@
+.print-rasi, .print-date { display: none; }
+
+@media print {
+  @page {
+    margin: 12mm;
+    border-top: 0.5pt solid #000;
+    border-bottom: 0.5pt solid #000;
+    padding: 3mm 0;
+    font-family: "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif;
+
+    @top-right {
+      content: counter(page);
+      font-size: 9pt;
+    }
+    @bottom-left { content: "Kundali Kit"; font-size: 9pt; }
+    @bottom-right { content: "https://kundalikit.github.io/"; font-size: 9pt; }
+  }
+  @page kannada-digits {
+    @top-right { content: counter(page, kannada); }
+  }
+  @page devanagari-digits {
+    @top-right { content: counter(page, devanagari); }
+  }
+
+  :root:root {
+    color-scheme: light;
+    --canvas: #fff;
+    --surface: #fff;
+    --surface-muted: #f6f6f6;
+    --control: #fff;
+    --ink: #000;
+    --muted: #000;
+    --accent: #252525;
+    --accent-soft: #edf1f5;
+    --accent-outline: #9c9c9c;
+    --line: #000;
+    --chart-line: #000;
+    --chart-highlight: #f0f0f0;
+    --chart-marker: #444;
+  }
+
+  .site-header, .intro, .birth-form, .report-nav, .report-heading button, .report .sky-explorer,
+  .chart-preview, main.settings-page, main.shell[hidden], .report-charts [data-division='1'] { display: none; }
+  main.shell, .workspace { display: block; width: auto; margin: 0; padding: 0; }
+  .report { border: 0; outline: none; }
+  .report[data-digits='knda'] { page: kannada-digits; }
+  .report[data-digits='deva'] { page: devanagari-digits; }
+  .report-heading { margin-bottom: 15px; padding: 0; border: 0; }
+  .report-section { display: block; padding: 0; }
+  .report-section + .report-section { margin-top: 24px; }
+  .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts:has(.north-chart) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .print-rasi { break-after: avoid; }
+  .print-rasi .chart { max-width: 360pt; margin-inline: auto; }
+  .print-rasi .chart-grid { grid-template-rows: repeat(4, minmax(66pt, 1fr)); }
+  .report-section:is(.report-charts, .report-periods) { break-before: page; margin-top: 0; }
+  .report-charts .chart-grid { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
+  .chart, .facts, .report-bhavas, .report-strengths, tr { break-inside: avoid; }
+  .chart, .facts, th, td { print-color-adjust: exact; }
+  h3, h4 { break-after: avoid; }
+  .table-wrap { overflow: visible; }
+  .table-wrap, .facts { border-radius: 0; }
+  th, td { white-space: normal; padding: 4px 5px; }
+  thead th:first-child, tbody th, tfoot th { position: static; box-shadow: none; }
+  .chart-grid { border-radius: 0; }
+  .north-chart-background { fill: #fff; stroke: #000; }
+  .north-chart-lines { stroke: #000; }
+  .north-chart, .north-sign { color: #000; }
+  .chart-cell.rising { box-shadow: none; }
+  .chart :is(.chart-sign, .chart-planets, .chart-center, figcaption) { color: #000; }
+  .chart-center span { border-color: #000; color: #000; }
+  .chart-sign-full { display: inline; }
+  .chart-sign-short { display: none; }
+
+  .dasha-list { columns: 3; column-gap: 10pt; }
+  .screen-date { display: none; }
+  .print-date { display: inline; white-space: nowrap; }
+  .dasha-convention { break-after: avoid; }
+  .dasha { min-width: 0; break-inside: avoid; }
+  .dasha + .dasha { margin-top: 12pt; }
+  .dasha h4 { margin-bottom: 4px; font-size: 10pt; }
+  .dasha table { width: 100%; min-width: 0; font-size: 8pt; line-height: 1.2; }
+  .dasha :is(th, td) { padding: 2pt 2pt; }
+  .dasha small { font-size: 7pt; }
+}
