@@ -1,8 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import type { CustomAyanamsa } from '../src/astro/ayanamsa.ts'
 import { readStoredValue, writeStoredValue } from '../src/settings/storage.ts'
 import { readAppearance } from '../src/settings/appearance.ts'
-import { readChartStyle, readDateFormat, readDefaultLanguage, readDefaultPlace, readDigits, readSavedPlaces, saveChartStyle, saveDateFormat, saveDefaultLanguage, saveDefaultPlace, saveDigits, savePlaces } from '../src/settings/settings.ts'
+import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, readSavedPlaces, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, savePlaces } from '../src/settings/settings.ts'
 
 test('reads and saves settings using the current storage keys', () => {
   const values = new Map<string, string>([['kundali-kit-places', '["saved"]']])
@@ -19,6 +20,28 @@ test('reads and saves settings using the current storage keys', () => {
     writeStoredValue('appearance', JSON.stringify({ palette: 'removed-theme', mode: 'dark' }))
     assert.deepEqual(readAppearance(), { palette: 'slate', mode: 'dark' })
     assert.equal(readDefaultLanguage(), 'en')
+    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
+    for (const method of ['true-lahiri', 'raman']) {
+      values.set('kundali-kit-default-ayanamsa', method)
+      assert.equal(readDefaultAyanamsa(), method)
+    }
+    const custom: CustomAyanamsa = { id: 'custom:1', name: 'Adjusted Raman', base: 'raman', correctionArcseconds: -3723.125 }
+    saveCustomAyanamsas([custom])
+    saveDefaultAyanamsa(custom.id)
+    assert.deepEqual(readCustomAyanamsas(), [custom])
+    assert.equal(readDefaultAyanamsa(), custom.id)
+    values.set('kundali-kit-default-ayanamsa', 'lahiri')
+    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
+    assert.equal(values.get('kundali-kit-default-ayanamsa'), 'true-lahiri')
+    writeStoredValue('custom-ayanamsas', JSON.stringify([{ ...custom, base: 'lahiri' }]))
+    saveDefaultAyanamsa(custom.id)
+    const migrated = [{ ...custom, base: 'true-lahiri' }]
+    assert.deepEqual(readCustomAyanamsas(), migrated)
+    assert.deepEqual(JSON.parse(readStoredValue('custom-ayanamsas')!), migrated)
+    assert.equal(readDefaultAyanamsa(), custom.id)
+    writeStoredValue('custom-ayanamsas', JSON.stringify([null, { ...custom, base: 'unknown' }, { ...custom, correctionArcseconds: 1_296_000 }]))
+    assert.deepEqual(readCustomAyanamsas(), [])
+    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
     values.set('kundali-kit-kannada-digits', 'knda')
     assert.equal(readDigits(), 'knda')
     saveDigits('deva')

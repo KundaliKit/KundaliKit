@@ -8,7 +8,7 @@ const location = { latitude: 12.9716, longitude: 77.5946 }
 const instant = new Date('2024-04-08T18:00:00Z')
 
 test('a time change gives the same horoscope placements as a fresh report in both ayanamsas', () => {
-  for (const method of ['raman', 'lahiri'] as const) {
+  for (const method of ['raman', 'true-lahiri'] as const) {
     const input = { ...location, method, date: '2024-04-08', time: '23:30', timeZone: 'Asia/Kolkata' }
     const report = generateHoroscope(input)
     const atTime = chartPositions(instant, location, ayanamsaAt(instant, method))

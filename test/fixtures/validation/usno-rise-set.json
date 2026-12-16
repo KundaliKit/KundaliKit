@@ -1,0 +1,67 @@
+{
+  "source": {
+    "publisher": "U.S. Naval Observatory, Astronomical Applications Department",
+    "endpoint": "https://aa.usno.navy.mil/api/rstt/oneday",
+    "apiDocumentation": "https://aa.usno.navy.mil/data/api",
+    "definitions": "https://aa.usno.navy.mil/faq/RST_defs",
+    "apiVersion": "4.0.1",
+    "queriedUtc": "2026-12-15",
+    "coordinates": "Query coords as latitude,longitude, with tz set to the decimal hours of the recorded offset. Height defaults to zero."
+  },
+  "days": [
+    {
+      "id": "New Delhi",
+      "date": "2026-12-14", "latitude": 28.6139, "longitude": 77.209,
+      "timeZone": "+05:30", "offset": "+05:30",
+      "times": { "sunrise": ["07:05"], "sunset": ["17:26"], "moonrise": ["10:49"], "moonset": ["22:02"] }
+    },
+    {
+      "id": "Seattle, late moonset on a 23-hour date",
+      "date": "2019-03-10", "latitude": 47.6, "longitude": -122.33,
+      "timeZone": "America/Los_Angeles", "offset": "-07:00",
+      "times": { "sunrise": ["07:33"], "sunset": ["19:07"], "moonrise": ["09:38"], "moonset": ["23:28"] }
+    },
+    {
+      "id": "Seattle, late moonrise on a 25-hour date",
+      "date": "2023-11-05", "latitude": 47.6, "longitude": -122.33,
+      "timeZone": "America/Los_Angeles", "offset": "-08:00",
+      "times": { "sunrise": ["06:59"], "sunset": ["16:46"], "moonrise": ["23:38"], "moonset": ["14:14"] }
+    },
+    {
+      "id": "Seattle, no moonset",
+      "date": "2024-11-09", "latitude": 47.6, "longitude": -122.33,
+      "timeZone": "America/Los_Angeles", "offset": "-08:00",
+      "times": { "sunrise": ["07:07"], "sunset": ["16:39"], "moonrise": ["14:04"], "moonset": [] }
+    },
+    {
+      "id": "Seattle, no moonrise",
+      "date": "2024-11-23", "latitude": 47.6, "longitude": -122.33,
+      "timeZone": "America/Los_Angeles", "offset": "-08:00",
+      "times": { "sunrise": ["07:27"], "sunset": ["16:24"], "moonrise": [], "moonset": ["13:31"] }
+    },
+    {
+      "id": "Tromsø, polar day",
+      "date": "2024-06-21", "latitude": 69.6492, "longitude": 18.9553,
+      "timeZone": "Europe/Oslo", "offset": "+02:00",
+      "times": { "sunrise": [], "sunset": [], "moonrise": [], "moonset": [] }
+    },
+    {
+      "id": "Tromsø, two moonsets",
+      "date": "2022-07-07", "latitude": 69.6492, "longitude": 18.9553,
+      "timeZone": "Europe/Oslo", "offset": "+02:00",
+      "times": { "sunrise": [], "sunset": [], "moonrise": ["14:04"], "moonset": ["00:12", "23:50"] }
+    },
+    {
+      "id": "Sydney, moonset before moonrise",
+      "date": "2024-06-21", "latitude": -33.8688, "longitude": 151.2093,
+      "timeZone": "Australia/Sydney", "offset": "+10:00",
+      "times": { "sunrise": ["07:00"], "sunset": ["16:54"], "moonrise": ["15:50"], "moonset": ["06:09"] }
+    },
+    {
+      "id": "São Paulo, DST starts at midnight",
+      "date": "2018-11-04", "latitude": -23.5505, "longitude": -46.6333,
+      "timeZone": "America/Sao_Paulo", "offset": "-02:00",
+      "times": { "sunrise": ["06:19"], "sunset": ["19:22"], "moonrise": ["04:22"], "moonset": ["16:34"] }
+    }
+  ]
+}

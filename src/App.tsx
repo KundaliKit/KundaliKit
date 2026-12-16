@@ -1,29 +1,33 @@
-import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
 import type { Appearance } from './settings/appearance.ts'
 import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
 import DateInput from './calculator/DateInput.tsx'
 import { BirthInputError, currentLocalTime, formatBirthTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
-import type { AyanamsaMethod } from './astro/ephemeris.ts'
+import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
 import type { ReportData, ReportMode, Sex } from './astro/horoscope.ts'
 import { languages, messages, type Language } from './shared/language.ts'
 import { monitorAppUpdates, refreshForBuild } from './shared/appUpdates.ts'
+import { calendarMessages } from './calendar/calendarLanguage.ts'
 import PlaceSearch from './calculator/PlaceSearch.tsx'
 import Report from './report/Report.tsx'
+import AyanamsaOptions from './settings/AyanamsaOptions.tsx'
 import Settings from './settings/Settings.tsx'
-import { readChartStyle, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, saveChartStyle, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, type ChartStyle, type DateFormat, type SavedPlace, type Digits } from './settings/settings.ts'
+import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, type ChartStyle, type DateFormat, type SavedPlace, type Digits } from './settings/settings.ts'
 
 const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', hour: '', minute: '', second: '',
   place: '', latitude: '', longitude: '', timeZone: '' }
 const familyFields = ['father', 'mother', 'gotra'] as const
-type BirthForm = typeof emptyBirth & { method: AyanamsaMethod }
+type BirthForm = typeof emptyBirth & { method: string }
 type TextField = Exclude<keyof BirthForm, 'sex' | 'method'>
+const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
 
 export default function App({ appearance }: { appearance: Appearance }) {
   const [defaultLanguage, setDefaultLanguage] = useState<Language>(readDefaultLanguage)
   const [language, setLanguage] = useState<Language>(defaultLanguage)
-  const [showSettings, setShowSettings] = useState(() => location.hash === '#settings')
-  const [defaultAyanamsa, setDefaultAyanamsa] = useState(readDefaultAyanamsa)
+  const [pageHash, setPageHash] = useState(() => location.hash)
+  const [customAyanamsas, setCustomAyanamsas] = useState(readCustomAyanamsas)
+  const [defaultAyanamsa, setDefaultAyanamsa] = useState(() => readDefaultAyanamsa(customAyanamsas))
   const [digits, setDigits] = useState(readDigits)
   const [dateFormat, setDateFormat] = useState(readDateFormat)
   const [chartStyle, setChartStyle] = useState(readChartStyle)
@@ -42,22 +46,32 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [report, setReport] = useState<ReportData | null>(null)
   const [availableUpdate, setAvailableUpdate] = useState<number | null>(null)
   const reportRef = useRef<HTMLElement>(null)
+  const restoreSelectorFocus = useRef(false)
+  const attachReportSelector = useCallback((select: HTMLSelectElement | null) => {
+    if (select && restoreSelectorFocus.current) {
+      restoreSelectorFocus.current = false
+      select.focus({ preventScroll: true })
+    }
+  }, [])
   const copy = messages[language]
+  const calendar = calendarMessages[language]
+  const showSettings = pageHash === '#settings'
+  const showCalendar = pageHash === '#calendar'
   const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
 
   useEffect(() => monitorAppUpdates(setAvailableUpdate), [])
 
   useEffect(() => {
-    const navigate = () => setShowSettings(location.hash === '#settings')
+    const navigate = () => setPageHash(location.hash)
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = showSettings ? copy.settings + ' · ' + copy.brand : copy.brand
-  }, [language, copy.brand, copy.settings, showSettings])
+    document.title = showSettings ? `${copy.settings} · ${copy.brand}` : showCalendar ? `${calendar.title} · ${copy.brand}` : copy.brand
+  }, [language, copy.brand, copy.settings, calendar.title, showSettings, showCalendar])
 
   useEffect(() => {
     if (report) reportRef.current?.focus()
@@ -108,10 +122,22 @@ export default function App({ appearance }: { appearance: Appearance }) {
     setLanguage(next)
   }
 
-  function changeDefaultAyanamsa(method: AyanamsaMethod) {
+  function changeDefaultAyanamsa(method: string) {
     saveDefaultAyanamsa(method)
     setDefaultAyanamsa(method)
     updateBirth('method', method)
+  }
+
+  function changeCustomAyanamsas(next: CustomAyanamsa[]) {
+    saveCustomAyanamsas(next)
+    setCustomAyanamsas(next)
+    const exists = (id: string) => isAyanamsaMethod(id) || next.some(custom => custom.id === id)
+    const nextDefault = exists(defaultAyanamsa) ? defaultAyanamsa : defaultAyanamsaMethod
+    if (nextDefault !== defaultAyanamsa) {
+      saveDefaultAyanamsa(nextDefault)
+      setDefaultAyanamsa(nextDefault)
+    }
+    setBirth(current => exists(current.method) ? current : { ...current, method: nextDefault })
   }
 
   function changeDigits(next: Digits) {
@@ -160,9 +186,9 @@ export default function App({ appearance }: { appearance: Appearance }) {
       let current
       try { current = currentLocalTime(new Date(), zone) } catch { throw new BirthInputError('timeZone') }
       const nextBirth = { ...birth, ...saved, date: current.date, hour: current.hour, minute: current.minute, second: '' }
-      const { hour, minute, second, name, father, mother, gotra, place, ...input } = nextBirth
+      const { hour, minute, second, name, father, mother, gotra, place, method, ...input } = nextBirth
       const { generateHoroscope } = await import('./astro/horoscope.ts')
-      const next = generateHoroscope({ ...input, time: formatBirthTime(hour, minute, second), place: place.trim(), name: name.trim(),
+      const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time: formatBirthTime(hour, minute, second), place: place.trim(), name: name.trim(),
         father: father.trim(), mother: mother.trim(), gotra: gotra.trim(), disambiguation: current.disambiguation }, mode)
       setBirth(nextBirth)
       setReport(next)
@@ -179,10 +205,10 @@ export default function App({ appearance }: { appearance: Appearance }) {
     setGenerating(true)
     setError('')
     try {
-      const { hour, minute, second, name, father, mother, gotra, place, ...input } = birth
+      const { hour, minute, second, name, father, mother, gotra, place, method, ...input } = birth
       const time = formatBirthTime(hour, minute, second)
       const { generateHoroscope } = await import('./astro/horoscope.ts')
-      const next = generateHoroscope({ ...input, time, place: place.trim(), name: name.trim(),
+      const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time, place: place.trim(), name: name.trim(),
         father: father.trim(), mother: mother.trim(), gotra: gotra.trim() }, mode)
       setReport(next)
     } catch (failure) {
@@ -201,11 +227,33 @@ export default function App({ appearance }: { appearance: Appearance }) {
     }
   }
 
+  const reportSelector = <div className="report-mode">
+    <select aria-label={copy.reportType} id="report-type" ref={attachReportSelector} value={showCalendar ? 'calendar' : mode}
+      onChange={event => {
+        const choice = event.target.value
+        if (choice === 'calendar') {
+          restoreSelectorFocus.current = true
+          location.hash = '#calendar'
+        } else if (choice === 'horoscope' || choice === 'panchanga') {
+          setMode(choice)
+          setError('')
+          if (showCalendar) {
+            restoreSelectorFocus.current = true
+            location.hash = ''
+          }
+        }
+      }}>
+      <option value="horoscope">{copy.horoscope}</option>
+      <option value="panchanga">{copy.panchangaReport}</option>
+      <option value="calendar">{calendar.nav}</option>
+    </select>
+  </div>
+
   return (
     <>
       <header className="site-header">
         <div className="shell header-content">
-          <a className="brand" href="#"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" />{copy.brand}</a>
+          <a className="brand" href="#"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" /><span className="brand-name">{copy.brand}</span></a>
           <div className="header-actions">
             <button type="button" className="button language-trigger" popoverTarget="language-options" aria-label={copy.language} title={copy.language}>
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9Z" /></svg>
@@ -220,6 +268,12 @@ export default function App({ appearance }: { appearance: Appearance }) {
               </div>
             </div>
             <AppearanceControls copy={copy} initial={appearance} />
+            <a className="button github-link" href="https://github.com/KundaliKit/KundaliKit" target="_blank" rel="noopener noreferrer"
+              aria-label={copy.githubLink} title={copy.githubLink}>
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+              </svg>
+            </a>
             <a className="button settings-link" href="#settings" aria-current={showSettings ? 'page' : undefined}
               aria-label={copy.settings} title={copy.settings}>
               <span aria-hidden="true" className="settings-icon">⚙︎</span>
@@ -232,22 +286,19 @@ export default function App({ appearance }: { appearance: Appearance }) {
         </div>}
       </header>
       {showSettings && <Settings copy={copy} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
+        customAyanamsas={customAyanamsas} onChangeCustomAyanamsas={changeCustomAyanamsas}
         digits={digits} onChangeDigits={changeDigits} places={places} onChangePlaces={changePlaces} defaultPlace={defaultPlace} onChangeDefaultPlace={changeDefaultPlace} dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
-      <main className="shell" hidden={showSettings}>
+      {showCalendar && <Suspense fallback={<main className="shell" role="status">{copy.working}</main>}>
+        <PanchangaCalendar language={language} digits={digits} places={places} reportSelector={reportSelector}
+          initialPlace={{ place: birth.place, latitude: birth.latitude, longitude: birth.longitude, timeZone: birth.timeZone }} />
+      </Suspense>}
+      <main className="shell" hidden={showSettings || showCalendar}>
         <div className="intro">
           <div>
             <h1>{isHoroscope ? copy.title : copy.calculatePanchanga}</h1>
             <p>{isHoroscope ? copy.intro : copy.panchangaIntro}</p>
           </div>
-          <div className="report-mode">
-            <select aria-label={copy.reportType} id="report-type" value={mode} onChange={(event) => {
-              setMode(event.target.value === 'panchanga' ? 'panchanga' : 'horoscope')
-              setError('')
-            }}>
-              <option value="horoscope">{copy.horoscope}</option>
-              <option value="panchanga">{copy.panchangaReport}</option>
-            </select>
-          </div>
+          {!showCalendar && reportSelector}
         </div>
         <div className={`workspace${report ? "" : " workspace-empty"}`}>
           <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
@@ -294,8 +345,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
 
               <div>
                 <label htmlFor="method">{copy.method}</label>
-                <select id="method" name="method" value={birth.method} onChange={(event) => updateBirth('method', event.target.value === 'raman' ? 'raman' : 'lahiri')}>
-                  <option value="lahiri">{copy.lahiri}</option><option value="raman">{copy.raman}</option>
+                <select id="method" name="method" value={birth.method} onChange={(event) => updateBirth('method', event.target.value)}>
+                  <AyanamsaOptions copy={copy} customs={customAyanamsas} />
                 </select>
               </div>
               {isHoroscope && <details className="family-fields">

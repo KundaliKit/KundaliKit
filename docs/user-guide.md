@@ -1,0 +1,45 @@
+# Using Kundali Kit
+
+## Generate a report
+
+Choose **Horoscope** or **Panchanga** and enter a date, local time, and place. **Generate for Now** uses the current minute at your default saved place. Birth details stay in memory for the current page. Settings retain the default language, digits, date format, ayanamsa, and saved places in browser storage.
+
+A horoscope includes D1, D3, D7, D9, D10, D12, D16, and D30, Bhava Chalit, planetary and Bhava positions, Ashtakavarga, and Vimshottari Dasha with Bhukti dates. Choose a South or North Indian Kundali layout in Settings. **Print** puts the birth details, Rasi Kundali (D1), and Navamsa Kundali (D9) on page one. Planetary positions begin on page two, followed by any family details and the remaining tables and Kundalis. For births before dawn, the Vedic weekday and Janma Ghatis are reckoned from the preceding sunrise.
+
+Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, Moon sign, paksha, and karana at the entered time. Its four rise and set times use the selected local date. The [calculation conventions](calculation-validation.md#calculation-conventions) describe how these values are calculated.
+
+## Panchanga Calendar
+
+Choose **Calendar** from the report selector to browse Gregorian months from 1800 to 2199. The calendar starts with the calculator’s location. Under **Calendar Location**, choose a saved place or enter coordinates, and optionally override its time zone.
+
+Each date lists its lunar days and their pakshas, starting with the lunar day already in progress at midnight. The Moon gains 12° in longitude relative to the Sun during each lunar day. Two changes can produce three lunar day intervals on the same civil date. The time ranges use the local 24-hour clock. The calendar highlights the lunar day at sunrise, or at the start of the civil date when sunrise is absent. Padya is Pratipada and Bidige is Dvitiya. [Rashtriya Panchang calculation notes](https://packolkata.imd.gov.in/panchang/en/explanation)
+
+The Moon image shows the calculated illuminated fraction at sunrise, or at the start of the civil date when sunrise is absent. The image uses a fixed orientation. Its lit side distinguishes waxing from waning. [NASA Scientific Visualization Studio lunar imagery](https://svs.gsfc.nasa.gov/5587/)
+
+Each date also shows its local sunrise, sunset, moonrise, and moonset times. A dash marks an event that does not occur that day. If the same event occurs twice, both times appear.
+
+## Ayanamsas
+
+The default is **True Lahiri / Chitrapaksha**, which places geometric Spica at 0° Libra. **B. V. Raman** is also available. Older saved selections for the retired method switch to True Lahiri. Custom presets using that base keep their names and corrections and switch to the True Lahiri base.
+
+In **Settings → Custom Ayanamsas**, name a preset, choose a base, and add or subtract a correction in degrees, arcminutes, and arcseconds. Saved presets appear in both the default and report ayanamsa selectors.
+
+## Places and text entry
+
+Select a saved place or enter a name manually. Paste the coordinates as a latitude and longitude pair. In Settings, you can add places, choose a default, and download the list as JSON. Editing a selected place name clears its coordinates.
+
+The coordinates suggest a time zone, and the date determines its UTC offset. Override the suggestion with an IANA zone or a recorded UTC offset when the place is near a zone boundary, the historical zone differs, or a clock change makes the local time ambiguous.
+
+The interface and reports use Unicode, with Noto Sans Kannada and Noto Sans Devanagari from Google Fonts. Use your device’s keyboard to enter names and places in the desired script.
+
+## Sky Explorer
+
+Generate a horoscope or Panchanga and open **Sky Explorer**. Select a body on the map or in the dropdown. The readout compares its placement at the selected time with its placement at the report time, using the report’s location and ayanamsa. The explorer is screen-only.
+
+- **3D solar system** shows the Sun, Moon, and planets through Saturn. Drag or use the arrow keys to rotate. Zoom in and use **Follow** to keep a body centred. **True distances** switches from compressed orbits and an enlarged Earth–Moon separation to proportional distances. The spheres are enlarged in both modes. The dashed line connects Earth to the selected body.
+- **Zodiac** maps sidereal longitudes to twelve signs and 27 nakshatras. The highlighted arc marks the selected nakshatra. The dashed birth marker helps track movement. Rahu, Ketu, and the Ascendant are available here.
+- **Local sky** shows the geometric horizon at the birthplace with north at the top and east on the left. It projects J2000 star positions for the chosen instant. Stellar proper motion, atmospheric refraction, and daylight visibility are omitted.
+
+Select the displayed time to jump to a local date. Drag the timeline, step in either direction, or play forward and backward. A one-day step advances 24 elapsed hours. **Birth** returns to the original instant and **Now** shows the current instant in the birth time zone.
+
+The explorer uses Astronomy Engine for planetary vectors and horizon coordinates. The star map uses a subset of XHIP and constellation lines from D3-Celestial. Planet textures are licensed under CC BY 4.0. [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js), [D3-Celestial data](https://github.com/ofrohn/d3-celestial#data), [Solar System Scope textures](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

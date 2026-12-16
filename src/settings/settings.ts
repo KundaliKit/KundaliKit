@@ -1,8 +1,10 @@
-import type { AyanamsaMethod } from '../astro/ephemeris.ts'
+import { defaultAyanamsaMethod, isAyanamsaMethod, type CustomAyanamsa } from '../astro/ayanamsa.ts'
 import type { Language } from '../shared/language.ts'
 import { readStoredValue, writeStoredValue } from './storage.ts'
 
 const ayanamsaKey = 'default-ayanamsa'
+const customsKey = 'custom-ayanamsas'
+const legacyAyanamsa = 'lahiri'
 export type Digits = 'latn' | 'knda' | 'deva'
 export type DateFormat = 'dmy' | 'mdy'
 export type ChartStyle = 'south' | 'north'
@@ -32,11 +34,41 @@ export function saveDefaultLanguage(language: Language) {
   writeStoredValue('default-language', language)
 }
 
-export function readDefaultAyanamsa(): AyanamsaMethod {
-  return readStoredValue(ayanamsaKey) === 'lahiri' ? 'lahiri' : 'raman'
+export function readCustomAyanamsas(): CustomAyanamsa[] {
+  try {
+    const stored: unknown = JSON.parse(readStoredValue(customsKey) ?? '[]')
+    if (!Array.isArray(stored)) return []
+    const ids = new Set<string>()
+    let migrated = false
+    const customs = stored.flatMap((item): CustomAyanamsa[] => {
+      const base = item?.base === legacyAyanamsa ? defaultAyanamsaMethod : item?.base
+      if (!item || typeof item.id !== 'string' || !item.id.startsWith('custom:') ||
+        typeof item.name !== 'string' || !item.name.trim() || !isAyanamsaMethod(base) ||
+        !Number.isFinite(item.correctionArcseconds) || Math.abs(item.correctionArcseconds) >= 360 * 3600 ||
+        ids.has(item.id)) return []
+      ids.add(item.id)
+      if (base !== item.base) migrated = true
+      return [{ id: item.id, name: item.name, base, correctionArcseconds: item.correctionArcseconds }]
+    })
+    if (migrated) saveCustomAyanamsas(customs)
+    return customs
+  } catch { return [] }
 }
 
-export function saveDefaultAyanamsa(method: AyanamsaMethod) {
+export function saveCustomAyanamsas(customs: readonly CustomAyanamsa[]) {
+  writeStoredValue(customsKey, JSON.stringify(customs))
+}
+
+export function readDefaultAyanamsa(customs = readCustomAyanamsas()) {
+  const stored = readStoredValue(ayanamsaKey)
+  if (stored === legacyAyanamsa) {
+    saveDefaultAyanamsa(defaultAyanamsaMethod)
+    return defaultAyanamsaMethod
+  }
+  return isAyanamsaMethod(stored) || (stored && customs.some(custom => custom.id === stored)) ? stored : defaultAyanamsaMethod
+}
+
+export function saveDefaultAyanamsa(method: string) {
   writeStoredValue(ayanamsaKey, method)
 }
 

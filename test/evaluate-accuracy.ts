@@ -18,8 +18,9 @@ if (process.argv.includes('--json')) {
     groups.set(name, group)
   }
   console.table([...groups].map(([group, samples]) => summarize(group, samples)))
-  const angles = checks.filter(({ unit }) => unit === 'arcmin')
-  const beyondHalfDisplayStep = angles.filter(({ error }) => error === null || !Number.isFinite(error) || Math.abs(error) > 0.3)
+  const angles = checks.filter(({ unit }) => unit === 'arcmin' || unit === 'arcsec')
+  const beyondHalfDisplayStep = angles.filter(({ error, unit }) => error === null || !Number.isFinite(error) ||
+    Math.abs(error) > (unit === 'arcsec' ? 18 : 0.3))
   console.log(`${checks.length - failures.length}/${checks.length} checks passed the regression tolerances.`)
   console.log(`${beyondHalfDisplayStep.length}/${angles.length} angular checks exceeded 0.3 arcmin, half the 0.01° display step.`)
   for (const failure of failures) {

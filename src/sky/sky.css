@@ -36,7 +36,7 @@
 .sky-group, .sky-toolbar, .sky-options, .sky-clock, .sky-transport, .sky-jump { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sky-group { gap: 4px; }
 .sky-toolbar { padding: 15px 18px 0; }
-.sky-toolbar > span { margin-inline-start: auto; }
+.sky-toolbar > span { margin-inline-start: auto; max-width: 100%; overflow-wrap: anywhere; }
 .sky-toolbar .sky-expand { padding-inline: 8px; }
 .sky-frame:fullscreen { overflow-y: auto; border-radius: 0; }
 .sky-frame:fullscreen .sky-scene canvas { height: max(325px, calc(100dvh - 395px)); }

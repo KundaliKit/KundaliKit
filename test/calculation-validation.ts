@@ -2,21 +2,42 @@ import { readFileSync } from 'node:fs'
 import { normalizeDegrees } from '../src/astro/angles.ts'
 import { ayanamsaAt, calculatePlanetPositions } from '../src/astro/ephemeris.ts'
 import { calculatePanchanga, generateHoroscope, locateZodiac, type HoroscopeInput } from '../src/astro/horoscope.ts'
+import type { calculateRiseSet } from '../src/astro/rise-set.ts'
 
 const planets = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'] as const
 type Planet = typeof planets[number]
 type SiderealPlanet = Planet | 'rahu'
 type TransitionField = 'tithi' | 'nakshatra' | 'yoga' | 'karana' | 'sign' | 'sunSign'
+interface Transition {
+  field: TransitionField
+  before: number
+  after: number
+  event: string
+}
+type RiseSetEvent = keyof ReturnType<typeof calculateRiseSet>
+interface RiseSetDay {
+  id: string
+  date: string
+  latitude: number
+  longitude: number
+  timeZone: string
+  offset: string
+  times: Record<RiseSetEvent, string[]>
+}
 
 const jpl = readReference<{
   samples: { utc: string; longitudeDegrees: Record<Planet, number> }[]
 }>('jpl-horizons')
 const swiss = readReference<{
+  trueChitraSamples: { utc: string; ayanamsaDegrees: number; moonLongitudeDegrees: number }[]
+  trueChitraTransitions: (Transition & { utc: string })[]
   samples: {
     id: string
     input: HoroscopeInput
     utc: string
     ayanamsaDegrees: number
+    obliquityDegrees: number
+    localSiderealHours: number
     ascendantDegrees: number
     houseMidpointsDegrees: number[]
     houseStartsDegrees: number[]
@@ -25,23 +46,26 @@ const swiss = readReference<{
 }>('swiss-ephemeris')
 const imd = readReference<{
   source: { offset: string }
+  riseSetDays: RiseSetDay[]
   days: {
     date: string
-    transitions: { field: TransitionField; time: string; before: number; after: number; event: string }[]
+    transitions: (Transition & { time: string })[]
   }[]
 }>('imd-panchanga')
+const usno = readReference<{ days: RiseSetDay[] }>('usno-rise-set')
 
 const tropicalLongitudeLimitArcmin = 0.25
 const siderealLongitudeLimitArcmin = 0.5
+const bhavaLimitArcmin = 0.25
 const transitionLimitMinutes = 2
 
 export interface AccuracyCheck {
-  source: 'JPL Horizons' | 'Swiss Ephemeris' | 'IMD Panchang'
+  source: 'JPL Horizons' | 'Swiss Ephemeris' | 'IMD Panchang' | 'US Naval Observatory'
   quantity: string
   sample: string
   expected: number | string
   actual: number | string | null
-  unit: 'arcmin' | 'minutes' | 'exact'
+  unit: 'arcmin' | 'arcsec' | 'minutes' | 'exact'
   error: number | null
   tolerance: number
 }
@@ -51,9 +75,9 @@ function readReference<T>(name: string): T {
 }
 
 function angleCheck(source: AccuracyCheck['source'], quantity: string, sample: string,
-  actual: number, expected: number, tolerance: number): AccuracyCheck {
-  const error = (normalizeDegrees(actual - expected + 180) - 180) * 60
-  return { source, quantity, sample, expected, actual, error, tolerance, unit: 'arcmin' }
+  actual: number, expected: number, tolerance: number, unit: 'arcmin' | 'arcsec' = 'arcmin'): AccuracyCheck {
+  const error = (normalizeDegrees(actual - expected + 180) - 180) * (unit === 'arcsec' ? 3600 : 60)
+  return { source, quantity, sample, expected, actual, error, tolerance, unit }
 }
 
 function exactCheck(source: AccuracyCheck['source'], quantity: string, sample: string,
@@ -81,7 +105,9 @@ function evaluateSiderealCharts() {
     const checks = [
       exactCheck(source, 'birth UTC', id, report.birth.instant.toISOString(), new Date(utc).toISOString()),
       angleCheck(source, `${method} ayanamsa`, id, report.ayanamsa, reference.ayanamsaDegrees, 0.5),
-      angleCheck(source, 'ascendant', id, report.bhavas.ascendant, reference.ascendantDegrees, 2),
+      angleCheck(source, 'mean obliquity', id, report.bhavas.obliquity, reference.obliquityDegrees, 0.02),
+      angleCheck(source, 'local mean sidereal time', id, report.bhavas.siderealTime * 15, reference.localSiderealHours * 15, 0.02),
+      angleCheck(source, 'ascendant', id, report.bhavas.ascendant, reference.ascendantDegrees, bhavaLimitArcmin),
     ]
     for (const planet of [...planets, 'rahu'] as const) {
       const expected = reference.planets[planet]
@@ -98,47 +124,96 @@ function evaluateSiderealCharts() {
     for (const [index, house] of report.bhavas.houses.entries()) {
       const sample = `${id} house ${house.number}`
       checks.push(
-        angleCheck(source, 'Bhava midpoint', sample, house.midpoint, reference.houseMidpointsDegrees[index], 2),
-        angleCheck(source, 'Bhava start', sample, house.start, reference.houseStartsDegrees[index], 2),
+        angleCheck(source, 'Bhava midpoint', sample, house.midpoint, reference.houseMidpointsDegrees[index], bhavaLimitArcmin),
+        angleCheck(source, 'Bhava start', sample, house.start, reference.houseStartsDegrees[index], bhavaLimitArcmin),
       )
     }
     return checks
   })
 }
 
+function evaluateTrueChitra() {
+  const source = 'Swiss Ephemeris'
+  return swiss.trueChitraSamples.flatMap(({ utc, ayanamsaDegrees, moonLongitudeDegrees }) => {
+    const instant = new Date(utc)
+    const [, moon] = calculatePlanetPositions(instant, 'true-lahiri')
+    return [
+      angleCheck(source, 'True Lahiri ayanamsa', utc, ayanamsaAt(instant, 'true-lahiri'), ayanamsaDegrees, 0.05, 'arcsec'),
+      angleCheck(source, 'True Lahiri Moon longitude', utc, moon.longitude, moonLongitudeDegrees, 0.25),
+    ]
+  })
+}
+
 function panchangaValue(epochSeconds: number, field: TransitionField) {
   const instant = new Date(epochSeconds * 1000)
-  const [sun, moon] = calculatePlanetPositions(instant, ayanamsaAt(instant, 'lahiri'))
+  const [sun, moon] = calculatePlanetPositions(instant, 'true-lahiri')
   if (field === 'sunSign') return locateZodiac(sun.longitude).sign
   return calculatePanchanga(sun.longitude, moon.longitude, instant.getUTCDay())[field]
 }
 
+function evaluateTransition(source: AccuracyCheck['source'], referenceTime: number, sample: string,
+  { field, before, after }: Transition): AccuracyCheck {
+  let lower = referenceTime - 2 * 3600
+  let upper = referenceTime + 2 * 3600
+  const bracketed = panchangaValue(lower, field) === before && panchangaValue(upper, field) === after
+  if (bracketed) {
+    while (upper - lower > 1) {
+      const midpoint = Math.floor((upper + lower) / 2)
+      if (panchangaValue(midpoint, field) === before) lower = midpoint
+      else upper = midpoint
+    }
+  }
+  const found = bracketed && panchangaValue(upper, field) === after
+  const utcText = (seconds: number) => new Date(seconds * 1000).toISOString()
+  return {
+    source, quantity: field, sample,
+    expected: utcText(referenceTime), actual: found ? utcText(upper) : null,
+    error: found ? (upper - referenceTime) / 60 : null,
+    tolerance: transitionLimitMinutes, unit: 'minutes',
+  }
+}
+
 function evaluatePanchangaTransitions() {
-  return imd.days.flatMap(({ date, transitions }) => transitions.map(({ field, time, before, after, event }): AccuracyCheck => {
+  const imdChecks = imd.days.flatMap(({ date, transitions }) => transitions.flatMap((transition) => {
+    const { field, time, event } = transition
+    // Longitude differences cancel the almanac's ayanamsa for tithi and karana.
+    if (field !== 'tithi' && field !== 'karana') return []
     // The almanac uses hours above 24 for transitions before the following sunrise.
     const [hours, minutes] = time.split(':').map(Number)
     const published = Date.parse(`${date}T00:00:00${imd.source.offset}`) / 1000 + hours * 3600 + minutes * 60
-    let lower = published - 2 * 3600
-    let upper = published + 2 * 3600
-    const bracketed = panchangaValue(lower, field) === before && panchangaValue(upper, field) === after
-    if (bracketed) {
-      while (upper - lower > 1) {
-        const midpoint = Math.floor((upper + lower) / 2)
-        if (panchangaValue(midpoint, field) === before) lower = midpoint
-        else upper = midpoint
-      }
-    }
-    const found = bracketed && panchangaValue(upper, field) === after
-    const utcText = (seconds: number) => new Date(seconds * 1000).toISOString()
-    return {
-      source: 'IMD Panchang', quantity: field, sample: `${date} ${time} IST ${event}`,
-      expected: utcText(published), actual: found ? utcText(upper) : null,
-      error: found ? (upper - published) / 60 : null,
-      tolerance: transitionLimitMinutes, unit: 'minutes',
-    }
+    return [evaluateTransition('IMD Panchang', published, `${date} ${time} IST ${event}`, transition)]
   }))
+  const swissChecks = swiss.trueChitraTransitions.map((transition) =>
+    evaluateTransition('Swiss Ephemeris', Date.parse(transition.utc) / 1000, transition.event, transition))
+  return [...imdChecks, ...swissChecks]
 }
 
 export function evaluateCalculationAccuracy() {
-  return [...evaluateTropicalPositions(), ...evaluateSiderealCharts(), ...evaluatePanchangaTransitions()]
+  return [
+    ...evaluateTropicalPositions(), ...evaluateSiderealCharts(), ...evaluateTrueChitra(), ...evaluatePanchangaTransitions(),
+    ...evaluateRiseSet('IMD Panchang', imd.riseSetDays, 2),
+    ...evaluateRiseSet('US Naval Observatory', usno.days, 1),
+  ]
+}
+
+function evaluateRiseSet(source: AccuracyCheck['source'], days: RiseSetDay[], tolerance: number) {
+  const events = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
+  return days.flatMap(({ id, offset, times, ...location }) => {
+    const { riseSet } = generateHoroscope({ ...location, time: '12:00', method: 'true-lahiri' }, 'panchanga')
+    const sample = `${id}, ${location.date}`
+    return events.flatMap((quantity): AccuracyCheck[] => {
+      const expected = times[quantity]
+      const actual = riseSet[quantity]
+      if (expected.length === 0 || actual.length !== expected.length) {
+        return [exactCheck(source, `${quantity} count`, sample, actual.length, expected.length)]
+      }
+      return expected.map((time, index) => {
+        const published = new Date(`${location.date}T${time}:00${offset}`)
+        return {
+          source, quantity, sample, expected: published.toISOString(), actual: actual[index].toISOString(),
+          error: (actual[index].getTime() - published.getTime()) / 60_000, tolerance, unit: 'minutes',
+        }
+      })
+    })
+  })
 }

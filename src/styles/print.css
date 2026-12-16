@@ -1,4 +1,4 @@
-.print-rasi, .print-date { display: none; }
+.print-date, .print-family { display: none; }
 
 @media print {
   @page {
@@ -39,8 +39,8 @@
     --chart-marker: #444;
   }
 
-  .site-header, .intro, .birth-form, .report-nav, .report-heading button, .report .sky-explorer,
-  .chart-preview, main.settings-page, main.shell[hidden], .report-charts [data-division='1'] { display: none; }
+  .site-header, .intro, .birth-form, .report-nav, .report-heading button, .report .sky-explorer, .screen-family,
+  main.settings-page, main.shell[hidden], .report-charts :is([data-division='1'], [data-division='9']) { display: none; }
   main.shell, .workspace { display: block; width: auto; margin: 0; padding: 0; }
   .report { border: 0; outline: none; }
   .report[data-digits='knda'] { page: kannada-digits; }
@@ -48,12 +48,21 @@
   .report-heading { margin-bottom: 15px; padding: 0; border: 0; }
   .report-section { display: block; padding: 0; }
   .report-section + .report-section { margin-top: 24px; }
+  .birth-basics { break-inside: avoid; }
+  .birth-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .birth-facts div { padding: 3pt 6pt; }
+  .birth-facts :is(dt, dd, small) { line-height: 1.25; }
+  .birth-facts dd { font-size: .85rem; }
+  .print-family { display: block; }
   .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .charts:has(.north-chart) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .print-rasi { break-after: avoid; }
-  .print-rasi .chart { max-width: 360pt; margin-inline: auto; }
-  .print-rasi .chart-grid { grid-template-rows: repeat(4, minmax(66pt, 1fr)); }
-  .report-section:is(.report-charts, .report-periods) { break-before: page; margin-top: 0; }
+  .chart-preview { gap: 12pt; margin-top: 8pt; break-inside: avoid; }
+  .chart-preview .chart { display: flex; flex-direction: column; width: 100%; max-width: 228pt; margin-inline: auto; }
+  .chart-preview figcaption { margin-bottom: 4pt; }
+  .chart-preview .chart-grid { flex: 1; min-height: 188pt; grid-template-rows: repeat(4, minmax(40pt, auto)); }
+  .chart-preview .chart-cell { padding: 3pt 4pt; }
+  .chart-preview .chart-planets { font-size: 8.25pt; line-height: 1.18; }
+  .report-section:is(.report-tables, .report-charts, .report-periods) { break-before: page; margin-top: 0; }
   .report-charts .chart-grid { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
   .chart, .facts, .report-bhavas, .report-strengths, tr { break-inside: avoid; }
   .chart, .facts, th, td { print-color-adjust: exact; }
@@ -82,4 +91,9 @@
   .dasha table { width: 100%; min-width: 0; font-size: 8pt; line-height: 1.2; }
   .dasha :is(th, td) { padding: 2pt 2pt; }
   .dasha small { font-size: 7pt; }
+}
+
+@media print and (orientation: landscape) {
+  .birth-facts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .chart-preview .chart { max-width: 200pt; }
 }

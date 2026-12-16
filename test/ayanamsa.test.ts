@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { parseAyanamsaCorrection, type CustomAyanamsa } from '../src/astro/ayanamsa.ts'
+import { normalizeDegrees } from '../src/astro/angles.ts'
+import { chartPositions, generateHoroscope } from '../src/astro/horoscope.ts'
+
+test('custom ayanamsa corrections accept degrees, arcminutes, and fractional arcseconds in all supported digits', () => {
+  assert.equal(parseAyanamsaCorrection('೧', '०२', '٣'), null)
+  assert.equal(parseAyanamsaCorrection('೧', '०२', '3.125'), 3723.125)
+  assert.equal(parseAyanamsaCorrection('೧', '०२', '३,१२५'), 3723.125)
+  assert.equal(parseAyanamsaCorrection('0', '0', '1,2.3'), null)
+  assert.equal(parseAyanamsaCorrection('', '', ''), 0)
+  assert.equal(parseAyanamsaCorrection('359', '59', '59.999'), 1_295_999.999)
+  for (const [degrees, minutes, seconds] of [['-1', '0', '0'], ['1.5', '0', '0'], ['360', '0', '0'], ['0', '60', '0'], ['0', '0', '60'], ['0', '0', '1e-3']]) {
+    assert.equal(parseAyanamsaCorrection(degrees, minutes, seconds), null)
+  }
+})
+
+test('custom ayanamsas apply the signed correction to charts, Panchanga, and subsequent sky calculations', () => {
+  const input = { date: '2026-12-14', time: '17:30', timeZone: 'Asia/Kolkata', latitude: 12.9716, longitude: 77.5946 }
+  for (const [base, correctionArcseconds] of [['raman', -3723.125], ['true-lahiri', 3723.125]] as const) {
+    const preset: CustomAyanamsa = { id: `custom:${base}`, name: `Adjusted ${base}`, base, correctionArcseconds }
+    const original = generateHoroscope({ ...input, method: base })
+    const adjusted = generateHoroscope({ ...input, method: preset })
+    const correction = correctionArcseconds / 3600
+    assert.ok(Math.abs(adjusted.ayanamsa - original.ayanamsa - correction) < 1e-12)
+    for (const [index, point] of adjusted.positions.entries()) {
+      const expected = normalizeDegrees(original.positions[index].longitude - correction)
+      assert.ok(Math.abs(point.longitude - expected) < 1e-10, point.id)
+    }
+    const panchanga = generateHoroscope({ ...input, method: preset }, 'panchanga')
+    assert.deepEqual(panchanga.panchanga, adjusted.panchanga)
+    assert.equal(panchanga.panchanga.tithi, original.panchanga.tithi)
+
+    preset.correctionArcseconds = 0
+    const next = generateHoroscope({ ...input, date: '2026-12-15', method: adjusted.input.method })
+    assert.deepEqual(chartPositions(next.birth.instant, next.birth, adjusted.input.method).positions, next.positions)
+    assert.notEqual(next.ayanamsa, generateHoroscope({ ...input, date: '2026-12-15', method: base }).ayanamsa)
+  }
+})

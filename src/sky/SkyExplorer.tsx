@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { ayanamsaAt } from '../astro/ephemeris.ts'
+import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import type { DateFormat } from '../settings/settings.ts'
 import { chartPositions, type ReportData } from '../astro/horoscope.ts'
@@ -257,9 +257,9 @@ export default function SkyExplorer({ report, language, locale, dateFormat }: Ex
   const words = terms[language]
   const names = { ...words.planets, earth: copy.earth }
   const instant = useMemo(() => new Date(epoch), [epoch])
-  const natalPositions = useMemo(() => report.mode === 'horoscope' ? report.positions : chartPositions(report.birth.instant, report.birth, report.ayanamsa).positions, [report])
+  const natalPositions = useMemo(() => report.mode === 'horoscope' ? report.positions : chartPositions(report.birth.instant, report.birth, report.input.method).positions, [report])
   const positions = useMemo(() => epoch === report.birth.instant.getTime() ? natalPositions :
-    chartPositions(instant, report.birth, ayanamsaAt(instant, report.input.method)).positions, [report, instant, epoch, natalPositions])
+    chartPositions(instant, report.birth, report.input.method).positions, [report, instant, epoch, natalPositions])
   const year = instant.getUTCFullYear()
   const paths = useMemo(() => orbitPaths(new Date(Date.UTC(year, 6, 1))), [year])
   const planets = useMemo(() => solarPositions(instant), [instant])
@@ -288,7 +288,7 @@ export default function SkyExplorer({ report, language, locale, dateFormat }: Ex
         {(['system', 'zodiac', 'sky'] as const).map(mode => <button type="button" key={mode} aria-pressed={mode === view}
           onClick={() => switchView(mode)}>{copy[mode]}</button>)}
       </div>
-      <span>{labels[report.input.method]}</span>
+      <span>{ayanamsaLabel(labels, report.input.method)}</span>
       {document.fullscreenEnabled && <button type="button" className="sky-expand" title={fullscreenLabel} aria-label={fullscreenLabel}
         onClick={() => fullscreen ? document.exitFullscreen() : frame.current?.requestFullscreen()}>
         <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">

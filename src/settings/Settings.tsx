@@ -3,8 +3,10 @@ import { Temporal } from '@js-temporal/polyfill'
 import { suggestedTimeZone } from '../astro/birth.ts'
 import CoordinatesInput from '../calculator/CoordinatesInput.tsx'
 import type { SavedPlace } from './settings.ts'
-import type { AyanamsaMethod } from '../astro/ephemeris.ts'
+import type { CustomAyanamsa } from '../astro/ayanamsa.ts'
 import { languages, type Language, type MessageCopy } from '../shared/language.ts'
+import AyanamsaOptions from './AyanamsaOptions.tsx'
+import CustomAyanamsas from './CustomAyanamsas.tsx'
 import type { ChartStyle, DateFormat, Digits } from './settings.ts'
 
 interface SettingsProps {
@@ -19,13 +21,17 @@ interface SettingsProps {
   onChangeDateFormat: (format: DateFormat) => void
   chartStyle: ChartStyle
   onChangeChartStyle: (style: ChartStyle) => void
-  defaultAyanamsa: AyanamsaMethod
-  onChangeAyanamsa: (method: AyanamsaMethod) => void
+  defaultAyanamsa: string
+  onChangeAyanamsa: (method: string) => void
+  customAyanamsas: CustomAyanamsa[]
+  onChangeCustomAyanamsas: (customs: CustomAyanamsa[]) => void
   digits: Digits
   onChangeDigits: (digits: Digits) => void
 }
 
-export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa, digits, onChangeDigits, places, onChangePlaces, defaultPlace, onChangeDefaultPlace, dateFormat, onChangeDateFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
+export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa,
+  customAyanamsas, onChangeCustomAyanamsas, digits, onChangeDigits, places, onChangePlaces, defaultPlace, onChangeDefaultPlace,
+  dateFormat, onChangeDateFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
   const [place, setPlace] = useState({ place: '', latitude: '', longitude: '', timeZone: '' })
   const [editingPlace, setEditingPlace] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -104,15 +110,14 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
             {languages.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
           </select>
         </div>
-        <div className="settings-field">
+        <div className="settings-field ayanamsa-setting">
           <div>
             <label htmlFor="default-ayanamsa">{copy.defaultAyanamsa}</label>
             <p className="hint" id="default-ayanamsa-hint">{copy.defaultAyanamsaHint}</p>
           </div>
           <select id="default-ayanamsa" aria-describedby="default-ayanamsa-hint" value={defaultAyanamsa}
-            onChange={(event) => onChangeAyanamsa(event.target.value === 'lahiri' ? 'lahiri' : 'raman')}>
-            <option value="raman">{copy.raman}</option>
-            <option value="lahiri">{copy.lahiri}</option>
+            onChange={(event) => onChangeAyanamsa(event.target.value)}>
+            <AyanamsaOptions copy={copy} customs={customAyanamsas} />
           </select>
         </div>
         <div className="settings-field">
@@ -125,6 +130,7 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
           </select>
         </div>
       </div>
+      <CustomAyanamsas copy={copy} digits={digits} customs={customAyanamsas} onChange={onChangeCustomAyanamsas} />
       <section className="panel saved-places">
         <h2>{copy.savedPlaces}</h2>
         <form onSubmit={addPlace} className="saved-place-form" autoComplete="off">

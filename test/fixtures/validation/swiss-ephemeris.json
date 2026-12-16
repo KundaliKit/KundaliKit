@@ -6,13 +6,13 @@
     "programmingManual": "https://www.astro.com/swisseph/swephprg.htm",
     "generalManual": "https://www.astro.com/swisseph/swisseph.htm",
     "generatedUtc": "2026-12-14",
-    "planetFlags": [
+    "ramanPlanetFlags": [
       "FLG_MOSEPH",
       "FLG_SIDEREAL",
       "FLG_NONUT",
       "FLG_SPEED"
     ],
-    "houseFlags": [
+    "ramanHouseFlags": [
       "FLG_SIDEREAL",
       "FLG_NONUT"
     ],
@@ -21,86 +21,106 @@
       "starts": "S"
     },
     "siderealModes": {
-      "lahiri": 1,
-      "raman": 3
+      "raman": 3,
+      "true-lahiri": 27
     },
     "leapSeconds": "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat",
     "planetTime": "Before 1972: UT and Swiss Ephemeris historical Delta T. From 1972: TT computed from the IERS TAI-UTC table through Bulletin C 72."
   },
+  "trueChitraSamples": [
+    { "utc": "1800-01-01T12:00:00Z", "ayanamsaDegrees": 21.051266167, "moonLongitudeDegrees": 333.651087719 },
+    { "utc": "1990-08-15T02:00:00Z", "ayanamsaDegrees": 23.710427822, "moonLongitudeDegrees": 47.162747382 },
+    { "utc": "2000-01-01T11:58:55.816Z", "ayanamsaDegrees": 23.841362759, "moonLongitudeDegrees": 199.477401704 },
+    { "utc": "2026-06-21T12:00:00Z", "ayanamsaDegrees": 24.210813147, "moonLongitudeDegrees": 151.004307502 },
+    { "utc": "2026-12-14T12:00:00Z", "ayanamsaDegrees": 24.217545696, "moonLongitudeDegrees": 297.471830175 },
+    { "utc": "2199-12-31T12:00:00Z", "ayanamsaDegrees": 26.633917922, "moonLongitudeDegrees": 63.868948106 }
+  ],
+  "trueChitraTransitions": [
+    {"utc": "2026-11-22T22:44:19Z", "field": "nakshatra", "before": 0, "after": 1, "event": "Ashwini ends"},
+    {"utc": "2026-11-22T17:56:46Z", "field": "yoga", "before": 16, "after": 17, "event": "Vyatipata ends"},
+    {"utc": "2026-12-14T03:40:32Z", "field": "nakshatra", "before": 21, "after": 22, "event": "Shravana ends"},
+    {"utc": "2026-12-14T07:31:06Z", "field": "yoga", "before": 12, "after": 13, "event": "Vyaghata ends"},
+    {"utc": "2026-12-14T17:04:04Z", "field": "sign", "before": 9, "after": 10, "event": "Moon enters Aquarius"},
+    {"utc": "2026-12-16T04:32:20Z", "field": "sunSign", "before": 7, "after": 8, "event": "Sun enters Sagittarius"},
+    {"utc": "2026-12-19T10:26:32Z", "field": "nakshatra", "before": 26, "after": 0, "event": "Revati ends"},
+    {"utc": "2026-12-19T10:26:32Z", "field": "sign", "before": 11, "after": 0, "event": "Moon enters Aries"}
+  ],
   "samples": [
     {
-      "id": "bengaluru-lahiri",
+      "id": "bengaluru-true-lahiri",
       "input": {
         "date": "1990-08-15",
         "time": "07:30",
         "timeZone": "+05:30",
         "latitude": 12.9716,
         "longitude": 77.5946,
-        "method": "lahiri"
+        "method": "true-lahiri"
       },
       "utc": "1990-08-15T02:00:00Z",
-      "ayanamsaDegrees": 23.72605275,
-      "ascendantDegrees": 137.34501198,
+      "ayanamsaDegrees": 23.710427822,
+      "obliquityDegrees": 23.440499933,
+      "localSiderealHours": 4.721111278,
+      "ascendantDegrees": 137.360636906,
       "houseMidpointsDegrees": [
-        137.34501198,
-        167.75364891,
-        198.16228584,
-        228.57092277,
-        258.16228584,
-        287.75364891,
-        317.34501198,
-        347.75364891,
-        18.16228584,
-        48.57092277,
-        78.16228584,
-        107.75364891
+        137.360636906,
+        167.769273838,
+        198.17791077,
+        228.586547702,
+        258.17791077,
+        287.769273838,
+        317.360636906,
+        347.769273838,
+        18.17791077,
+        48.586547702,
+        78.17791077,
+        107.769273838
       ],
       "houseStartsDegrees": [
-        122.54933044,
-        152.54933044,
-        182.95796738,
-        213.36660431,
-        243.36660431,
-        272.95796738,
-        302.54933044,
-        332.54933044,
-        2.95796738,
-        33.36660431,
-        63.36660431,
-        92.95796738
+        122.564955372,
+        152.564955372,
+        182.973592304,
+        213.382229236,
+        243.382229236,
+        272.973592304,
+        302.564955372,
+        332.564955372,
+        2.973592304,
+        33.382229236,
+        63.382229236,
+        92.973592304
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 118.2748574,
-          "longitudeDegreesPerDay": 0.96080406
+          "longitudeDegrees": 118.290482329,
+          "longitudeDegreesPerDay": 0.960804064
         },
         "moon": {
-          "longitudeDegrees": 47.14712245,
-          "longitudeDegreesPerDay": 14.26269841
+          "longitudeDegrees": 47.162747382,
+          "longitudeDegreesPerDay": 14.262698413
         },
         "mercury": {
-          "longitudeDegrees": 145.34843219,
-          "longitudeDegreesPerDay": 0.78350969
+          "longitudeDegrees": 145.364057116,
+          "longitudeDegreesPerDay": 0.783509696
         },
         "venus": {
-          "longitudeDegrees": 97.68992895,
-          "longitudeDegreesPerDay": 1.22101251
+          "longitudeDegrees": 97.705553877,
+          "longitudeDegreesPerDay": 1.221012514
         },
         "mars": {
-          "longitudeDegrees": 27.41477283,
-          "longitudeDegreesPerDay": 0.57741689
+          "longitudeDegrees": 27.430397759,
+          "longitudeDegreesPerDay": 0.577416896
         },
         "jupiter": {
-          "longitudeDegrees": 95.57978007,
-          "longitudeDegreesPerDay": 0.21465112
+          "longitudeDegrees": 95.595404996,
+          "longitudeDegreesPerDay": 0.214651124
         },
         "saturn": {
-          "longitudeDegrees": 266.15500566,
-          "longitudeDegreesPerDay": -0.05658746
+          "longitudeDegrees": 266.17063059,
+          "longitudeDegreesPerDay": -0.056587462
         },
         "rahu": {
-          "longitudeDegrees": 282.76015303,
-          "longitudeDegreesPerDay": -0.05299202
+          "longitudeDegrees": 282.775777957,
+          "longitudeDegreesPerDay": -0.052992019
         }
       },
       "ttMinusUtcSeconds": 57.184
@@ -117,6 +137,8 @@
       },
       "utc": "1990-08-15T02:00:00Z",
       "ayanamsaDegrees": 22.27975143,
+      "obliquityDegrees": 23.440499933,
+      "localSiderealHours": 4.721111278,
       "ascendantDegrees": 138.7913133,
       "houseMidpointsDegrees": [
         138.7913133,
@@ -183,78 +205,80 @@
       "ttMinusUtcSeconds": 57.184
     },
     {
-      "id": "london-lahiri",
+      "id": "london-true-lahiri",
       "input": {
         "date": "2024-10-27",
         "time": "01:30",
         "timeZone": "+01:00",
         "latitude": 51.5074,
         "longitude": -0.1278,
-        "method": "lahiri"
+        "method": "true-lahiri"
       },
       "utc": "2024-10-27T00:30:00Z",
-      "ayanamsaDegrees": 24.20381947,
-      "ascendantDegrees": 122.95630919,
+      "ayanamsaDegrees": 24.187792474,
+      "obliquityDegrees": 23.436050309,
+      "localSiderealHours": 2.882637383,
+      "ascendantDegrees": 122.972336178,
       "houseMidpointsDegrees": [
-        122.95630919,
-        149.13789925,
-        175.31948931,
-        201.50107938,
-        235.31948931,
-        269.13789925,
-        302.95630919,
-        329.13789925,
-        355.31948931,
-        21.50107938,
-        55.31948931,
-        89.13789925
+        122.972336178,
+        149.153926243,
+        175.335516307,
+        201.517106371,
+        235.335516307,
+        269.153926243,
+        302.972336178,
+        329.153926243,
+        355.335516307,
+        21.517106371,
+        55.335516307,
+        89.153926243
       ],
       "houseStartsDegrees": [
-        106.04710422,
-        136.04710422,
-        162.22869428,
-        188.41028435,
-        218.41028435,
-        252.22869428,
-        286.04710422,
-        316.04710422,
-        342.22869428,
-        8.41028435,
-        38.41028435,
-        72.22869428
+        106.06313121,
+        136.06313121,
+        162.244721275,
+        188.426311339,
+        218.426311339,
+        252.244721275,
+        286.06313121,
+        316.06313121,
+        342.244721275,
+        8.426311339,
+        38.426311339,
+        72.244721275
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 189.87713159,
-          "longitudeDegreesPerDay": 0.99787627
+          "longitudeDegrees": 189.893158585,
+          "longitudeDegreesPerDay": 0.997876241
         },
         "moon": {
-          "longitudeDegrees": 130.14823283,
-          "longitudeDegreesPerDay": 11.95864175
+          "longitudeDegrees": 130.16425982,
+          "longitudeDegreesPerDay": 11.958641716
         },
         "mercury": {
-          "longitudeDegrees": 206.08068149,
-          "longitudeDegreesPerDay": 1.46906108
+          "longitudeDegrees": 206.096708485,
+          "longitudeDegreesPerDay": 1.469061052
         },
         "venus": {
-          "longitudeDegrees": 226.91117008,
-          "longitudeDegreesPerDay": 1.20444307
+          "longitudeDegrees": 226.92719707,
+          "longitudeDegreesPerDay": 1.204443044
         },
         "mars": {
-          "longitudeDegrees": 92.77719338,
-          "longitudeDegreesPerDay": 0.39763225
+          "longitudeDegrees": 92.793220372,
+          "longitudeDegreesPerDay": 0.397632224
         },
         "jupiter": {
-          "longitudeDegrees": 56.61113816,
-          "longitudeDegreesPerDay": -0.0586542
+          "longitudeDegrees": 56.627165155,
+          "longitudeDegreesPerDay": -0.058654227
         },
         "saturn": {
-          "longitudeDegrees": 318.82111069,
-          "longitudeDegreesPerDay": -0.0333102
+          "longitudeDegrees": 318.837137678,
+          "longitudeDegreesPerDay": -0.033310232
         },
         "rahu": {
-          "longitudeDegrees": 340.78734884,
-          "longitudeDegreesPerDay": -0.05299201
+          "longitudeDegrees": 340.803375837,
+          "longitudeDegreesPerDay": -0.052992043
         }
       },
       "ttMinusUtcSeconds": 69.184
@@ -271,6 +295,8 @@
       },
       "utc": "2000-01-01T12:00:00Z",
       "ayanamsaDegrees": 22.41079104,
+      "obliquityDegrees": 23.439279444,
+      "localSiderealHours": 13.986088201,
       "ascendantDegrees": 287.21572827,
       "houseMidpointsDegrees": [
         287.21572827,
@@ -337,78 +363,80 @@
       "ttMinusUtcSeconds": 64.184
     },
     {
-      "id": "early-epoch-lahiri",
+      "id": "early-epoch-true-lahiri",
       "input": {
         "date": "1800-01-01",
         "time": "12:00",
         "timeZone": "+00:00",
         "latitude": 23.18,
         "longitude": 82.5,
-        "method": "lahiri"
+        "method": "true-lahiri"
       },
       "utc": "1800-01-01T12:00:00Z",
-      "ayanamsaDegrees": 21.06462116,
-      "ascendantDegrees": 81.62645406,
+      "ayanamsaDegrees": 21.051266167,
+      "obliquityDegrees": 23.465294547,
+      "localSiderealHours": 0.22624073,
+      "ascendantDegrees": 81.639809055,
       "houseMidpointsDegrees": [
-        81.62645406,
-        108.62901061,
-        135.63156715,
-        162.63412369,
-        195.63156715,
-        228.62901061,
-        261.62645406,
-        288.62901061,
-        315.63156715,
-        342.63412369,
-        15.63156715,
-        48.62901061
+        81.639809055,
+        108.642365596,
+        135.644922138,
+        162.647478679,
+        195.644922138,
+        228.642365596,
+        261.639809055,
+        288.642365596,
+        315.644922138,
+        342.647478679,
+        15.644922138,
+        48.642365596
       ],
       "houseStartsDegrees": [
-        65.12773234,
-        95.12773234,
-        122.13028888,
-        149.13284542,
-        179.13284542,
-        212.13028888,
-        245.12773234,
-        275.12773234,
-        302.13028888,
-        329.13284542,
-        359.13284542,
-        32.13028888
+        65.141087325,
+        95.141087325,
+        122.143643867,
+        149.146200408,
+        179.146200408,
+        212.143643867,
+        245.141087325,
+        275.141087325,
+        302.143643867,
+        329.146200408,
+        359.146200408,
+        32.143643867
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 259.87690872,
-          "longitudeDegreesPerDay": 1.01954839
+          "longitudeDegrees": 259.890269385,
+          "longitudeDegreesPerDay": 1.019548491
         },
         "moon": {
-          "longitudeDegrees": 333.63766381,
-          "longitudeDegreesPerDay": 12.37937671
+          "longitudeDegrees": 333.651087719,
+          "longitudeDegreesPerDay": 12.37937414
         },
         "mercury": {
-          "longitudeDegrees": 246.87916884,
-          "longitudeDegreesPerDay": -0.76289806
+          "longitudeDegrees": 246.892519582,
+          "longitudeDegreesPerDay": -0.762897111
         },
         "venus": {
-          "longitudeDegrees": 213.08825847,
-          "longitudeDegreesPerDay": 1.04785423
+          "longitudeDegrees": 213.101619291,
+          "longitudeDegreesPerDay": 1.0478541
         },
         "mars": {
-          "longitudeDegrees": 223.62077666,
-          "longitudeDegreesPerDay": 0.69447568
+          "longitudeDegrees": 223.634135517,
+          "longitudeDegreesPerDay": 0.694475667
         },
         "jupiter": {
-          "longitudeDegrees": 63.40201278,
-          "longitudeDegreesPerDay": -0.12513779
+          "longitudeDegrees": 63.415367077,
+          "longitudeDegreesPerDay": -0.125137762
         },
         "saturn": {
-          "longitudeDegrees": 107.70348124,
-          "longitudeDegreesPerDay": -0.06723004
+          "longitudeDegrees": 107.716835852,
+          "longitudeDegreesPerDay": -0.067229991
         },
         "rahu": {
-          "longitudeDegrees": 12.15491632,
-          "longitudeDegreesPerDay": -0.0529922
+          "longitudeDegrees": 12.168271015,
+          "longitudeDegreesPerDay": -0.05299211
         }
       },
       "ttMinusUtcSeconds": null
@@ -425,6 +453,8 @@
       },
       "utc": "2199-12-31T12:00:00Z",
       "ayanamsaDegrees": 25.2057188,
+      "obliquityDegrees": 23.413263967,
+      "localSiderealHours": 3.978729241,
       "ascendantDegrees": 129.68957622,
       "houseMidpointsDegrees": [
         129.68957622,

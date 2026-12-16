@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import lookupTimeZone from '@photostructure/tz-lookup'
+import { asciiDigits } from '../shared/digits.ts'
 
 export const minBirthYear = 1800
 export const maxBirthYear = 2199
@@ -24,10 +25,6 @@ export class BirthInputError extends Error {
     super(code)
     this.code = code
   }
-}
-
-function asciiDigits(value: CoordinateInput) {
-  return String(value ?? '').trim().replace(/[೦-೯०-९]/g, (digit) => String(digit.charCodeAt(0) - (digit >= '೦' ? '೦' : '०').charCodeAt(0)))
 }
 
 export function formatBirthTime(hour: string, minute: string, second = '') {
@@ -60,6 +57,16 @@ export function suggestedTimeZone(latitude: CoordinateInput, longitude: Coordina
     return lookupTimeZone(point.latitude, point.longitude)
   } catch {
     return ''
+  }
+}
+
+export function resolveTimeZone(point: { latitude: number; longitude: number }, override?: string) {
+  const timeZone = override?.trim() || lookupTimeZone(point.latitude, point.longitude)
+  try {
+    if (/^[+-]/.test(timeZone) && !/^[+-]\d{2}:\d{2}$/.test(timeZone)) throw new RangeError()
+    return Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(timeZone).timeZoneId
+  } catch {
+    throw new BirthInputError('timeZone')
   }
 }
 
@@ -96,13 +103,7 @@ export function resolveBirth(input: BirthInput) {
   }
 
   const local = date.toPlainDateTime(time)
-  const timeZone = input.timeZone?.trim() || lookupTimeZone(point.latitude, point.longitude)
-  try {
-    if (/^[+-]/.test(timeZone) && !/^[+-]\d{2}:\d{2}$/.test(timeZone)) throw new RangeError()
-    local.toZonedDateTime(timeZone)
-  } catch {
-    throw new BirthInputError('timeZone')
-  }
+  const timeZone = resolveTimeZone(point, input.timeZone)
 
   try {
     const zoned = local.toZonedDateTime(timeZone, { disambiguation: input.disambiguation ?? 'reject' })

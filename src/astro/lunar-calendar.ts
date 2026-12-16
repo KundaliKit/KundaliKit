@@ -1,0 +1,43 @@
+import { Search, SearchMoonPhase, type AstroTime } from 'astronomy-engine'
+import type { AyanamsaSelection } from './ayanamsa.ts'
+import { lunarElongation, siderealSunLongitude } from './ephemeris.ts'
+import { ephemerisTime } from './ephemeris-time.ts'
+
+const refinementDays = 3 / 1440
+
+function newMoon(from: AstroTime, direction: 1 | -1) {
+  const estimate = SearchMoonPhase(0, from, 35 * direction)
+  if (!estimate) throw new RangeError('A lunation should contain a new moon')
+  // Refine with the same apparent geocentric longitudes used to assign birth tithi.
+  return Search(time => {
+    const angle = lunarElongation(time)
+    return angle < 180 ? angle : angle - 360
+  }, estimate.AddDays(-refinementDays), estimate.AddDays(refinementDays), { dt_tolerance_seconds: 0.1 }) ?? estimate
+}
+
+export function calculateLunarCalendar(instant: Date, selection: AyanamsaSelection) {
+  const time = ephemerisTime(instant)
+  let start = newMoon(time.AddDays(refinementDays), -1)
+  if (start.tt > time.tt) start = newMoon(start.AddDays(-1), -1)
+  const previous = newMoon(start.AddDays(-1), -1)
+  const next = newMoon(start.AddDays(1), 1)
+  const monthAt = (moon: AstroTime) => (Math.floor(siderealSunLongitude(moon, selection) / 30) + 1) % 12
+  const month = monthAt(start)
+  const previousMonth = monthAt(previous)
+  const nextMonth = monthAt(next)
+  const kind: 'adhika' | 'nija' | 'regular' = nextMonth === month ? 'adhika' : previousMonth === month ? 'nija' : 'regular'
+
+  // Walk to Chaitra, or the first surviving month if a solar ingress skipped Chaitra.
+  let yearStart = start
+  let yearMonth = month
+  let earlier = previous
+  while (yearMonth > 0) {
+    const earlierMonth = monthAt(earlier)
+    if (earlierMonth > yearMonth) break
+    yearStart = earlier
+    yearMonth = earlierMonth
+    earlier = newMoon(earlier.AddDays(-1), -1)
+  }
+  const year = ((yearStart.date.getUTCFullYear() - 1987) % 60 + 60) % 60
+  return { year, month, kind }
+}

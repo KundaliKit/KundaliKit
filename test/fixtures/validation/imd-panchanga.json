@@ -6,6 +6,26 @@
     "methodology": "https://packolkata.imd.gov.in/panchang/en/explanation",
     "offset": "+05:30"
   },
+  "riseSetDays": [
+    {
+      "id": "IMD central station (23°11′ N, 82°30′ E)",
+      "date": "2026-12-14", "latitude": 23.183333333333334, "longitude": 82.5,
+      "timeZone": "Asia/Kolkata", "offset": "+05:30",
+      "times": { "sunrise": ["06:33"], "sunset": ["17:16"], "moonrise": ["10:19"], "moonset": ["21:47"] }
+    },
+    {
+      "id": "IMD central station (23°11′ N, 82°30′ E)",
+      "date": "2026-12-15", "latitude": 23.183333333333334, "longitude": 82.5,
+      "timeZone": "Asia/Kolkata", "offset": "+05:30",
+      "times": { "sunrise": ["06:34"], "sunset": ["17:17"], "moonrise": ["10:52"], "moonset": ["22:38"] }
+    },
+    {
+      "id": "IMD central station (23°11′ N, 82°30′ E)",
+      "date": "2026-12-16", "latitude": 23.183333333333334, "longitude": 82.5,
+      "timeZone": "Asia/Kolkata", "offset": "+05:30",
+      "times": { "sunrise": ["06:34"], "sunset": ["17:17"], "moonrise": ["11:24"], "moonset": ["23:31"] }
+    }
+  ],
   "days": [
     {
       "date": "2026-11-22",

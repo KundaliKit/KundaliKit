@@ -6,8 +6,9 @@ import { evaluateCalculationAccuracy, passesAccuracyCheck } from './calculation-
 const checks = evaluateCalculationAccuracy()
 const suites = [
   { source: 'JPL Horizons', minimumChecks: 84 },
-  { source: 'Swiss Ephemeris', minimumChecks: 250 },
-  { source: 'IMD Panchang', minimumChecks: 14 },
+  { source: 'Swiss Ephemeris', minimumChecks: 289 },
+  { source: 'IMD Panchang', minimumChecks: 18 },
+  { source: 'US Naval Observatory', minimumChecks: 37 },
 ] as const
 
 for (const { source, minimumChecks } of suites) {
