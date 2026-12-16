@@ -37,6 +37,7 @@ h4 { font-size: .98rem; line-height: 1.4; }
 .footer-content { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-block: 16px; font-size: .85rem; }
 .footer-content strong { color: var(--ink); font-weight: 650; }
 .footer-license { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.footer-github { display: none; }
 
 .segments { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-muted); }
 .segments button { min-height: 34px; padding: 4px 11px; border: 1px solid transparent; border-radius: 5px; color: var(--muted); background: transparent; font-size: .85rem; font-weight: 600; }
@@ -56,6 +57,9 @@ h4 { font-size: .98rem; line-height: 1.4; }
   color: var(--ink);
 }
 .appearance-panel .segments + .segments { margin-top: 6px; }
+.install-panel { width: min(19rem, calc(100% - 2 * var(--gutter))); padding: 14px; }
+.install-panel p { margin-top: 8px; font-size: .88rem; }
+.install-panel .button { margin-top: 12px; }
 .appearance-panel .segments button { flex: 1 1 auto; min-width: 0; padding-inline: 5px; }
 .palette-options button { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .palette-swatch { flex: 0 0 14px; height: 11px; border: 1px solid var(--control-line); border-radius: 3px; }
@@ -111,7 +115,7 @@ input::-webkit-datetime-edit { padding: 0; }
 .button.primary { min-height: 45px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-color: transparent; background: var(--accent); color: var(--accent-ink); font-size: .94rem; }
 .button.primary:hover { background: var(--accent-hover); }
 .button.primary svg { flex-shrink: 0; }
-.appearance-trigger, .language-trigger, .settings-link, .github-link { display: inline-grid; place-items: center; width: 42px; padding: 0; }
+.appearance-trigger, .language-trigger, .settings-link, .github-link, .install-trigger { display: inline-grid; place-items: center; width: 42px; padding: 0; }
 .settings-link, .github-link { text-decoration: none; }
 .settings-link[aria-current='page'] { border-color: var(--accent-outline); background: var(--accent-soft); }
 .settings-icon { font-size: 1.15rem; line-height: 1; }
@@ -237,6 +241,8 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
   .intro p { font-size: .94rem; }
   .header-content { gap: 7px; padding-block: 6px; }
   .header-actions { gap: 6px; flex-shrink: 0; }
+  .header-actions .github-link { display: none; }
+  .footer-github { display: inline; }
   .settings-field { grid-template-columns: 1fr; }
   .brand { gap: 6px; font-size: 1.03rem; min-width: 0; }
   .brand-mark { width: 32px; height: 32px; flex-shrink: 0; }

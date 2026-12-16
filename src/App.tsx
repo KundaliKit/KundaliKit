@@ -8,7 +8,8 @@ import { BirthInputError, currentLocalTime, suggestedTimeZone, type BirthErrorCo
 import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
 import type { ReportData, ReportMode, Sex } from './astro/horoscope.ts'
 import { languages, messages, type Language } from './shared/language.ts'
-import { monitorAppUpdates, refreshForBuild } from './shared/appUpdates.ts'
+import { monitorAppUpdates, refreshForBuild, type AppAvailability } from './shared/appUpdates.ts'
+import InstallApp from './offline/InstallApp.tsx'
 import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
 import { calendarMessages } from './calendar/calendarLanguage.ts'
 import { ghatiMessages } from './ghati/ghatiLanguage.ts'
@@ -22,6 +23,7 @@ const emptyClock: ClockDraft = { hour: '', minute: '', second: '', period: 'am' 
 const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', clock: emptyClock,
   place: '', latitude: '', longitude: '', timeZone: '' }
 const familyFields = ['father', 'mother', 'gotra'] as const
+const repositoryUrl = 'https://github.com/KundaliKit/KundaliKit'
 type BirthForm = typeof emptyBirth & { method: string }
 type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
 const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
@@ -52,7 +54,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [error, setError] = useState<BirthErrorCode | 'calculation' | 'defaultPlace' | ''>('')
   const [generating, setGenerating] = useState(false)
   const [report, setReport] = useState<ReportData | null>(null)
-  const [availableUpdate, setAvailableUpdate] = useState<number | null>(null)
+  const [availability, setAvailability] = useState<AppAvailability>({ offline: 'preparing', update: null })
   const headerRef = useRef<HTMLElement>(null)
   const reportRef = useRef<HTMLElement>(null)
   const restoreSelectorFocus = useRef(false)
@@ -75,7 +77,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
 
-  useEffect(() => monitorAppUpdates(setAvailableUpdate), [])
+  useEffect(() => monitorAppUpdates(setAvailability), [])
 
   useEffect(() => {
     const navigate = () => setPageHash(location.hash)
@@ -305,21 +307,24 @@ export default function App({ appearance }: { appearance: Appearance }) {
               </div>
             </div>
             <AppearanceControls copy={copy} initial={appearance} />
-            <a className="button github-link" href="https://github.com/KundaliKit/KundaliKit" target="_blank" rel="noopener noreferrer"
+            <a className="button github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer"
               aria-label={copy.githubLink} title={copy.githubLink}>
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
               </svg>
             </a>
+            {import.meta.env.PROD && 'serviceWorker' in navigator && <InstallApp copy={copy} offline={availability.offline} />}
             <a className="button settings-link" href="#settings" aria-current={showSettings ? 'page' : undefined}
               aria-label={copy.settings} title={copy.settings}>
               <span aria-hidden="true" className="settings-icon">⚙︎</span>
             </a>
           </div>
         </div>
-        {availableUpdate !== null && <div className="update-notice" role="status">
+        {availability.update && <div className="update-notice" role="status">
           <span>{copy.updateAvailable}</span>
-          <button className="button" type="button" onClick={() => refreshForBuild(availableUpdate)}>{copy.refreshApp}</button>
+          <button className="button" type="button" onClick={() => {
+            if (availability.update) refreshForBuild(availability.update)
+          }}>{copy.refreshApp}</button>
         </div>}
       </header>
       {showSettings && <Settings copy={copy} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
@@ -427,6 +432,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
             <span>© {formatDigits('2026')} {copy.brand}</span>
             <a href="#calculations" aria-current={showConventions ? 'page' : undefined}>{copy.calculationConventions}</a>
             <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a>
+            <a className="footer-github" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={copy.githubLink}>GitHub</a>
           </p>
         </div>
       </footer>

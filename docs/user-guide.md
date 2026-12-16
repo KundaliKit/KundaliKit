@@ -1,5 +1,14 @@
 # Using Kundali Kit
 
+## Install for offline use
+
+Open Kundali Kit while connected and select the download icon in the header.
+
+- On Android, wait for **Ready to use offline**. Choose **Install App** in Kundali Kit or use **Install App** or **Add to Home Screen** in the browser menu.
+- On iPhone, use Safari’s **Share → Add to Home Screen** with **Open as Web App** enabled. Open Kundali Kit from the home screen while connected. In the header, check **Offline Access** for **Ready to use offline**. The home screen app has its own saved preferences and places on iPhone.
+
+After setup, horoscopes, Panchanga, the calendar, Ghati & Vighati, and Sky Explorer work offline. While Kundali Kit is open and connected, it checks for a new version at most once every 24 hours. When a new version is ready, choose **Refresh** when you’re ready to leave your current report. Clearing the app’s site data requires another online setup.
+
 ## Generate a report
 
 Choose **Horoscope** or **Panchanga** and enter a date, local time, and place. **Generate for Now** uses the current minute at your default saved place. Birth details stay in memory for the current page. Settings retain the default language, digits, date format, ayanamsa, and saved places in browser storage.

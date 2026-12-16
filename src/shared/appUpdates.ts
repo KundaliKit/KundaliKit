@@ -1,7 +1,10 @@
+import { readStoredValue, writeStoredValue } from '../settings/storage.ts'
+import { isAppleMobile, isInstalled } from '../offline/platform.ts'
+
 declare const __APP_BUILD_TIME__: number
 
-const buildParameter = '__kk_build'
-const reloadParameter = '__kk_reload'
+const checkKey = 'offline-update-check'
+const day = 24 * 60 * 60 * 1000
 
 export function isNewerBuild(value: unknown, currentBuild: number): value is { buildTime: number } {
   if (!value || typeof value !== 'object' || !('buildTime' in value)) return false
@@ -9,62 +12,113 @@ export function isNewerBuild(value: unknown, currentBuild: number): value is { b
   return typeof buildTime === 'number' && Number.isSafeInteger(buildTime) && buildTime > currentBuild
 }
 
-export function updateUrl(currentUrl: string, buildTime: number, nonce: number) {
-  const url = new URL(currentUrl)
-  url.searchParams.set(buildParameter, String(buildTime))
-  url.searchParams.set(reloadParameter, String(nonce))
-  return url.toString()
+export function isUpdateCheckDue(now: number, lastCheck: number) {
+  return !lastCheck || lastCheck > now || now - lastCheck >= day
 }
 
-export function canRefreshAutomatically(interacted: boolean, attempted: string | null, buildTime: number) {
-  return !interacted && attempted !== String(buildTime)
+export interface AppAvailability {
+  offline: 'preparing' | 'ready' | 'unavailable'
+  update: ServiceWorker | null
 }
 
-export function refreshForBuild(buildTime: number) {
-  window.location.replace(updateUrl(window.location.href, buildTime, Date.now()))
+function workerBuild(worker: ServiceWorker | null | undefined) {
+  return worker ? Number(new URL(worker.scriptURL).searchParams.get('build')) || 0 : 0
 }
 
-export function monitorAppUpdates(onUpdate: (buildTime: number) => void) {
-  if (!import.meta.env.PROD) return () => {}
+export function refreshForBuild(worker: ServiceWorker) {
+  const serviceWorker = navigator.serviceWorker
+  const reload = () => {
+    if (workerBuild(serviceWorker.controller) < workerBuild(worker)) return
+    serviceWorker.removeEventListener('controllerchange', reload)
+    location.reload()
+  }
+  if (workerBuild(serviceWorker.controller) >= workerBuild(worker)) {
+    reload()
+  } else {
+    serviceWorker.addEventListener('controllerchange', reload)
+    worker.postMessage('activate-update')
+  }
+}
 
-  let interacted = false
-  let stopped = false
+export function monitorAppUpdates(onState: (state: AppAvailability) => void) {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return () => {}
+  // Home screen apps on iOS have separate storage from the browser.
+  if (isAppleMobile() && !isInstalled()) return () => {}
+
+  const serviceWorker = navigator.serviceWorker
+  const base = new URL(import.meta.env.BASE_URL, document.baseURI)
+  const lifetime = new AbortController()
+  const options = { signal: lifetime.signal }
+  let registration: ServiceWorkerRegistration | undefined
+  let lastCheck = 0
   let checking = false
-  const markInteracted = () => { interacted = true }
-  const events = ['pointerdown', 'keydown', 'input', 'change'] as const
-  for (const event of events) window.addEventListener(event, markInteracted, { capture: true, once: true })
+
+  function publish() {
+    if (lifetime.signal.aborted) return
+    const active = serviceWorker.controller
+    const update = registration?.waiting ?? active
+    onState({
+      offline: workerBuild(active) ? 'ready' : registration?.installing || registration?.active ? 'preparing' : 'unavailable',
+      update: workerBuild(update) > __APP_BUILD_TIME__ ? update : null,
+    })
+  }
+
+  function watchInstallation() {
+    registration?.installing?.addEventListener('statechange', publish, options)
+    publish()
+  }
+
+  async function register(build: number) {
+    const url = new URL('service-worker.js', base)
+    url.searchParams.set('build', String(build))
+    registration = await serviceWorker.register(url, { updateViaCache: 'all' })
+    if (lifetime.signal.aborted) return
+    registration.addEventListener('updatefound', watchInstallation, options)
+    watchInstallation()
+  }
 
   async function check() {
-    if (stopped || checking) return
+    if (lifetime.signal.aborted || checking || !navigator.onLine || document.visibilityState !== 'visible') return
     checking = true
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 8000)
     try {
-      const url = new URL(`${import.meta.env.BASE_URL}version.json`, window.location.origin)
-      url.searchParams.set('t', String(Date.now()))
-      const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
+      registration ??= await serviceWorker.getRegistration(base.href)
+      if (lifetime.signal.aborted) return
+      if (!registration?.active && !registration?.installing && !registration?.waiting) {
+        await register(__APP_BUILD_TIME__)
+        return
+      }
+
+      registration.addEventListener('updatefound', watchInstallation, options)
+      watchInstallation()
+      if (!serviceWorker.controller || registration.installing || registration.waiting) return
+      const now = Date.now()
+      if (!isUpdateCheckDue(now, Math.max(lastCheck, Number(readStoredValue(checkKey)) || 0))) return
+      lastCheck = now
+      writeStoredValue(checkKey, String(now))
+
+      const url = new URL('version.json', base)
+      url.searchParams.set('t', String(now))
+      const response = await fetch(url, { cache: 'no-store', signal: lifetime.signal })
       if (!response.ok) return
-      const data: unknown = await response.json()
-      if (stopped || !isNewerBuild(data, __APP_BUILD_TIME__)) return
-      const attempted = new URL(window.location.href).searchParams.get(buildParameter)
-      if (canRefreshAutomatically(interacted, attempted, data.buildTime)) refreshForBuild(data.buildTime)
-      else onUpdate(data.buildTime)
+      const release: unknown = await response.json()
+      if (!lifetime.signal.aborted && isNewerBuild(release, Math.max(__APP_BUILD_TIME__, workerBuild(registration.active)))) {
+        await register(release.buildTime)
+      }
     } catch {
-      // The app remains usable offline or while a deployment is in progress.
+      publish()
     } finally {
-      window.clearTimeout(timeout)
       checking = false
     }
   }
 
-  const onVisibility = () => { if (document.visibilityState === 'visible') void check() }
+  serviceWorker.addEventListener('controllerchange', publish, options)
+  window.addEventListener('online', check, options)
+  document.addEventListener('visibilitychange', check, options)
+  const timer = window.setInterval(check, 15 * 60 * 1000)
+  if (serviceWorker.controller) publish()
   void check()
-  const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void check() }, 60_000)
-  document.addEventListener('visibilitychange', onVisibility)
   return () => {
-    stopped = true
-    window.clearInterval(interval)
-    document.removeEventListener('visibilitychange', onVisibility)
-    for (const event of events) window.removeEventListener(event, markInteracted, { capture: true })
+    lifetime.abort()
+    window.clearInterval(timer)
   }
 }
