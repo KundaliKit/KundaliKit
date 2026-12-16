@@ -31,6 +31,26 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   const atBirthplace = (event: Date) => Temporal.Instant.fromEpochMilliseconds(event.getTime()).toZonedDateTimeISO(birth.timeZone)
   const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, timeFormat, copy.noRiseSet)
   const geometricSunrise = details.sunrise && atBirthplace(details.sunrise)
+  const { birthPhaseTiming, dashaBalance } = report
+
+  function eventTime(event: Date, showDate = false) {
+    const zoned = atBirthplace(event)
+    const wall = zoned.toPlainDateTime()
+    const earlier = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'earlier' })
+    const later = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'later' })
+    const time = clock(wall.toPlainTime())
+    const offset = earlier.offset !== later.offset ? ` (${zoned.offset})` : ''
+    return `${showDate || !date.equals(zoned.toPlainDate()) ? `${formatDateParts(zoned, dateFormat, locale)} · ` : ''}${time}${offset}`
+  }
+
+  function phaseTiming({ atSunrise, change }: typeof birthPhaseTiming.tithi, nameOf: (value: number) => string) {
+    return <>
+      <small>{labels.atGeometricSunrise} · {atSunrise === null ? labels.unavailable : nameOf(atSunrise)}</small>
+      {change && <small>{change.instant <= birth.instant
+        ? labels.phaseBegan(eventTime(change.instant))
+        : labels.phaseBegins(nameOf(change.value), eventTime(change.instant))}</small>}
+    </>
+  }
 
   const phase = (name: string, value: typeof details.nakshatra, extra?: string) => <>
     {name} · {words.planets[value.lord]}{extra && ` · ${extra}`}
@@ -44,8 +64,14 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   const coordinates = `${dms(Math.abs(birth.latitude))} ${directions[birth.latitude < 0 ? 1 : 0]} · ${dms(Math.abs(birth.longitude))} ${directions[birth.longitude < 0 ? 3 : 2]}`
   const { year, month, kind } = details.lunarCalendar
   const monthName = kind === 'regular' ? labels.months[month] : `${labels[kind]} ${labels.months[month]}`
-  const tithiName = words.tithis[panchanga.tithi === 29 ? 15 : panchanga.tithi % 15]
-  const tithi = panchanga.tithi % 15 === 14 ? tithiName : `${tithiName} · ${words.pakshas[panchanga.paksha]}`
+  const tithiName = (tithi: number) => {
+    const name = words.tithis[tithi === 29 ? 15 : tithi % 15]
+    return tithi % 15 === 14 ? name : `${name} · ${words.pakshas[Math.floor(tithi / 15)]}`
+  }
+  const karanaName = (karana: number) => words.karanas[karana]
+  const days = dashaBalance.remainingDays
+  const balance = days >= 1 ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', maximumFractionDigits: 2 }).format(days)
+    : new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', maximumSignificantDigits: 3 }).format(days * 24)
 
   return [
     [copy.panchangaDate, formatDateParts(date, dateFormat, locale)],
@@ -60,10 +86,12 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     [labels.vedicWeekday, geometricSunrise && details.weekdayLord
       ? `${geometricSunrise.toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
       : labels.unavailable],
-    [atBirth(copy.tithi), phase(tithi, details.tithi, labels.nityas[details.tithi.nitya])],
+    [atBirth(copy.tithi), <>{phase(tithiName(panchanga.tithi), details.tithi, labels.nityas[details.tithi.nitya])}
+      {phaseTiming(birthPhaseTiming.tithi, tithiName)}</>],
     [atBirth(copy.nakshatra), phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)],
     [atBirth(copy.yoga), phase(words.yogas[panchanga.yoga], details.yoga)],
-    [atBirth(copy.karana), phase(words.karanas[panchanga.karana], details.karana)],
+    [atBirth(copy.karana), <>{phase(karanaName(panchanga.karana), details.karana)}
+      {phaseTiming(birthPhaseTiming.karana, karanaName)}</>],
     [labels.hora, hora(details.hora)],
     [labels.mahakalaHora, hora(details.mahakalaHora)],
     [labels.kaala, <>{details.kaala ? words.planets[details.kaala] : labels.unavailable}
@@ -74,5 +102,8 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     </> : labels.unavailable],
     [copy.method, <>{dms(report.ayanamsa, 2)}<small>{ayanamsaLabel(copy, input.method)}</small></>],
     [copy.moonSign, words.signs[panchanga.sign]],
+    [labels.dashaBalance, <>{words.planets[dashaBalance.lord]} · {balance}
+      <small>{labels.dashaEnds(eventTime(dashaBalance.end, true))} · {precision(2).format(dashaBalance.yearDays)} {copy.dashaDaysPerYear}</small>
+    </>],
   ]
 }

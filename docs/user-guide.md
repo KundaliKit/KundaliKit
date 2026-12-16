@@ -10,6 +10,8 @@ Choose **Ghati & Vighati** from the top-right dropdown to see the current local 
 
 A horoscope includes D1, D3, D7, D9, D10, D12, D16, and D30, Bhava Chalit, planetary and Bhava positions, Ashtakavarga, and Vimshottari Dasha with Bhukti dates. Choose a South or North Indian Kundali layout in Settings. **Print** puts the birth details, Rasi Kundali (D1), and Navamsa Kundali (D9) on page one. Planetary positions begin on page two, followed by any family details and the remaining tables and Kundalis. For births before dawn, the Vedic weekday and Janma Ghatis are reckoned from the preceding sunrise.
 
+Birth Details shows the Tithi and Karana at geometric sunrise alongside their values at birth. Each shows the time the birth phase began if there was a change after sunrise, or the next change otherwise. The opening Mahadasha balance includes its end time and the 365.25-day Dasha year. The Navamsa chart shows the Lagna five minutes earlier and later when either differs from the Lagna at the entered time.
+
 Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, Moon sign, paksha, and karana at the entered time. Rise and set times, including geometric sunrise, use the selected local date. Ghati and Vighati count from the preceding geometric sunrise to the entered time. Before dawn, the report shows the date and time of the sunrise used for that count. The [calculation conventions](calculation-validation.md#calculation-conventions) describe how these values are calculated.
 
 ## Panchanga Calendar

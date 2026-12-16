@@ -5,6 +5,12 @@ export const birthPanchangaWords = {
   en: {
     title: 'Birth Details', yearMonth: 'Lunar Year and Month', vedicWeekday: 'Vedic Weekday',
     atBirth: 'at birth',
+    atGeometricSunrise: 'At geometric sunrise',
+    phaseBegan: (time: string) => `Began at ${time}`,
+    phaseBegins: (name: string, time: string) => `${name} begins at ${time}`,
+    dashaBalance: 'Mahadasha Balance at Birth',
+    dashaEnds: (time: string) => `Ends ${time}`,
+    navamsaTimeSensitivity: (minutes: string, earlier: string, later: string) => `Navamsa Lagna with a birth time ${minutes} minutes earlier or later · ${earlier} earlier, ${later} later.`,
     hora: 'Hora Lord', mahakalaHora: 'Mahakala Hora', kaala: 'Kaala Lord', mahakala: 'Mahakala',
     horaSign: '5-minute sign', geometricSunrise: 'Geometric Sunrise', remaining: 'remaining', unavailable: 'Unavailable on this Vedic day',
     sunriseNote: {
@@ -31,6 +37,12 @@ export const birthPanchangaWords = {
   hi: {
     title: 'जन्म विवरण', yearMonth: 'चांद्र वर्ष और मास', vedicWeekday: 'वैदिक वार',
     atBirth: 'जन्म के समय',
+    atGeometricSunrise: 'ज्यामितीय सूर्योदय पर',
+    phaseBegan: (time: string) => `${time} पर आरंभ`,
+    phaseBegins: (name: string, time: string) => `${name} का आरंभ ${time} पर`,
+    dashaBalance: 'जन्म के समय शेष महादशा',
+    dashaEnds: (time: string) => `${time} पर समाप्त`,
+    navamsaTimeSensitivity: (minutes: string, earlier: string, later: string) => `जन्म समय से ${minutes} मिनट पहले और बाद का नवांश लग्न · पहले ${earlier}, बाद में ${later}।`,
     hora: 'होरा स्वामी', mahakalaHora: 'महाकाल होरा', kaala: 'काल स्वामी', mahakala: 'महाकाल',
     horaSign: 'पाँच मिनट की राशि', geometricSunrise: 'ज्यामितीय सूर्योदय', remaining: 'शेष', unavailable: 'इस वैदिक दिन के लिए उपलब्ध नहीं',
     sunriseNote: {
@@ -57,6 +69,12 @@ export const birthPanchangaWords = {
   kn: {
     title: 'ಜನ್ಮ ವಿವರಗಳು', yearMonth: 'ಚಾಂದ್ರ ಸಂವತ್ಸರ ಮತ್ತು ಮಾಸ', vedicWeekday: 'ವೈದಿಕ ವಾರ',
     atBirth: 'ಜನ್ಮ ಸಮಯದಲ್ಲಿ',
+    atGeometricSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಲ್ಲಿ',
+    phaseBegan: (time: string) => `ಆರಂಭ · ${time}`,
+    phaseBegins: (name: string, time: string) => `${name} ಆರಂಭ · ${time}`,
+    dashaBalance: 'ಜನ್ಮಕಾಲದ ಮಹಾದಶಾ ಶೇಷ',
+    dashaEnds: (time: string) => `ಮುಕ್ತಾಯ · ${time}`,
+    navamsaTimeSensitivity: (minutes: string, earlier: string, later: string) => `ಜನ್ಮ ಸಮಯಕ್ಕಿಂತ ${minutes} ನಿಮಿಷ ಮುಂಚೆ ಮತ್ತು ನಂತರದ ನವಾಂಶ ಲಗ್ನ · ಮುಂಚೆ ${earlier}, ನಂತರ ${later}.`,
     hora: 'ಹೋರಾ ಅಧಿಪತಿ', mahakalaHora: 'ಮಹಾಕಾಲ ಹೋರಾ', kaala: 'ಕಾಲ ಅಧಿಪತಿ', mahakala: 'ಮಹಾಕಾಲ',
     horaSign: 'ಐದು ನಿಮಿಷದ ರಾಶಿ', geometricSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯ', remaining: 'ಉಳಿದಿದೆ', unavailable: 'ಈ ವೈದಿಕ ದಿನಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ',
     sunriseNote: {

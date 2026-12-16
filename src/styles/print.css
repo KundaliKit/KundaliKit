@@ -61,12 +61,14 @@
   .print-family { display: block; }
   .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12pt; }
   .charts:has(.north-chart) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chart-preview { break-inside: avoid; }
+  .chart-preview { align-items: start; break-inside: avoid; }
   .chart-preview .chart { display: flex; flex-direction: column; width: 100%; max-width: 228pt; margin-inline: auto; }
+  .chart-preview .chart:has(.north-chart) { max-width: 192pt; }
   .chart-preview figcaption { margin-bottom: 4pt; }
   .chart-preview .chart-grid { flex: 1; min-height: 188pt; grid-template-rows: repeat(4, minmax(40pt, auto)); }
   .chart-preview .chart-cell { padding: 3pt 4pt; }
   .chart-preview .chart-planets { font-size: 8.25pt; line-height: 1.18; }
+  .chart-note { margin-block-start: 4pt; font-size: 8pt; line-height: 1.25; }
   .report-section:is(.report-tables, .report-charts, .report-periods) { break-before: page; margin-top: 0; }
   .report-charts .chart-grid { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
   .chart, .facts, .report-bhavas, .report-strengths, tr { break-inside: avoid; }
@@ -99,6 +101,16 @@
 }
 
 @media print and (orientation: landscape) {
-  .birth-facts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .chart-preview .chart { max-width: 200pt; }
+  .report-section:has(> .birth-basics) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 12pt;
+    break-inside: avoid;
+  }
+  .birth-facts > div { padding-block: 2pt; }
+  .birth-facts :is(dt, small) { font-size: .73rem; }
+  .birth-facts :is(dt, dd, small) { line-height: 1.18; }
+  .charts.chart-preview { grid-template-columns: minmax(0, 1fr); gap: 8pt; margin-top: 0; }
+  .chart-preview .chart { max-width: 192pt; }
 }

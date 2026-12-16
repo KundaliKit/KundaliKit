@@ -5,14 +5,15 @@ import { calculateAshtakavarga } from './ashtakavarga.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { resolveBirth, type BirthInput } from './birth.ts'
 import { calculateBirthPanchanga } from './birth-panchanga.ts'
-import { calculateDashas } from './dasha.ts'
+import { calculateDashas, dashaYearDays } from './dasha.ts'
 import { ayanamsaAt, calculatePlanetPositions, type PlanetId, type PlanetPosition } from './ephemeris.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate } from './geometric-sunrise.ts'
 import { calculateRiseSet } from './rise-set.ts'
-import { degreesPerTithi } from './tithi.ts'
+import { calculateBirthPhaseTiming, degreesPerTithi, karanaFromHalfTithi } from './tithi.ts'
 import type { UpagrahaId } from './upagraha.ts'
 
 const vargaDivisions = [1, 3, 7, 9, 10, 12, 16, 30] as const
+const navamsaTimeCheckMinutes = 5
 // Parashari D30 pairs of exclusive upper degrees and zero-based signs.
 const oddTrimsamsas = [[5, 0], [10, 10], [18, 8], [25, 2], [30, 6]] as const
 const evenTrimsamsas = [[5, 1], [12, 5], [20, 11], [25, 9], [30, 7]] as const
@@ -90,6 +91,9 @@ interface HoroscopeReport extends ReportDetails {
   bhavaChart: ChartPlacement[]
   ashtakavarga: ReturnType<typeof calculateAshtakavarga>
   dashas: ReturnType<typeof calculateDashas>
+  birthPhaseTiming: ReturnType<typeof calculateBirthPhaseTiming>
+  dashaBalance: Pick<ReturnType<typeof calculateDashas>[number], 'lord' | 'end'> & { remainingDays: number; yearDays: number }
+  navamsaTimeSensitivity: ReturnType<typeof navamsaTimeSensitivity>
 }
 
 export type ReportData = HoroscopeReport | PanchangaReport
@@ -113,7 +117,7 @@ export function calculatePanchanga(sun: number, moon: number, weekday: number) {
   const rasiValue = normalizeDegrees(moon) / 30
   const tithi = Math.floor(tithiValue)
   const halfTithi = Math.floor(tithiValue * 2)
-  const karana = halfTithi === 0 ? 0 : halfTithi >= 57 ? halfTithi - 49 : (halfTithi - 1) % 7 + 1
+  const karana = karanaFromHalfTithi(halfTithi)
   return {
     ...locateZodiac(moon), weekday, tithi, karana,
     paksha: Math.floor(tithi / 15),
@@ -159,6 +163,23 @@ export function locateBhava(longitude: number, houses: readonly Pick<Bhava, 'sta
   return house.number
 }
 
+function navamsaSign(longitude: number) {
+  return Math.floor(nakshatraPosition(longitude) * 4) % 12
+}
+
+function navamsaTimeSensitivity(birth: ReturnType<typeof resolveBirth>, method: AyanamsaSelection, ascendant: number) {
+  const { instant, latitude, longitude } = birth
+  const offset = navamsaTimeCheckMinutes * 60_000
+  const signAt = (epoch: number) => {
+    const time = new Date(epoch)
+    return navamsaSign(calculateBhavas(time, latitude, longitude, ayanamsaAt(time, method)).ascendant)
+  }
+  const sign = navamsaSign(ascendant)
+  const earlierSign = signAt(instant.getTime() - offset)
+  const laterSign = signAt(instant.getTime() + offset)
+  return earlierSign === sign && laterSign === sign ? null : { minutes: navamsaTimeCheckMinutes, earlierSign, laterSign }
+}
+
 export function calculateVargas(longitude: number) {
   const angle = normalizeDegrees(longitude)
   const sign = Math.floor(angle / 30)
@@ -174,7 +195,7 @@ export function calculateVargas(longitude: number) {
     sign,
     (sign + 4 * Math.floor(degree / 10)) % 12,
     saptamsa % 12,
-    Math.floor(nakshatraPosition(angle) * 4) % 12,
+    navamsaSign(angle),
     (sign + Math.floor(degree / 3) + (isOddSign ? 0 : 8)) % 12,
     (sign + Math.floor(degree / 2.5)) % 12,
     Math.floor(angle * 16 / 30) % 12,
@@ -220,8 +241,13 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
     return { id, instant, retrograde: null, ...placeChartPoint(ascendant, bhavas.houses) }
   })
   const chartPoints = [...positions, ...upagrahas]
+  const dashas = calculateDashas(moon, birth.instant)
+  const { lord, end } = dashas[0]
   return {
     ...details, mode, birthPanchanga, bhavas, positions, upagrahas,
+    birthPhaseTiming: calculateBirthPhaseTiming(birth.instant, birthPanchanga.sunrise),
+    dashaBalance: { lord, end, remainingDays: (end.getTime() - birth.instant.getTime()) / 86_400_000, yearDays: dashaYearDays },
+    navamsaTimeSensitivity: navamsaTimeSensitivity(birth, method, bhavas.ascendant),
     // Keep the original field for CLI callers.
     mandi: upagrahas.find(({ id }) => id === 'mandi') ?? null,
     charts: vargaDivisions.map((division, index) => ({
@@ -229,6 +255,6 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
     })),
     bhavaChart: chartPoints.map(({ id, house }) => ({ id, cell: house - 1 })),
     ashtakavarga: calculateAshtakavarga(signs),
-    dashas: calculateDashas(moon, birth.instant),
+    dashas,
   }
 }

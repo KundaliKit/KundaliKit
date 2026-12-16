@@ -3,6 +3,7 @@ import { ephemerisTime } from './ephemeris-time.ts'
 
 export const degreesPerTithi = 12
 const scanStep = 6 * 60 * 60 * 1000
+const phaseLookahead = 36 * 60 * 60 * 1000
 
 export interface TithiChange {
   instant: Date
@@ -19,29 +20,63 @@ function tithiAt(epochMilliseconds: number) {
   return Math.floor(lunarElongation(ephemerisTime(new Date(epochMilliseconds))) / degreesPerTithi)
 }
 
+export function karanaFromHalfTithi(halfTithi: number) {
+  return halfTithi === 0 ? 0 : halfTithi >= 57 ? halfTithi - 49 : (halfTithi - 1) % 7 + 1
+}
+
 /** Locate each crossing in the half-open UTC interval [start, end). */
-export function findTithiChanges(start: number, end: number): TithiChange[] {
-  const changes: TithiChange[] = []
-  // In six hours the Moon gains much less than 12° on the Sun, so each step can cross at most one boundary.
+function findPhaseChanges(start: number, end: number, phaseAt: (epoch: number) => number) {
+  const changes: { instant: Date; phase: number }[] = []
+  // In six hours the Moon gains less than 6° on the Sun, so a step crosses at most one half-tithi.
   let previous = start - 1
-  let before = tithiAt(previous)
+  let before = phaseAt(previous)
   while (previous < end - 1) {
     const next = Math.min(previous + scanStep, end - 1)
-    const after = tithiAt(next)
+    const after = phaseAt(next)
     if (before !== after) {
       let lo = previous
       let hi = next
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2)
-        if (tithiAt(mid) === before) lo = mid
+        if (phaseAt(mid) === before) lo = mid
         else hi = mid
       }
-      changes.push({ instant: new Date(hi), tithi: after })
+      changes.push({ instant: new Date(hi), phase: after })
     }
     previous = next
     before = after
   }
   return changes
+}
+
+export function findTithiChanges(start: number, end: number): TithiChange[] {
+  return findPhaseChanges(start, end, tithiAt).map(({ instant, phase }) => ({ instant, tithi: phase }))
+}
+
+export function calculateBirthPhaseTiming(instant: Date, sunrise: Date | null) {
+  const birth = instant.getTime()
+  const sunriseEpoch = sunrise?.getTime()
+  const halfTithiAt = (epoch: number) => Math.floor(lunarElongation(ephemerisTime(new Date(epoch))) / (degreesPerTithi / 2))
+  const sunriseHalfTithi = sunriseEpoch === undefined ? null : halfTithiAt(sunriseEpoch)
+  const changes = findPhaseChanges(Math.min(sunriseEpoch ?? birth, birth) + 1, birth + phaseLookahead, halfTithiAt)
+
+  function relevantChange(events: typeof changes, valueOf: (halfTithi: number) => number) {
+    // Prefer the start of the birth phase if it changed after sunrise. Otherwise show its end.
+    const event = events.findLast(({ instant }) => instant.getTime() <= birth) ?? events[0]
+    return event ? { instant: event.instant, value: valueOf(event.phase) } : null
+  }
+
+  const toTithi = (halfTithi: number) => Math.floor(halfTithi / 2)
+  return {
+    tithi: {
+      atSunrise: sunriseHalfTithi === null ? null : toTithi(sunriseHalfTithi),
+      change: relevantChange(changes.filter(({ phase }) => phase % 2 === 0), toTithi),
+    },
+    karana: {
+      atSunrise: sunriseHalfTithi === null ? null : karanaFromHalfTithi(sunriseHalfTithi),
+      change: relevantChange(changes, karanaFromHalfTithi),
+    },
+  }
 }
 
 export function calculateTithiIntervals(start: number, end: number): TithiInterval[] {

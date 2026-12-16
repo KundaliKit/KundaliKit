@@ -24,6 +24,7 @@ type ReportSection = (typeof sections)[number]
 
 interface ChartProps {
   title?: string
+  note?: string
   division?: DivisionalChart['division']
   placements: ChartPlacement[]
   labels: string[]
@@ -56,7 +57,7 @@ interface ReportProps {
 
 type Fact = [label: string, value: ReactNode]
 
-function Chart({ title, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseBased = false }: ChartProps) {
+function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseBased = false }: ChartProps) {
   const ascendant = placements.find(({ id }) => id === 'ascendant')?.cell
   if (style === 'north' && ascendant !== undefined) {
     const houses = northChartHouses(placements, houseBased)
@@ -82,6 +83,7 @@ function Chart({ title, division, placements, labels, shortLabels, words, degree
           </foreignObject>
         })}
       </svg>
+      {note && <p className="chart-note">{note}</p>}
     </figure>
   }
   return (
@@ -104,6 +106,7 @@ function Chart({ title, division, placements, labels, shortLabels, words, degree
         ))}
         <span className="chart-center" aria-hidden="true"><span>✦</span></span>
       </div>
+      {note && <p className="chart-note">{note}</p>}
     </figure>
   )
 }
@@ -170,7 +173,12 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const degrees = Object.fromEntries(placements.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))]))
 
   function vargaChart({ division, placements }: DivisionalChart) {
+    const sensitivity = report.mode === 'horoscope' && division === 9 ? report.navamsaTimeSensitivity : null
+    const note = sensitivity ? birthWords.navamsaTimeSensitivity(
+      number.format(sensitivity.minutes), words.signs[sensitivity.earlierSign], words.signs[sensitivity.laterSign],
+    ) : undefined
     return <Chart key={division} title={`${words.vargas[division]} · D${number.format(division)}`} placements={placements}
+      note={note}
       division={division} labels={words.signs} shortLabels={words.signShort} words={words} degrees={division === 1 ? degrees : undefined} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />
   }
 

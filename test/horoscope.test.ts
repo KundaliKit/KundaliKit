@@ -103,6 +103,46 @@ for (const [index, reference] of fixtures.entries()) {
   })
 }
 
+const phaseBoundaryInput = { date: '1978-03-31', latitude: 0, longitude: 90, timeZone: '+06:00', method: 'true-lahiri' } as const
+
+test('birth phase timings distinguish the sunrise values and the transition at birth', () => {
+  const before = generateHoroscope({ ...phaseBoundaryInput, time: '10:18:00' })
+  const after = generateHoroscope({ ...phaseBoundaryInput, time: '10:18:01', method: 'raman' })
+  assert.deepEqual([before.panchanga.tithi, before.panchanga.karana], [21, 1])
+  assert.deepEqual([after.panchanga.tithi, after.panchanga.karana], [22, 2])
+  assert.deepEqual(before.birthPhaseTiming, after.birthPhaseTiming)
+  const { tithi, karana } = after.birthPhaseTiming
+  assert.deepEqual([tithi.atSunrise, karana.atSunrise], [21, 1])
+  assert.ok(tithi.change && karana.change)
+  near(+tithi.change.instant, Date.parse('1978-03-31T04:18:00.615Z'), 'Swiss Ephemeris tithi crossing', 1_000)
+  assert.deepEqual(karana.change.instant, tithi.change.instant)
+  assert.deepEqual([tithi.change.value, karana.change.value], [22, 2])
+
+  const preDawn = generateHoroscope({ ...phaseBoundaryInput, time: '01:01' })
+  assert.equal(preDawn.birthPhaseTiming.tithi.atSunrise, 20)
+  assert.equal(preDawn.birthPhaseTiming.tithi.change?.instant.toISOString().slice(0, 10), '1978-03-30')
+  assert.equal(preDawn.birthPhaseTiming.tithi.change?.value, preDawn.panchanga.tithi)
+  const { tithi: previousTithi, karana: previousKarana } = preDawn.birthPhaseTiming
+  assert.equal(previousKarana.change?.value, preDawn.panchanga.karana)
+  assert.ok(previousKarana.change && previousTithi.change && previousKarana.change.instant > previousTithi.change.instant)
+})
+
+test('the opening Mahadasha balance and Navamsa sensitivity agree with their charts', () => {
+  const report = generateHoroscope({ ...phaseBoundaryInput, time: '14:17' })
+  const first = report.dashas[0]
+  assert.equal(report.dashaBalance.lord, 'ketu')
+  assert.deepEqual(report.dashaBalance.end, first.end)
+  assert.equal(report.dashaBalance.yearDays, 365.25)
+  near(report.dashaBalance.remainingDays, 79.551, 'remaining Ketu days', 0.001)
+
+  const earlier = generateHoroscope({ ...phaseBoundaryInput, time: '14:12' })
+  const later = generateHoroscope({ ...phaseBoundaryInput, time: '14:22' })
+  const navamsa = (value: typeof report) => value.charts.find(({ division }) => division === 9)?.placements.find(({ id }) => id === 'ascendant')?.cell
+  assert.notEqual(navamsa(earlier), navamsa(later))
+  assert.deepEqual(report.navamsaTimeSensitivity, { minutes: 5, earlierSign: navamsa(earlier), laterSign: navamsa(later) })
+  assert.equal(generateHoroscope({ ...phaseBoundaryInput, time: '14:37' }).navamsaTimeSensitivity, null)
+})
+
 test('Mandi uses the Friday day and night ghatis across midnight', () => {
   const location = { latitude: 0, longitude: 0, timeZone: 'UTC', method: 'true-lahiri' } as const
   const friday = generateHoroscope({ ...location, date: '2000-01-07', time: '12:00' })
@@ -140,6 +180,10 @@ test('Mandi is unavailable when the polar day has no sunrise or sunset', () => {
   assert.equal(report.mandi, null)
   assert.deepEqual(report.upagrahas, [])
   assert.ok(report.charts.every(({ placements }) => placements.every(({ id }) => id !== 'mandi')))
+  for (const phase of Object.values(report.birthPhaseTiming)) {
+    assert.equal(phase.atSunrise, null)
+    assert.ok(phase.change && phase.change.instant > report.birth.instant)
+  }
 })
 
 test('polar Bhava midpoints progress once around the zodiac', () => {
