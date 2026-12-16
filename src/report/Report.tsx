@@ -13,10 +13,11 @@ import { messages, terms, type HoroscopeTerms, type Language } from '../shared/l
 import type { ChartStyle, DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 
 const chartCells = [11, 0, 1, 2, 10, null, null, 3, 9, null, null, 4, 8, 7, 6, 5]
+// Rectangles within the houses of the 400 by 400 chart.
 const northBoxes = [
-  [145, 72, 110, 56], [60, 5, 80, 50], [4, 65, 53, 70], [45, 172, 110, 56],
-  [4, 265, 53, 70], [60, 345, 80, 50], [145, 272, 110, 56], [260, 345, 80, 50],
-  [343, 265, 53, 70], [245, 172, 110, 56], [343, 65, 53, 70], [260, 5, 80, 50],
+  [138, 64, 124, 72], [50, 4, 100, 44], [4, 60, 54, 80], [38, 164, 124, 72],
+  [4, 260, 54, 80], [50, 352, 100, 44], [138, 264, 124, 72], [250, 352, 100, 44],
+  [342, 260, 54, 80], [238, 164, 124, 72], [342, 60, 54, 80], [250, 4, 100, 44],
 ] as const
 const SkyExplorer = lazy(() => import('../sky/SkyExplorer.tsx'))
 const sections = ['summary', 'charts', 'tables', 'strengths', 'periods', 'explorer'] as const
@@ -65,24 +66,35 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
       `${houseLabel} ${formatNumber(house)}, ${labels[cell]}: ${points.map(({ id }) => `${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`).join(', ')}`).join('; ')
     return <figure className="chart" data-division={division}>
       {title && <figcaption>{title}</figcaption>}
-      <svg className="north-chart" viewBox="0 0 400 400" role="img" aria-label={description}>
-        <rect x="1" y="1" width="398" height="398" className="north-chart-background" />
-        <path className="north-chart-lines" d="M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z" />
+      <div className="north-chart" role="img" aria-label={description}>
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <rect x="1" y="1" width="398" height="398" className="north-chart-background" />
+          <path className="north-chart-lines" d="M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z" />
+        </svg>
         {houses.map(({ house, cell, placements: points }, index) => {
-          const [x, y, width, height] = northBoxes[index]
-          const columns = width >= 100 && points.length > 4 ? 2 : 1
-          const maxFontSize = columns === 2 ? 10 : width < 75 ? 11 : 14
-          const fontSize = Math.min(maxFontSize, (height - 16) / Math.max(1, Math.ceil(points.length / columns)))
-          return <foreignObject key={house} x={x} y={y} width={width} height={height} aria-hidden="true">
-            <div className="north-house">
-              <span className="north-sign">{houseBased ? formatNumber(house) : formatNumber(cell + 1)}</span>
-              <span className="north-planets" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, fontSize: `${fontSize}px` }}>
-                {points.map(({ id }) => <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>)}
-              </span>
-            </div>
-          </foreignObject>
+          const [x, y, boxWidth, boxHeight] = northBoxes[index]
+          // In a side triangle, one planet can use a wider, shorter area around the center.
+          const extraWidth = boxWidth < 100 && points.length === 1 ? 10 : 0
+          const width = boxWidth + extraWidth
+          const height = boxHeight - extraWidth * 2
+          const columns = boxWidth < 100 || (degrees && boxWidth > 100 && points.length <= 3)
+            ? 1 : Math.min(degrees ? 2 : 3, Math.max(1, Math.ceil(points.length / 2)))
+          const stackedDegrees = degrees !== undefined && (width < 100 || columns > 1)
+          const lines = Math.max(1, Math.ceil(points.length / columns)) * (stackedDegrees ? 2 : 1)
+          // Match the South Indian chart's type size, with room for dense houses and stacked degrees.
+          const lineWidthEm = stackedDegrees ? 3.8 : degrees ? 5.6 : 2.5
+          const fontSize = `min(var(--chart-planet-size), ${width / (4 * columns * lineWidthEm)}cqw, calc((${height / 4}cqw - var(--chart-sign-size)) / ${lines * 1.05}))`
+          return <div key={house} className="north-house" aria-hidden="true"
+            style={{ left: `${(x > 200 ? x - extraWidth : x) / 4}%`, top: `${(y + extraWidth) / 4}%`, width: `${width / 4}%`, height: `${height / 4}%` }}>
+            <span className="north-sign">{formatNumber(houseBased ? house : cell + 1)}</span>
+            <span className={`north-planets${stackedDegrees ? ' stacked-degrees' : ''}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, fontSize }}>
+              {points.map(({ id }) => <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>
+                {words.planetShort[id]}{degrees?.[id] && <span>{stackedDegrees ? '' : ' '}{degrees[id]}</span>}
+              </abbr>)}
+            </span>
+          </div>
         })}
-      </svg>
+      </div>
       {note && <p className="chart-note">{note}</p>}
     </figure>
   }
@@ -171,6 +183,9 @@ export default function Report({ report, language, digits, dateFormat, timeForma
 
   const placements = isHoroscope ? [...report.positions, ...report.upagrahas] : []
   const degrees = Object.fromEntries(placements.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))]))
+  const bhavaChart = isHoroscope && <Chart title={copy.chartBhava} placements={report.bhavaChart}
+    labels={report.bhavas.houses.map(({ number: house }) => `${copy.house} ${number.format(house)}`)}
+    words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} houseBased />
 
   function vargaChart({ division, placements }: DivisionalChart) {
     const sensitivity = report.mode === 'horoscope' && division === 9 ? report.navamsaTimeSensitivity : null
@@ -268,24 +283,41 @@ export default function Report({ report, language, digits, dateFormat, timeForma
       </section>}
       {isHoroscope && <>
         <section className={`${active('tables')} report-tables`} aria-label={copy.tables}>
-          <h3>{copy.positions}</h3>
-          <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
-            rows={placements.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
-              words.planets[id], words.signs[sign], angle(longitude), words.nakshatras[nakshatra], number.format(pada),
-              id === 'ascendant' || retrograde === null ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
-            ])} />
+          <div className="planetary-positions">
+            <h3>{copy.positions}</h3>
+            <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
+              rows={placements.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
+                words.planets[id], words.signs[sign], angle(longitude), words.nakshatras[nakshatra], number.format(pada),
+                id === 'ascendant' || retrograde === null ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
+              ])} />
+          </div>
           {familyDetails && <div className="print-family">{familyDetails}</div>}
           <div className="report-bhavas">
             <h3>{copy.bhavas}</h3>
-            <Facts entries={[[copy.siderealTime, decimal.format(report.bhavas.siderealTime)], [copy.obliquity, angle(report.bhavas.obliquity)]]} />
-            <DataTable title={copy.bhavas} numeric={[2, 3]} headings={[copy.house, copy.name, copy.beginning, copy.midpoint]}
-              rows={report.bhavas.houses.map((house) => [number.format(house.number), words.bhavas[house.number - 1], angle(house.start), angle(house.midpoint)])} />
+            <div className="bhava-layout">
+              <div>
+                <Facts entries={[[copy.siderealTime, decimal.format(report.bhavas.siderealTime)], [copy.obliquity, angle(report.bhavas.obliquity)]]} />
+                <DataTable title={copy.bhavas} numeric={[2, 3]} headings={[copy.house, copy.name, copy.beginning, copy.midpoint]}
+                  rows={report.bhavas.houses.map((house) => [number.format(house.number), words.bhavas[house.number - 1], angle(house.start), angle(house.midpoint)])} />
+              </div>
+              <div className="print-bhava-chart">{bhavaChart}</div>
+            </div>
           </div>
-          <h3>{copy.vargas}</h3>
-          <DataTable title={copy.vargas} headings={[copy.planet, ...report.charts.map(({ division }) => `D${number.format(division)}`)]}
-            rows={placements.map(({ id, vargas }) => [words.planets[id], ...vargas.map((sign) => (
-              <abbr title={words.signs[sign]}>{words.signShort[sign]}</abbr>
-            ))])} />
+          <div className="divisional-placements">
+            <h3>{copy.vargas}</h3>
+            <DataTable title={copy.vargas} headings={[copy.planet, ...report.charts.map(({ division }) => `D${number.format(division)}`)]}
+              rows={placements.map(({ id, vargas }) => [words.planets[id], ...vargas.map((sign) => (
+                <abbr title={words.signs[sign]}>{words.signShort[sign]}</abbr>
+              ))])} />
+          </div>
+        </section>
+
+        <section className={active('charts') + ' report-charts'} aria-label={copy.charts}>
+          <h3>{copy.charts}</h3>
+          <div className="charts">
+            {report.charts.map(vargaChart)}
+            <div className="screen-bhava-chart">{bhavaChart}</div>
+          </div>
         </section>
 
         <section className={active('strengths') + ' report-strengths'} aria-label={copy.strengths}>
@@ -294,14 +326,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
             <abbr title={words.signs[index]}>{abbr}</abbr>
           ))]} rows={report.ashtakavarga.rows.map(({ planet, scores }) => [words.planets[planet], ...scores.map((score) => number.format(score))])}
           footer={[copy.totals, ...report.ashtakavarga.totals.map((total) => number.format(total))]} />
-        </section>
-
-        <section className={active('charts') + ' report-charts'} aria-label={copy.charts}>
-          <h3>{copy.charts}</h3>
-          <div className="charts">
-            {report.charts.map(vargaChart)}
-            <Chart title={copy.chartBhava} placements={report.bhavaChart} labels={report.bhavas.houses.map(({ number: house }) => `${copy.house} ${number.format(house)}`)} words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} houseBased />
-          </div>
         </section>
 
         <section className={active('periods') + ' report-periods'} aria-label={copy.periods}>
