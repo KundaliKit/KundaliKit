@@ -163,7 +163,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const sunriseNote = <div className="sunrise-note">
     <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
     <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
-    <p className="sunrise-note-print">{sunriseCopy.print}</p>
   </div>
   const ghatiTiming = report.mode === 'panchanga' ? report.ghatiTiming : null
   const ghatiSunriseLocal = ghatiTiming && atReportLocation(ghatiTiming.sunrise)

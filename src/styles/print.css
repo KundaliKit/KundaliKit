@@ -57,9 +57,7 @@
   .birth-facts > div { padding: 3pt 6pt; }
   .birth-facts :is(dt, dd, small) { line-height: 1.25; }
   .birth-facts dd { font-size: .85rem; }
-  .sunrise-note { margin-block-start: 5pt; font-size: 8pt; line-height: 1.25; }
-  .sunrise-note > p { display: none; }
-  .sunrise-note > .sunrise-note-print { display: block; margin: 0; }
+  .sunrise-note { margin-block-start: 6pt; font-size: 9pt; line-height: 1.4; break-inside: avoid; }
   .print-family, .print-bhava-chart { display: block; }
   .print-family > h3, .report-bhavas > h3 { margin-top: 12pt; }
   .bhava-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 12pt; }

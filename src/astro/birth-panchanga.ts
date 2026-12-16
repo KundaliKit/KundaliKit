@@ -4,7 +4,7 @@ import { fraction } from './angles.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { calculateLunarCalendar } from './lunar-calendar.ts'
 import { calculateGhatiTiming, searchGeometricSunrise } from './geometric-sunrise.ts'
-import { calculateGhatiUpagrahaInstants } from './upagraha.ts'
+import { calculateUpagrahaInstants } from './upagraha.ts'
 
 const hourMilliseconds = 3_600_000
 const dayMilliseconds = 24 * hourMilliseconds
@@ -73,7 +73,7 @@ export function calculateBirthTiming(birth: BirthClock) {
   const daytime = instant < sunset
   const segmentStart = daytime ? sunrise : sunset
   const segmentEnd = daytime ? sunset : nextSunrise
-  const upagrahaInstants = calculateGhatiUpagrahaInstants(vedicWeekday, daytime, segmentStart, segmentEnd)
+  const upagrahaInstants = calculateUpagrahaInstants(vedicWeekday, daytime, segmentStart, segmentEnd)
   const kaalaLord = segmentEnd
     ? kaala(vedicWeekday, Math.floor(8 * Math.max(0, epoch - segmentStart.getTime()) / (segmentEnd.getTime() - segmentStart.getTime())), daytime)
     : null

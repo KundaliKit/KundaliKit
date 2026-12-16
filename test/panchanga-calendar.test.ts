@@ -82,10 +82,11 @@ test('sunrise tithis and change times match IMD, including two changes on one ci
   }
 })
 
-test('new and full moon tithi boundaries match the USNO Universal Time table', () => {
+test('new and full moon tithi boundaries match Swiss Ephemeris geometric conjunctions and oppositions', () => {
+  // First UTC second after the crossing with Swiss Ephemeris Moshier and FLG_TRUEPOS.
   const references = [
-    ['2026-11-09T07:02:00Z', 0], ['2026-11-24T14:53:00Z', 15],
-    ['2026-12-09T00:52:00Z', 0], ['2026-12-24T01:28:00Z', 15],
+    ['2026-11-09T07:02:49Z', 0], ['2026-11-24T14:54:11Z', 15],
+    ['2026-12-09T00:52:36Z', 0], ['2026-12-24T01:28:50Z', 15],
   ] as const
   const changes = findTithiChanges(Date.parse('2026-11-01T00:00:00Z'), Date.parse('2027-01-01T00:00:00Z'))
   for (const [index, change] of changes.entries()) {
@@ -95,7 +96,7 @@ test('new and full moon tithi boundaries match the USNO Universal Time table', (
   assert.equal(syzygies.length, references.length)
   for (const [index, [utc, tithi]] of references.entries()) {
     assert.equal(syzygies[index].tithi, tithi)
-    assert.ok(Math.abs(syzygies[index].instant.getTime() - Date.parse(utc)) <= 60_000, utc)
+    assert.ok(Math.abs(syzygies[index].instant.getTime() - Date.parse(utc)) <= 5_000, utc)
   }
 })
 

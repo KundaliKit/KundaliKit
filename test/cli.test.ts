@@ -29,6 +29,28 @@ test('CLI horoscope and Panchanga serialize the web calculations', () => {
   }
 })
 
+test('CLI horoscope distinguishes the sunrise Panchanga from the birth Panchanga', () => {
+  const result = cli('horoscope', '--date', '2016-03-20', '--time', '2:56 PM',
+    '--lat', '24', '--lon', '87', '--time-zone', 'Asia/Kolkata')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stderr, '')
+
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.birth.instant, '2016-03-20T09:26:00.000Z')
+  assert.equal(report.birthPanchanga.vedicWeekday, 0)
+  assert.equal(report.panchanga.tithi, 12) // Shukla Trayodashi
+  assert.equal(report.panchanga.karana, 3) // Kaulava
+  assert.equal(report.birthPhaseTiming.tithi.atSunrise, 11) // Shukla Dvadashi
+  assert.equal(report.birthPhaseTiming.karana.atSunrise, 2) // Balava
+
+  const { tithi, karana } = report.birthPhaseTiming
+  assert.ok(tithi.change.instant > report.birthPanchanga.sunrise)
+  assert.ok(tithi.change.instant < report.birth.instant)
+  assert.equal(tithi.change.value, report.panchanga.tithi)
+  assert.equal(karana.change.value, report.panchanga.karana)
+  assert.equal(karana.change.instant, tithi.change.instant)
+})
+
 test('CLI distinguishes midnight and noon and accepts localized digits', () => {
   const args = ['sky', '--view', 'zodiac', '--date', '2000-01-01', '--lat', '12.97', '--lon', '77.59', '--time-zone', 'UTC', '--time']
   for (const [time, instant] of [

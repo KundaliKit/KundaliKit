@@ -26,6 +26,7 @@ type BirthForm = typeof emptyBirth & { method: string }
 type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
 const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
 const GhatiCalculator = lazy(() => import('./ghati/GhatiCalculator.tsx'))
+const CalculationConventions = lazy(() => import('./conventions/CalculationConventions.tsx'))
 
 export default function App({ appearance }: { appearance: Appearance }) {
   const [defaultLanguage, setDefaultLanguage] = useState<Language>(readDefaultLanguage)
@@ -67,7 +68,10 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const showSettings = pageHash === '#settings'
   const showCalendar = pageHash === '#calendar'
   const showGhati = pageHash === '#ghati'
+  const showConventions = pageHash === '#calculations'
   const activeView = showCalendar ? 'calendar' : showGhati ? 'ghati' : mode
+  const pageTitle = showSettings ? copy.settings : showCalendar ? calendar.title : showGhati ? ghati.title
+    : showConventions ? copy.calculationConventions : ''
   const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
 
@@ -81,9 +85,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
 
   useEffect(() => {
     document.documentElement.lang = language
-    const pageTitle = showSettings ? copy.settings : showCalendar ? calendar.title : showGhati ? ghati.title : ''
     document.title = pageTitle ? `${pageTitle} · ${copy.brand}` : copy.brand
-  }, [language, copy.brand, copy.settings, calendar.title, ghati.title, showSettings, showCalendar, showGhati])
+  }, [language, copy.brand, pageTitle])
 
   useEffect(() => {
     const target = reportRef.current
@@ -331,7 +334,10 @@ export default function App({ appearance }: { appearance: Appearance }) {
         <GhatiCalculator place={places.find(place => place.place === defaultPlace)} language={language}
           digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} reportSelector={reportSelector} />
       </Suspense>}
-      <main className="shell" hidden={showSettings || showCalendar || showGhati}>
+      {showConventions && <Suspense fallback={null}>
+        <CalculationConventions language={language} formatDigits={formatDigits} />
+      </Suspense>}
+      <main className="shell" hidden={showSettings || showCalendar || showGhati || showConventions}>
         <div className="intro">
           <div>
             <h1>{isHoroscope ? copy.title : copy.calculatePanchanga}</h1>
@@ -419,6 +425,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
           <p><strong>{copy.privacyLocalData}</strong> {copy.privacyLocalCalculations}</p>
           <p className="footer-license">
             <span>© {formatDigits('2026')} {copy.brand}</span>
+            <a href="#calculations" aria-current={showConventions ? 'page' : undefined}>{copy.calculationConventions}</a>
             <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a>
           </p>
         </div>

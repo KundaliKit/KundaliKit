@@ -58,6 +58,7 @@ const tropicalLongitudeLimitArcmin = 0.25
 const siderealLongitudeLimitArcmin = 0.5
 const bhavaLimitArcmin = 0.25
 const transitionLimitMinutes = 2
+const riseSetEvents = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
 
 export interface AccuracyCheck {
   source: 'JPL Horizons' | 'Swiss Ephemeris' | 'IMD Panchang' | 'US Naval Observatory'
@@ -196,12 +197,41 @@ export function evaluateCalculationAccuracy() {
   ]
 }
 
+const accuracyGroups = [
+  { id: 'tropical', source: 'JPL Horizons', unit: 'arcmin' },
+  { id: 'sidereal', source: 'Swiss Ephemeris', unit: 'arcmin', quantities: ['sidereal longitude'] },
+  { id: 'ayanamsa', source: 'Swiss Ephemeris', unit: 'arcsec' },
+  { id: 'bhavas', source: 'Swiss Ephemeris', unit: 'arcmin', quantities: ['ascendant', 'Bhava midpoint', 'Bhava start'] },
+  { id: 'siderealTransitions', source: 'Swiss Ephemeris', unit: 'minutes' },
+  { id: 'panchangaTransitions', source: 'IMD Panchang', unit: 'minutes', quantities: ['tithi', 'karana'] },
+  { id: 'imdHorizon', source: 'IMD Panchang', unit: 'minutes', quantities: riseSetEvents },
+  { id: 'usnoHorizon', source: 'US Naval Observatory', unit: 'minutes', quantities: riseSetEvents },
+] as const satisfies readonly {
+  id: string; source: AccuracyCheck['source']; unit: Exclude<AccuracyCheck['unit'], 'exact'>; quantities?: readonly string[]
+}[]
+
+export function summarizeCalculationAccuracy() {
+  const checks = evaluateCalculationAccuracy()
+  const rows = accuracyGroups.map(group => {
+    const { id, source, unit } = group
+    const samples = checks.filter(check => check.source === source && check.unit === unit &&
+      (!('quantities' in group) || group.quantities.some(quantity => check.quantity === quantity)))
+    const errors = samples.flatMap(({ error }) => error !== null && Number.isFinite(error) ? [Math.abs(error)] : [])
+    const tolerances = samples.map(({ tolerance }) => tolerance)
+    return {
+      id, source, unit, count: samples.length,
+      maxError: errors.length > 0 && errors.length === samples.length ? Math.max(...errors) : null,
+      tolerance: tolerances.length ? { min: Math.min(...tolerances), max: Math.max(...tolerances) } : null,
+    }
+  })
+  return { rows, count: checks.length, passed: checks.filter(passesAccuracyCheck).length }
+}
+
 function evaluateRiseSet(source: AccuracyCheck['source'], days: RiseSetDay[], tolerance: number) {
-  const events = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
   return days.flatMap(({ id, offset, times, ...location }) => {
     const { riseSet } = generateHoroscope({ ...location, time: '12:00', method: 'true-lahiri' }, 'panchanga')
     const sample = `${id}, ${location.date}`
-    return events.flatMap((quantity): AccuracyCheck[] => {
+    return riseSetEvents.flatMap((quantity): AccuracyCheck[] => {
       const expected = times[quantity]
       const actual = riseSet[quantity]
       if (expected.length === 0 || actual.length !== expected.length) {

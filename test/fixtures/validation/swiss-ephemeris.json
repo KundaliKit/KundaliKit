@@ -5,11 +5,12 @@
     "engineVersion": "2.10.03",
     "programmingManual": "https://www.astro.com/swisseph/swephprg.htm",
     "generalManual": "https://www.astro.com/swisseph/swisseph.htm",
-    "generatedUtc": "2026-12-14",
+    "generatedUtc": "2026-12-16",
     "ramanPlanetFlags": [
       "FLG_MOSEPH",
       "FLG_SIDEREAL",
       "FLG_NONUT",
+      "FLG_TRUEPOS",
       "FLG_SPEED"
     ],
     "ramanHouseFlags": [
@@ -28,22 +29,22 @@
     "planetTime": "Before 1972: UT and Swiss Ephemeris historical Delta T. From 1972: TT computed from the IERS TAI-UTC table through Bulletin C 72."
   },
   "trueChitraSamples": [
-    { "utc": "1800-01-01T12:00:00Z", "ayanamsaDegrees": 21.051266167, "moonLongitudeDegrees": 333.651087719 },
-    { "utc": "1990-08-15T02:00:00Z", "ayanamsaDegrees": 23.710427822, "moonLongitudeDegrees": 47.162747382 },
-    { "utc": "2000-01-01T11:58:55.816Z", "ayanamsaDegrees": 23.841362759, "moonLongitudeDegrees": 199.477401704 },
-    { "utc": "2026-06-21T12:00:00Z", "ayanamsaDegrees": 24.210813147, "moonLongitudeDegrees": 151.004307502 },
-    { "utc": "2026-12-14T12:00:00Z", "ayanamsaDegrees": 24.217545696, "moonLongitudeDegrees": 297.471830175 },
-    { "utc": "2199-12-31T12:00:00Z", "ayanamsaDegrees": 26.633917922, "moonLongitudeDegrees": 63.868948106 }
+    { "utc": "1800-01-01T12:00:00Z", "ayanamsaDegrees": 21.051266167, "moonLongitudeDegrees": 333.651276664 },
+    { "utc": "1990-08-15T02:00:00Z", "ayanamsaDegrees": 23.710427822, "moonLongitudeDegrees": 47.162950547 },
+    { "utc": "2000-01-01T11:58:55.816Z", "ayanamsaDegrees": 23.841362759, "moonLongitudeDegrees": 199.477588348 },
+    { "utc": "2026-06-21T12:00:00Z", "ayanamsaDegrees": 24.210813147, "moonLongitudeDegrees": 151.004500442 },
+    { "utc": "2026-12-14T12:00:00Z", "ayanamsaDegrees": 24.217545696, "moonLongitudeDegrees": 297.472015811 },
+    { "utc": "2199-12-31T12:00:00Z", "ayanamsaDegrees": 26.633917922, "moonLongitudeDegrees": 63.869135310 }
   ],
   "trueChitraTransitions": [
-    {"utc": "2026-11-22T22:44:19Z", "field": "nakshatra", "before": 0, "after": 1, "event": "Ashwini ends"},
-    {"utc": "2026-11-22T17:56:46Z", "field": "yoga", "before": 16, "after": 17, "event": "Vyatipata ends"},
-    {"utc": "2026-12-14T03:40:32Z", "field": "nakshatra", "before": 21, "after": 22, "event": "Shravana ends"},
-    {"utc": "2026-12-14T07:31:06Z", "field": "yoga", "before": 12, "after": 13, "event": "Vyaghata ends"},
-    {"utc": "2026-12-14T17:04:04Z", "field": "sign", "before": 9, "after": 10, "event": "Moon enters Aquarius"},
-    {"utc": "2026-12-16T04:32:20Z", "field": "sunSign", "before": 7, "after": 8, "event": "Sun enters Sagittarius"},
-    {"utc": "2026-12-19T10:26:32Z", "field": "nakshatra", "before": 26, "after": 0, "event": "Revati ends"},
-    {"utc": "2026-12-19T10:26:32Z", "field": "sign", "before": 11, "after": 0, "event": "Moon enters Aries"}
+    {"utc": "2026-11-22T22:44:18Z", "field": "nakshatra", "before": 0, "after": 1, "event": "Ashwini ends"},
+    {"utc": "2026-11-22T17:56:13Z", "field": "yoga", "before": 16, "after": 17, "event": "Vyatipata ends"},
+    {"utc": "2026-12-14T03:40:31Z", "field": "nakshatra", "before": 21, "after": 22, "event": "Shravana ends"},
+    {"utc": "2026-12-14T07:30:26Z", "field": "yoga", "before": 12, "after": 13, "event": "Vyaghata ends"},
+    {"utc": "2026-12-14T17:04:03Z", "field": "sign", "before": 9, "after": 10, "event": "Moon enters Aquarius"},
+    {"utc": "2026-12-16T04:24:09Z", "field": "sunSign", "before": 7, "after": 8, "event": "Sun enters Sagittarius"},
+    {"utc": "2026-12-19T10:26:31Z", "field": "nakshatra", "before": 26, "after": 0, "event": "Revati ends"},
+    {"utc": "2026-12-19T10:26:31Z", "field": "sign", "before": 11, "after": 0, "event": "Moon enters Aries"}
   ],
   "samples": [
     {
@@ -91,32 +92,32 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 118.290482329,
-          "longitudeDegreesPerDay": 0.960804064
+          "longitudeDegrees": 118.296102671,
+          "longitudeDegreesPerDay": 0.960805037
         },
         "moon": {
-          "longitudeDegrees": 47.162747382,
-          "longitudeDegreesPerDay": 14.262698413
+          "longitudeDegrees": 47.162950547,
+          "longitudeDegreesPerDay": 14.262697168
         },
         "mercury": {
-          "longitudeDegrees": 145.364057116,
-          "longitudeDegreesPerDay": 0.783509696
+          "longitudeDegrees": 145.367896995,
+          "longitudeDegreesPerDay": 0.783172026
         },
         "venus": {
-          "longitudeDegrees": 97.705553877,
-          "longitudeDegreesPerDay": 1.221012514
+          "longitudeDegrees": 97.716652315,
+          "longitudeDegreesPerDay": 1.221044837
         },
         "mars": {
-          "longitudeDegrees": 27.430397759,
-          "longitudeDegreesPerDay": 0.577416896
+          "longitudeDegrees": 27.433551774,
+          "longitudeDegreesPerDay": 0.577376001
         },
         "jupiter": {
-          "longitudeDegrees": 95.595404996,
-          "longitudeDegreesPerDay": 0.214651124
+          "longitudeDegrees": 95.603035866,
+          "longitudeDegreesPerDay": 0.214622035
         },
         "saturn": {
-          "longitudeDegrees": 266.17063059,
-          "longitudeDegreesPerDay": -0.056587462
+          "longitudeDegrees": 266.167647606,
+          "longitudeDegreesPerDay": -0.056534314
         },
         "rahu": {
           "longitudeDegrees": 282.775777957,
@@ -170,36 +171,36 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 119.72115873,
-          "longitudeDegreesPerDay": 0.96080406
+          "longitudeDegrees": 119.726779067,
+          "longitudeDegreesPerDay": 0.960805034
         },
         "moon": {
-          "longitudeDegrees": 48.59342378,
-          "longitudeDegreesPerDay": 14.26269841
+          "longitudeDegrees": 48.593626943,
+          "longitudeDegreesPerDay": 14.262697165
         },
         "mercury": {
-          "longitudeDegrees": 146.79473351,
-          "longitudeDegreesPerDay": 0.78350969
+          "longitudeDegrees": 146.798573391,
+          "longitudeDegreesPerDay": 0.783172023
         },
         "venus": {
-          "longitudeDegrees": 99.13623027,
-          "longitudeDegreesPerDay": 1.22101251
+          "longitudeDegrees": 99.147328711,
+          "longitudeDegreesPerDay": 1.221044835
         },
         "mars": {
-          "longitudeDegrees": 28.86107416,
-          "longitudeDegreesPerDay": 0.57741689
+          "longitudeDegrees": 28.864228171,
+          "longitudeDegreesPerDay": 0.577375999
         },
         "jupiter": {
-          "longitudeDegrees": 97.02608139,
-          "longitudeDegreesPerDay": 0.21465112
+          "longitudeDegrees": 97.033712263,
+          "longitudeDegreesPerDay": 0.214622032
         },
         "saturn": {
-          "longitudeDegrees": 267.60130699,
-          "longitudeDegreesPerDay": -0.05658746
+          "longitudeDegrees": 267.598324002,
+          "longitudeDegreesPerDay": -0.056534317
         },
         "rahu": {
-          "longitudeDegrees": 284.20645435,
-          "longitudeDegreesPerDay": -0.05299202
+          "longitudeDegrees": 284.206454354,
+          "longitudeDegreesPerDay": -0.052992022
         }
       },
       "ttMinusUtcSeconds": 57.184
@@ -249,32 +250,32 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 189.893158585,
-          "longitudeDegreesPerDay": 0.997876241
+          "longitudeDegrees": 189.898886488,
+          "longitudeDegreesPerDay": 0.997877764
         },
         "moon": {
-          "longitudeDegrees": 130.16425982,
-          "longitudeDegreesPerDay": 11.958641716
+          "longitudeDegrees": 130.164445418,
+          "longitudeDegreesPerDay": 11.958658339
         },
         "mercury": {
-          "longitudeDegrees": 206.096708485,
-          "longitudeDegreesPerDay": 1.469061052
+          "longitudeDegrees": 206.107958897,
+          "longitudeDegreesPerDay": 1.468900401
         },
         "venus": {
-          "longitudeDegrees": 226.92719707,
-          "longitudeDegreesPerDay": 1.204443044
+          "longitudeDegrees": 226.935592467,
+          "longitudeDegreesPerDay": 1.204394733
         },
         "mars": {
-          "longitudeDegrees": 92.793220372,
-          "longitudeDegreesPerDay": 0.397632224
+          "longitudeDegrees": 92.795644474,
+          "longitudeDegreesPerDay": 0.397576924
         },
         "jupiter": {
-          "longitudeDegrees": 56.627165155,
-          "longitudeDegreesPerDay": -0.058654227
+          "longitudeDegrees": 56.625697397,
+          "longitudeDegreesPerDay": -0.058730112
         },
         "saturn": {
-          "longitudeDegrees": 318.837137678,
-          "longitudeDegreesPerDay": -0.033310232
+          "longitudeDegrees": 318.835410802,
+          "longitudeDegreesPerDay": -0.033230796
         },
         "rahu": {
           "longitudeDegrees": 340.803375837,
@@ -328,36 +329,36 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 257.96200269,
-          "longitudeDegreesPerDay": 1.01939188
+          "longitudeDegrees": 257.967792050,
+          "longitudeDegreesPerDay": 1.019391926
         },
         "moon": {
-          "longitudeDegrees": 200.91690367,
-          "longitudeDegreesPerDay": 12.02114227
+          "longitudeDegrees": 200.917090315,
+          "longitudeDegreesPerDay": 12.021161354
         },
         "mercury": {
-          "longitudeDegrees": 249.48236023,
-          "longitudeDegreesPerDay": 1.5562139
+          "longitudeDegrees": 249.495088532,
+          "longitudeDegreesPerDay": 1.556296218
         },
         "venus": {
-          "longitudeDegrees": 219.15888212,
-          "longitudeDegreesPerDay": 1.20899962
+          "longitudeDegrees": 219.166827516,
+          "longitudeDegreesPerDay": 1.209051571
         },
         "mars": {
-          "longitudeDegrees": 305.55639533,
-          "longitudeDegreesPerDay": 0.77563264
+          "longitudeDegrees": 305.564680131,
+          "longitudeDegreesPerDay": 0.775656754
         },
         "jupiter": {
-          "longitudeDegrees": 2.8461093,
-          "longitudeDegreesPerDay": 0.04072121
+          "longitudeDegrees": 2.847198070,
+          "longitudeDegreesPerDay": 0.040814827
         },
         "saturn": {
-          "longitudeDegrees": 17.9887177,
-          "longitudeDegreesPerDay": -0.0199848
+          "longitudeDegrees": 17.987722876,
+          "longitudeDegreesPerDay": -0.019895494
         },
         "rahu": {
-          "longitudeDegrees": 102.63372467,
-          "longitudeDegreesPerDay": -0.05299202
+          "longitudeDegrees": 102.633724666,
+          "longitudeDegreesPerDay": -0.052992020
         }
       },
       "ttMinusUtcSeconds": 64.184
@@ -407,36 +408,36 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 259.890269385,
+          "longitudeDegrees": 259.896058999,
           "longitudeDegreesPerDay": 1.019548491
         },
         "moon": {
-          "longitudeDegrees": 333.651087719,
-          "longitudeDegreesPerDay": 12.37937414
+          "longitudeDegrees": 333.651276664,
+          "longitudeDegreesPerDay": 12.379388563
         },
         "mercury": {
-          "longitudeDegrees": 246.892519582,
-          "longitudeDegreesPerDay": -0.762897111
+          "longitudeDegrees": 246.889373459,
+          "longitudeDegreesPerDay": -0.762267945
         },
         "venus": {
-          "longitudeDegrees": 213.101619291,
-          "longitudeDegreesPerDay": 1.0478541
+          "longitudeDegrees": 213.105914078,
+          "longitudeDegreesPerDay": 1.047923079
         },
         "mars": {
-          "longitudeDegrees": 223.634135517,
-          "longitudeDegreesPerDay": 0.694475667
+          "longitudeDegrees": 223.643119428,
+          "longitudeDegreesPerDay": 0.694455762
         },
         "jupiter": {
-          "longitudeDegrees": 63.415367077,
-          "longitudeDegreesPerDay": -0.125137762
+          "longitudeDegrees": 63.412345124,
+          "longitudeDegreesPerDay": -0.125105192
         },
         "saturn": {
-          "longitudeDegrees": 107.716835852,
-          "longitudeDegreesPerDay": -0.067229991
+          "longitudeDegrees": 107.713640657,
+          "longitudeDegreesPerDay": -0.067279879
         },
         "rahu": {
           "longitudeDegrees": 12.168271015,
-          "longitudeDegreesPerDay": -0.05299211
+          "longitudeDegreesPerDay": -0.052992110
         }
       },
       "ttMinusUtcSeconds": null
@@ -486,36 +487,36 @@
       ],
       "planets": {
         "sun": {
-          "longitudeDegrees": 254.60809862,
-          "longitudeDegreesPerDay": 1.01849814
+          "longitudeDegrees": 254.613883597,
+          "longitudeDegreesPerDay": 1.018498341
         },
         "moon": {
-          "longitudeDegrees": 65.29714723,
-          "longitudeDegreesPerDay": 12.02070961
+          "longitudeDegrees": 65.297334429,
+          "longitudeDegreesPerDay": 12.020682130
         },
         "mercury": {
-          "longitudeDegrees": 274.10106658,
-          "longitudeDegreesPerDay": 1.14974854
+          "longitudeDegrees": 274.107912576,
+          "longitudeDegreesPerDay": 1.149164433
         },
         "venus": {
-          "longitudeDegrees": 228.9395617,
-          "longitudeDegreesPerDay": 1.24646236
+          "longitudeDegrees": 228.950145887,
+          "longitudeDegreesPerDay": 1.246495775
         },
         "mars": {
-          "longitudeDegrees": 128.06310274,
-          "longitudeDegreesPerDay": 0.0350189
+          "longitudeDegrees": 128.063273887,
+          "longitudeDegreesPerDay": 0.034957037
         },
         "jupiter": {
-          "longitudeDegrees": 309.04849031,
-          "longitudeDegreesPerDay": 0.18685132
+          "longitudeDegrees": 309.054420192,
+          "longitudeDegreesPerDay": 0.186918857
         },
         "saturn": {
-          "longitudeDegrees": 302.79700637,
-          "longitudeDegreesPerDay": 0.09348558
+          "longitudeDegrees": 302.802650533,
+          "longitudeDegreesPerDay": 0.093553889
         },
         "rahu": {
-          "longitudeDegrees": 191.68037048,
-          "longitudeDegreesPerDay": -0.05299188
+          "longitudeDegrees": 191.680370481,
+          "longitudeDegreesPerDay": -0.052991877
         }
       },
       "ttMinusUtcSeconds": 69.184

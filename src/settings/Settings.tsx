@@ -122,6 +122,7 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
           <div>
             <label htmlFor="default-ayanamsa">{copy.defaultAyanamsa}</label>
             <p className="hint" id="default-ayanamsa-hint">{copy.defaultAyanamsaHint}</p>
+            <p className="hint"><a href="#calculations">{copy.calculationConventions}</a></p>
           </div>
           <select id="default-ayanamsa" aria-describedby="default-ayanamsa-hint" value={defaultAyanamsa}
             onChange={(event) => onChangeAyanamsa(event.target.value)}>

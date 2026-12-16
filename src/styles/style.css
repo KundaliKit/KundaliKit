@@ -119,6 +119,17 @@ input::-webkit-datetime-edit { padding: 0; }
 .settings-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: .88rem; text-decoration: none; }
 .settings-back span { text-decoration: underline; text-underline-offset: 3px; }
 .settings-back svg { flex: none; }
+.calculation-page { scroll-margin-top: var(--header-height); }
+.convention-sections { max-width: 49rem; }
+.convention-sections section + section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+.convention-sections p { margin-top: 8px; line-height: 1.65; }
+.convention-sections ul { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 8px 0 0; padding-inline-start: 1.2rem; font-size: .9rem; }
+.convention-sections li { min-width: 0; overflow-wrap: anywhere; }
+.accuracy-table { margin-top: 12px; }
+.accuracy-table table { table-layout: fixed; }
+.accuracy-table :is(th, td) { position: static; padding: 8px clamp(4px, 1.4vw, 12px); white-space: normal; overflow-wrap: anywhere; vertical-align: top; box-shadow: none; }
+.accuracy-table thead th:first-child { width: 52%; position: static; box-shadow: none; }
+.accuracy-table small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; }
 .settings-fields { max-width: 46rem; padding-inline: var(--panel-padding); }
 .settings-field {
   display: grid;
@@ -181,7 +192,6 @@ input::-webkit-datetime-edit { padding: 0; }
 .sunrise-note { margin-block-start: 10px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
 .sunrise-note p + p { margin-block-start: 4px; }
 .sunrise-note strong { color: var(--ink); font-weight: 650; }
-.sunrise-note-print { display: none; }
 .chart-note { margin-block-start: 6px; color: var(--muted); font-size: .77rem; line-height: 1.4; }
 .context-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .context-facts div { background: var(--surface); }

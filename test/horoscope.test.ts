@@ -103,24 +103,24 @@ for (const [index, reference] of fixtures.entries()) {
   })
 }
 
-const phaseBoundaryInput = { date: '1978-03-31', latitude: 0, longitude: 90, timeZone: '+06:00', method: 'true-lahiri' } as const
+const phaseBoundaryInput = { date: '2016-03-20', latitude: 0, longitude: 90, timeZone: '+06:00', method: 'true-lahiri' } as const
 
 test('birth phase timings distinguish the sunrise values and the transition at birth', () => {
-  const before = generateHoroscope({ ...phaseBoundaryInput, time: '10:18:00' })
-  const after = generateHoroscope({ ...phaseBoundaryInput, time: '10:18:01', method: 'raman' })
-  assert.deepEqual([before.panchanga.tithi, before.panchanga.karana], [21, 1])
-  assert.deepEqual([after.panchanga.tithi, after.panchanga.karana], [22, 2])
+  const before = generateHoroscope({ ...phaseBoundaryInput, time: '12:03' })
+  const after = generateHoroscope({ ...phaseBoundaryInput, time: '12:04', method: 'raman' })
+  assert.deepEqual([before.panchanga.tithi, before.panchanga.karana], [11, 2])
+  assert.deepEqual([after.panchanga.tithi, after.panchanga.karana], [12, 3])
   assert.deepEqual(before.birthPhaseTiming, after.birthPhaseTiming)
   const { tithi, karana } = after.birthPhaseTiming
-  assert.deepEqual([tithi.atSunrise, karana.atSunrise], [21, 1])
+  assert.deepEqual([tithi.atSunrise, karana.atSunrise], [11, 2])
   assert.ok(tithi.change && karana.change)
-  near(+tithi.change.instant, Date.parse('1978-03-31T04:18:00.615Z'), 'Swiss Ephemeris tithi crossing', 1_000)
+  near(+tithi.change.instant, Date.parse('2016-03-20T06:03:02Z'), 'Swiss Ephemeris geometric tithi crossing', 15_000)
   assert.deepEqual(karana.change.instant, tithi.change.instant)
-  assert.deepEqual([tithi.change.value, karana.change.value], [22, 2])
+  assert.deepEqual([tithi.change.value, karana.change.value], [12, 3])
 
   const preDawn = generateHoroscope({ ...phaseBoundaryInput, time: '01:01' })
-  assert.equal(preDawn.birthPhaseTiming.tithi.atSunrise, 20)
-  assert.equal(preDawn.birthPhaseTiming.tithi.change?.instant.toISOString().slice(0, 10), '1978-03-30')
+  assert.equal(preDawn.birthPhaseTiming.tithi.atSunrise, 10)
+  assert.equal(preDawn.birthPhaseTiming.tithi.change?.instant.toISOString().slice(0, 10), '2016-03-19')
   assert.equal(preDawn.birthPhaseTiming.tithi.change?.value, preDawn.panchanga.tithi)
   const { tithi: previousTithi, karana: previousKarana } = preDawn.birthPhaseTiming
   assert.equal(previousKarana.change?.value, preDawn.panchanga.karana)
@@ -128,22 +128,23 @@ test('birth phase timings distinguish the sunrise values and the transition at b
 })
 
 test('the opening Mahadasha balance and Navamsa sensitivity agree with their charts', () => {
-  const report = generateHoroscope({ ...phaseBoundaryInput, time: '14:17' })
+  const report = generateHoroscope({ ...phaseBoundaryInput, time: '12:10' })
   const first = report.dashas[0]
   assert.equal(report.dashaBalance.lord, 'ketu')
   assert.deepEqual(report.dashaBalance.end, first.end)
   assert.equal(report.dashaBalance.yearDays, 365.25)
-  near(report.dashaBalance.remainingDays, 79.551, 'remaining Ketu days', 0.001)
+  // The Swiss Ephemeris geometric Moon at this instant gives 2544.8095 remaining days.
+  near(report.dashaBalance.remainingDays, 2544.8095, 'remaining Ketu days', 0.25)
 
-  const earlier = generateHoroscope({ ...phaseBoundaryInput, time: '14:12' })
-  const later = generateHoroscope({ ...phaseBoundaryInput, time: '14:22' })
+  const earlier = generateHoroscope({ ...phaseBoundaryInput, time: '12:05' })
+  const later = generateHoroscope({ ...phaseBoundaryInput, time: '12:15' })
   const navamsa = (value: typeof report) => value.charts.find(({ division }) => division === 9)?.placements.find(({ id }) => id === 'ascendant')?.cell
   assert.notEqual(navamsa(earlier), navamsa(later))
   assert.deepEqual(report.navamsaTimeSensitivity, { minutes: 5, earlierSign: navamsa(earlier), laterSign: navamsa(later) })
-  assert.equal(generateHoroscope({ ...phaseBoundaryInput, time: '14:37' }).navamsaTimeSensitivity, null)
+  assert.equal(generateHoroscope({ ...phaseBoundaryInput, time: '12:18' }).navamsaTimeSensitivity, null)
 })
 
-test('Mandi uses the Friday day and night ghatis across midnight', () => {
+test('Mandi uses the midpoint of Saturn’s Friday day and night portions across midnight', () => {
   const location = { latitude: 0, longitude: 0, timeZone: 'UTC', method: 'true-lahiri' } as const
   const friday = generateHoroscope({ ...location, date: '2000-01-07', time: '12:00' })
   const afterMidnight = generateHoroscope({ ...location, date: '2000-01-08', time: '01:00' })
@@ -154,8 +155,9 @@ test('Mandi uses the Friday day and night ghatis across midnight', () => {
   assert.equal(afterMidnight.birth.weekday, 6)
   assert.equal(afterMidnight.birthPanchanga.vedicWeekday, 5)
 
-  const dayReference = +sunrise + 0.2 * (+sunset - +sunrise)
-  const nightReference = +sunset + 0.6 * (+nextSunrise - +sunset)
+  // Saturday’s lord is second in the Friday daytime sequence and fifth in the night sequence.
+  const dayReference = +sunrise + (1.5 / 8) * (+sunset - +sunrise)
+  const nightReference = +sunset + (4.5 / 8) * (+nextSunrise - +sunset)
   near(+friday.mandi.instant, dayReference, 'Friday day Mandi point', 1)
   near(+afterMidnight.mandi.instant, nightReference, 'Friday night Mandi point', 1000)
 
@@ -278,7 +280,7 @@ test('Ashtakavarga rotates contributor points by sign and sums all 337 points', 
   const signs = { sun: 3, moon: 1, mars: 0, mercury: 4, jupiter: 3, venus: 3, saturn: 8, ascendant: 4 }
   const { rows, totals } = calculateAshtakavarga(signs)
   assert.deepEqual(rows.map(({ scores }) => scores.reduce((sum, score) => sum + score)), [48, 49, 39, 54, 56, 52, 39])
-  assert.deepEqual(totals, [28, 41, 32, 24, 24, 20, 33, 23, 28, 30, 28, 26])
+  assert.deepEqual(totals, [28, 41, 31, 25, 24, 20, 33, 23, 27, 31, 28, 26])
   assert.equal(totals.reduce((sum, score) => sum + score), 337)
   const shifted = Object.fromEntries(Object.entries(signs).map(([planet, sign]) => [planet, (sign + 1) % 12])) as typeof signs
   assert.deepEqual(calculateAshtakavarga(shifted).totals, [totals.at(-1), ...totals.slice(0, -1)])

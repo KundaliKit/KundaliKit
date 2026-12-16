@@ -61,12 +61,13 @@ test('Panchanga, Navamsa and the starting Dasha agree at all 108 Pada boundaries
   }
 })
 
-test('published Ashtakavarga example matches the Sun, Saturn and combined tables', () => {
-  // Jatakaveda's unreduced example, with columns from Aries through Pisces.
+test('Parashara’s Ashtakavarga rules give the unreduced sign totals', () => {
+  // The published example supplies the placements and the shared Sun and Saturn rows.
+  // The combined row applies Parashara's Moon and Venus contributions.
   const result = calculateAshtakavarga({ ascendant: 6, sun: 3, moon: 1, mars: 0, mercury: 4, jupiter: 3, venus: 3, saturn: 8 })
   assert.deepEqual(result.rows.find(({ planet }) => planet === 'sun')?.scores, [3, 4, 3, 6, 3, 2, 5, 2, 6, 6, 3, 5])
   assert.deepEqual(result.rows.find(({ planet }) => planet === 'saturn')?.scores, [3, 5, 4, 4, 3, 1, 4, 1, 3, 4, 3, 4])
-  assert.deepEqual(result.totals, [27, 37, 27, 29, 26, 18, 33, 21, 31, 29, 29, 30])
+  assert.deepEqual(result.totals, [27, 37, 26, 30, 26, 18, 33, 21, 30, 30, 29, 30])
 })
 
 test('Vimshottari Venus period and subperiod order follow the classical 120-year proportions', () => {

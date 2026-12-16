@@ -1,4 +1,4 @@
-import { AstroTime, BaryState, Body, Ecliptic, GeoVector, Spherical, Vector, VectorFromSphere, e_tilt } from 'astronomy-engine'
+import { AstroTime, BaryState, Body, Ecliptic, GeoMoon, GeoVector, HelioVector, Spherical, Vector, VectorFromSphere, e_tilt } from 'astronomy-engine'
 import { centuriesSince1900, normalizeDegrees, radians } from './angles.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { ephemerisTime } from './ephemeris-time.ts'
@@ -51,23 +51,29 @@ function nutationLongitude(time: AstroTime) {
   return e_tilt(time).dpsi / arcsecondsPerDegree
 }
 
-function tropicalLongitude(body: Body, time: AstroTime) {
-  return Ecliptic(GeoVector(body, time, true)).elon
+function geometricLongitude(body: Body, time: AstroTime, earth: Vector) {
+  if (body === Body.Moon) return Ecliptic(GeoMoon(time)).elon
+  const planet = HelioVector(body, time)
+  return Ecliptic(new Vector(planet.x - earth.x, planet.y - earth.y, planet.z - earth.z, time)).elon
 }
 
 export function lunarElongation(time: AstroTime) {
-  return normalizeDegrees(tropicalLongitude(Body.Moon, time) - tropicalLongitude(Body.Sun, time))
+  const earth = HelioVector(Body.Earth, time)
+  return normalizeDegrees(geometricLongitude(Body.Moon, time, earth) - geometricLongitude(Body.Sun, time, earth))
 }
 
 export function siderealSunLongitude(time: AstroTime, selection: AyanamsaSelection) {
   const ayanamsa = ayanamsaForTime(time.date, selection, time)
-  return normalizeDegrees(tropicalLongitude(Body.Sun, time) - nutationLongitude(time) - ayanamsa)
+  const earth = HelioVector(Body.Earth, time)
+  return normalizeDegrees(geometricLongitude(Body.Sun, time, earth) - nutationLongitude(time) - ayanamsa)
 }
 
-function apparentLongitudes(time: AstroTime, ayanamsa?: number) {
+function geocentricLongitudes(time: AstroTime, ayanamsa?: number) {
+  if (ayanamsa === undefined) return bodies.map(([, body]) => normalizeDegrees(Ecliptic(GeoVector(body, time, true)).elon))
   // Ecliptic uses the true equinox of date. The sidereal offsets here use the mean equinox.
-  const offset = ayanamsa === undefined ? 0 : ayanamsa + nutationLongitude(time)
-  return bodies.map(([, body]) => normalizeDegrees(tropicalLongitude(body, time) - offset))
+  const earth = HelioVector(Body.Earth, time)
+  const offset = ayanamsa + nutationLongitude(time)
+  return bodies.map(([, body]) => normalizeDegrees(geometricLongitude(body, time, earth) - offset))
 }
 
 function meanAscendingNode(time: AstroTime) {
@@ -77,17 +83,17 @@ function meanAscendingNode(time: AstroTime) {
   return arcseconds / arcsecondsPerDegree
 }
 
-/** Use apparent tropical longitudes when ayanamsa is omitted. */
+/** Calculate geometric sidereal longitudes, or apparent tropical longitudes without an ayanamsa. */
 export function calculatePlanetPositions(instant: Date, selection?: number | AyanamsaSelection): PlanetPosition[] {
   const time = ephemerisTime(instant)
   const offsetAt = (date: Date, sample: AstroTime) => typeof selection === 'number' || selection === undefined
     ? selection : ayanamsaForTime(date, selection, sample)
   const ayanamsa = offsetAt(instant, time)
-  const longitudes = apparentLongitudes(time, ayanamsa)
+  const longitudes = geocentricLongitudes(time, ayanamsa)
   const beforeTime = AstroTime.FromTerrestrialTime(time.tt - motionStepDays)
   const afterTime = AstroTime.FromTerrestrialTime(time.tt + motionStepDays)
-  const before = apparentLongitudes(beforeTime, offsetAt(new Date(instant.getTime() - motionStepMilliseconds), beforeTime))
-  const after = apparentLongitudes(afterTime, offsetAt(new Date(instant.getTime() + motionStepMilliseconds), afterTime))
+  const before = geocentricLongitudes(beforeTime, offsetAt(new Date(instant.getTime() - motionStepMilliseconds), beforeTime))
+  const after = geocentricLongitudes(afterTime, offsetAt(new Date(instant.getTime() + motionStepMilliseconds), afterTime))
   const rahu = normalizeDegrees(meanAscendingNode(time) + (ayanamsa === undefined ? nutationLongitude(time) : -ayanamsa))
 
   const positions: PlanetPosition[] = bodies.map(([id], index) => ({

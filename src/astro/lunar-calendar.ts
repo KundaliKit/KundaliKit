@@ -8,7 +8,7 @@ const refinementDays = 3 / 1440
 function newMoon(from: AstroTime, direction: 1 | -1) {
   const estimate = SearchMoonPhase(0, from, 35 * direction)
   if (!estimate) throw new RangeError('A lunation should contain a new moon')
-  // Refine with the same apparent geocentric longitudes used to assign birth tithi.
+  // Refine with the same geometric geocentric longitudes used to assign birth tithi.
   return Search(time => {
     const angle = lunarElongation(time)
     return angle < 180 ? angle : angle - 360
