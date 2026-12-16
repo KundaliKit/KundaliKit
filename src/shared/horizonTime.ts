@@ -11,3 +11,9 @@ export function formatHorizonTime(event: Date, timeZone: string, locale: string)
   const time = local.toPlainTime().toLocaleString(locale, { timeStyle: 'short', hourCycle: 'h23' })
   return earlier.offset === later.offset ? time : `${time} (${wall.offset})`
 }
+
+export function formatHorizonTimes(events: Date[], timeZone: string, locale: string, noEvents: string) {
+  if (!events.length) return noEvents
+  const times = events.map(event => formatHorizonTime(event, timeZone, locale))
+  return new Intl.ListFormat(locale, { type: 'unit' }).format(times)
+}

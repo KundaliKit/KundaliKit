@@ -4,7 +4,7 @@ import { dashaYearDays } from '../astro/dasha.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
-import { formatHorizonTime } from '../shared/horizonTime.ts'
+import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
 import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
@@ -141,11 +141,7 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
   const localTime = Temporal.PlainTime.from(input.time)
   const atReportLocation = (value: Date) => Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
   const shortTime = (value: Temporal.PlainTime) => value.toLocaleString(locale, { timeStyle: 'short', hourCycle: 'h23' })
-  const riseSetTimes = (events: Date[]) => {
-    if (!events.length) return copy.noRiseSet
-    const times = events.map(event => formatHorizonTime(event, birth.timeZone, locale))
-    return new Intl.ListFormat(locale, { type: 'unit' }).format(times)
-  }
+  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, copy.noRiseSet)
   const dashaDate = (value: Date) => {
     const local = atReportLocation(value)
     return `${formatDateParts(local, dateFormat, locale)} ${shortTime(local.toPlainTime())}`

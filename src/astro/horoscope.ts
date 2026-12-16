@@ -56,11 +56,11 @@ interface ReportDetails {
   birth: ReturnType<typeof resolveBirth>
   ayanamsa: number
   panchanga: ReturnType<typeof calculatePanchanga>
+  riseSet: ReturnType<typeof calculateRiseSet>
 }
 
 interface PanchangaReport extends ReportDetails {
   mode: 'panchanga'
-  riseSet: ReturnType<typeof calculateRiseSet>
 }
 
 interface HoroscopeReport extends ReportDetails {
@@ -186,8 +186,8 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
   const moon = planets[1].longitude
   const panchanga = calculatePanchanga(planets[0].longitude, moon, birth.weekday)
   const method = typeof input.method === 'string' ? input.method : { ...input.method }
-  const details = { input: { ...input, method }, birth, ayanamsa, panchanga }
-  if (mode === 'panchanga') return { ...details, mode, riseSet: calculateRiseSet(input.date, birth) }
+  const details = { input: { ...input, method }, birth, ayanamsa, panchanga, riseSet: calculateRiseSet(input.date, birth) }
+  if (mode === 'panchanga') return { ...details, mode }
 
   const { bhavas, positions } = chartPositions(birth.instant, birth, ayanamsa, planets)
   const signs = Object.fromEntries(positions.map(({ id, sign }) => [id, sign])) as Record<ChartPoint, number>

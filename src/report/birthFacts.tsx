@@ -5,10 +5,11 @@ import type { DateFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
+import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 
 export function birthFacts(report: HoroscopeReport, language: Language, locale: string, dateFormat: DateFormat): [string, ReactNode][] {
-  const { birth, birthPanchanga: details, input, panchanga } = report
+  const { birth, birthPanchanga: details, input, panchanga, riseSet } = report
   const copy = messages[language]
   const words = terms[language]
   const labels = birthPanchangaWords[language]
@@ -27,13 +28,7 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
 
   const clock = (time: Temporal.PlainTime) => time.toLocaleString(locale, { timeStyle: 'medium', hourCycle: 'h23' })
   const atBirthplace = (event: Date) => Temporal.Instant.fromEpochMilliseconds(event.getTime()).toZonedDateTimeISO(birth.timeZone)
-  const eventTime = (event: Date | null) => {
-    if (!event) return labels.unavailable
-    const exact = atBirthplace(event)
-    const local = exact.toInstant().round('second').toZonedDateTimeISO(birth.timeZone)
-    const time = local.toPlainDate().equals(exact.toPlainDate()) && local.offset === exact.offset ? local : exact
-    return `${clock(time.toPlainTime())}${date.equals(time.toPlainDate()) ? '' : ` · ${formatDateParts(time, dateFormat, locale)}`}`
-  }
+  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, copy.noRiseSet)
 
   const phase = (name: string, value: typeof details.nakshatra, extra?: string) => <>
     {name} · {words.planets[value.lord]}{extra && ` · ${extra}`}
@@ -54,6 +49,8 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     [copy.panchangaTime, clock(Temporal.PlainTime.from(input.time))],
     [copy.timeZone, <>UTC{birth.offset}{/^[A-Za-z]+\//.test(birth.timeZone) && <small>{birth.timeZone}</small>}</>],
     [copy.panchangaPlace, input.place ? <>{input.place}<small>{coordinates}</small></> : coordinates],
+    [copy.sunrise, riseSetTimes(riseSet.sunrise)],
+    [copy.sunset, riseSetTimes(riseSet.sunset)],
     [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
     [labels.vedicWeekday, details.sunrise && details.weekdayLord
       ? `${atBirthplace(details.sunrise).toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
@@ -66,8 +63,6 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     [labels.mahakalaHora, hora(details.mahakalaHora)],
     [labels.kaala, <>{details.kaala ? words.planets[details.kaala] : labels.unavailable}
       <small>{labels.mahakala} · {words.planets[details.mahakalaKaala]}</small></>],
-    [copy.sunrise, eventTime(details.sunrise)],
-    [copy.sunset, eventTime(details.sunset)],
     [labels.janmaGhatis, details.janmaGhatis === null ? labels.unavailable : precision(4).format(details.janmaGhatis)],
     [copy.method, <>{dms(report.ayanamsa, 2)}<small>{ayanamsaLabel(copy, input.method)}</small></>],
     [copy.moonSign, words.signs[panchanga.sign]],

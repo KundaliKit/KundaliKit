@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Temporal } from '@js-temporal/polyfill'
 import { calculateBirthTiming } from '../src/astro/birth-panchanga.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
 import { calculateLunarCalendar } from '../src/astro/lunar-calendar.ts'
@@ -23,6 +24,11 @@ test('the pre-dawn birth reference uses the previous sunrise and weekday', () =>
   assert.equal(details.mahakalaKaala, 'mercury')
   assert.ok(Math.abs(+details.sunrise! - Date.parse('1983-03-30T09:43:42+05:30')) < 3000)
   assert.ok(Math.abs(+details.sunset! - Date.parse('1983-03-30T23:32:08+05:30')) < 3000)
+  for (const events of [report.riseSet.sunrise, report.riseSet.sunset]) {
+    assert.equal(events.length, 1)
+    const local = Temporal.Instant.fromEpochMilliseconds(events[0].getTime()).toZonedDateTimeISO(report.birth.timeZone)
+    assert.equal(local.toPlainDate().toString(), report.input.date)
+  }
   assert.ok(Math.abs(details.janmaGhatis! - 39.3455) < 0.002)
   assert.ok(Math.abs(report.ayanamsa - (23 + 36 / 60 + 26.94 / 3600)) * 3600 < 0.03)
   const phases = [details.tithi, details.nakshatra, details.yoga, details.karana]
