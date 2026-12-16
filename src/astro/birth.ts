@@ -107,6 +107,9 @@ export function resolveBirth(input: BirthInput) {
 
   try {
     const zoned = local.toZonedDateTime(timeZone, { disambiguation: input.disambiguation ?? 'reject' })
+    // A disambiguation choice selects an occurrence of a repeated time. Temporal also
+    // applies it to skipped times, which would silently change the entered clock time.
+    if (!zoned.toPlainDateTime().equals(local)) throw new RangeError()
     return { ...point, timeZone: zoned.timeZoneId, offset: zoned.offset, instant: new Date(zoned.epochMilliseconds), weekday: local.dayOfWeek }
   } catch {
     throw new BirthInputError('ambiguousTime')

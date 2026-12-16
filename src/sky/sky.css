@@ -24,7 +24,7 @@
   border: 1px solid var(--sky-edge);
   border-radius: 6px;
   color: var(--sky-ink);
-  background: #112039;
+  background-color: #112039;
   font-size: inherit;
   font-weight: 600;
   line-height: 1.4;
@@ -57,7 +57,9 @@
 .sky-clock > .sky-group { margin-inline-start: auto; }
 .sky-clock .sky-current { border: 0; color: var(--sky-ink); background: transparent; padding: 0; font-size: 1rem; }
 .sky-clock .sky-current span { margin-inline-start: 6px; color: var(--sky-gold); }
-.sky-jump input { flex: 1 1 240px; background: #071123; color: var(--sky-ink); border-color: #56708f; }
+.sky-jump > input { flex: 1 1 10rem; }
+.sky-jump .clock-fields { flex: 2 1 12rem; }
+.sky-jump input { background: #071123; color: var(--sky-ink); border-color: #56708f; }
 .sky-jump [role='alert'] { color: #ffbbaa; }
 .sky-track { margin: 5px 0 8px; }
 .sky-track input {
@@ -79,7 +81,7 @@
 .sky-transport button { width: 40px; height: 36px; padding: 0; }
 .sky-transport :is(.sky-play, .sky-reverse) { color: var(--sky-gold); }
 .sky-transport .sky-pause:enabled { background: var(--sky-gold); color: #10192c; }
-.sky-frame select { padding-right: 6px; max-width: 100%; }
+.sky-frame select { padding-inline-end: 32px; max-width: 100%; }
 .sky-readout { display: grid; grid-template-columns: .95fr 1fr 1fr 1.2fr; align-items: center; padding: 16px 18px; gap: 14px; }
 .sky-readout > div { display: grid; align-content: center; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .sky-readout > div:last-child { border-left: 1px solid var(--sky-edge); padding-left: 14px; }

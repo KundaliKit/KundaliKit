@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { CustomAyanamsa } from '../src/astro/ayanamsa.ts'
 import { readStoredValue, writeStoredValue } from '../src/settings/storage.ts'
 import { readAppearance } from '../src/settings/appearance.ts'
+import { readTimeFormat, saveTimeFormat } from '../src/settings/settings.ts'
 import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, readSavedPlaces, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, savePlaces } from '../src/settings/settings.ts'
 
 test('reads and saves settings using the current storage keys', () => {
@@ -53,6 +54,13 @@ test('reads and saves settings using the current storage keys', () => {
     assert.equal(readDateFormat(), 'dmy')
     saveDateFormat('mdy')
     assert.equal(readDateFormat(), 'mdy')
+    assert.equal(readTimeFormat(), '12h')
+    saveTimeFormat('24h')
+    assert.equal(readTimeFormat(), '24h')
+    saveTimeFormat('12h')
+    assert.equal(readTimeFormat(), '12h')
+    writeStoredValue('time-format', 'invalid')
+    assert.equal(readTimeFormat(), '12h')
     saveDefaultPlace('Sirsi')
     assert.equal(readDefaultPlace(), 'Sirsi')
     saveDefaultPlace('')
@@ -63,10 +71,37 @@ test('reads and saves settings using the current storage keys', () => {
     assert.equal(readDefaultLanguage(), 'en')
 
     values.clear()
-    assert.deepEqual(readSavedPlaces().map(place => place.place), ['Sirsi', 'Bengaluru'])
+    const seededPlaces = readSavedPlaces()
+    assert.deepEqual(seededPlaces.map(place => place.place), ['Sirsi', 'Bengaluru'])
+    const [sirsi, bengaluru] = seededPlaces
+    assert.equal(sirsi.latitude, '14.623612040200598')
+    assert.equal(sirsi.longitude, '74.83862591610387')
     assert.equal(readDefaultPlace(), 'Sirsi')
     savePlaces([])
     assert.deepEqual(readSavedPlaces(), [])
+    assert.equal(readStoredValue('starter-places-v2-added'), '1')
+
+    const oldSirsi = { ...sirsi, latitude: '14.623671709322005', longitude: '74.83865895878472', timeZone: 'Asia/Kolkata' }
+    const customSirsi = { ...oldSirsi, latitude: '14.62' }
+    for (const [stored, expected] of [
+      [[oldSirsi, bengaluru], [{ ...sirsi, timeZone: oldSirsi.timeZone }, bengaluru]],
+      [[customSirsi, bengaluru], [customSirsi, bengaluru]],
+      [[bengaluru], [bengaluru]],
+    ] as const) {
+      values.clear()
+      writeStoredValue('starter-places-v2-added', '1')
+      writeStoredValue('places', JSON.stringify(stored))
+      saveDefaultPlace('Bengaluru')
+      assert.deepEqual(readSavedPlaces(), expected)
+      assert.deepEqual(JSON.parse(readStoredValue('places')!), expected)
+      assert.equal(readDefaultPlace(), 'Bengaluru')
+    }
+
+    values.clear()
+    writeStoredValue('starter-places-v2-added', '2')
+    writeStoredValue('places', '[]')
+    assert.deepEqual(readSavedPlaces(), [])
+    assert.equal(readStoredValue('starter-places-v2-added'), '1')
 
     values.clear()
     values.set('kundali-kit-starter-places-added', '1')

@@ -1,6 +1,8 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { memo } from 'react'
 import type { CalendarDay } from '../astro/panchanga-calendar.ts'
+import type { TimeFormat } from '../settings/settings.ts'
+import { formatClockTime } from '../shared/clockTime.ts'
 import { formatHorizonTime } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import { calendarMessages } from './calendarLanguage.ts'
@@ -14,17 +16,17 @@ interface CalendarDaysProps {
   days: readonly CalendarDay[]
   language: Language
   locale: string
+  timeFormat: TimeFormat
   timeZone: string
   today: string
   moonImage: HTMLImageElement | null
 }
 
-export default memo(function CalendarDays({ days, language, locale, timeZone, today, moonImage }: CalendarDaysProps) {
+export default memo(function CalendarDays({ days, language, locale, timeFormat, timeZone, today, moonImage }: CalendarDaysProps) {
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const lexical = terms[language]
   const number = new Intl.NumberFormat(locale, { useGrouping: false })
-  const clockNumber = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 })
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
   const shortWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
   const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' })
@@ -41,7 +43,7 @@ export default memo(function CalendarDays({ days, language, locale, timeZone, to
     const local = wall.toPlainDateTime().add({ milliseconds: beforeClockChange ? 1 : 0 })
     const earlierOffset = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' }).offset
     const laterOffset = local.toZonedDateTime(timeZone, { disambiguation: 'later' }).offset
-    const time = [local.hour, local.minute, local.second].map(value => clockNumber.format(value)).join(':')
+    const time = formatClockTime(local.toPlainTime(), locale, timeFormat, 'medium')
     return earlierOffset !== laterOffset || wall.offset !== reference.offset ? `${time} (${wall.offset})` : time
   }
 
@@ -86,7 +88,7 @@ export default memo(function CalendarDays({ days, language, locale, timeZone, to
             {horizonEvents.map(kind => <div key={kind}>
               <dt>{copy[kind]}</dt>
               <dd>{riseSet[kind].length ? riseSet[kind].map(event =>
-                <time key={event.getTime()} dateTime={event.toISOString()}>{formatHorizonTime(event, timeZone, locale)}</time>
+                <time key={event.getTime()} dateTime={event.toISOString()}>{formatHorizonTime(event, timeZone, locale, timeFormat)}</time>
               ) : <abbr title={copy.noRiseSet} aria-label={copy.noRiseSet}>—</abbr>}</dd>
             </div>)}
           </dl>}

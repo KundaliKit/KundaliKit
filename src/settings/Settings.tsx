@@ -7,7 +7,7 @@ import type { CustomAyanamsa } from '../astro/ayanamsa.ts'
 import { languages, type Language, type MessageCopy } from '../shared/language.ts'
 import AyanamsaOptions from './AyanamsaOptions.tsx'
 import CustomAyanamsas from './CustomAyanamsas.tsx'
-import type { ChartStyle, DateFormat, Digits } from './settings.ts'
+import type { ChartStyle, DateFormat, Digits, TimeFormat } from './settings.ts'
 
 interface SettingsProps {
   copy: MessageCopy
@@ -19,6 +19,8 @@ interface SettingsProps {
   onChangeDefaultPlace: (place: string) => void
   dateFormat: DateFormat
   onChangeDateFormat: (format: DateFormat) => void
+  timeFormat: TimeFormat
+  onChangeTimeFormat: (format: TimeFormat) => void
   chartStyle: ChartStyle
   onChangeChartStyle: (style: ChartStyle) => void
   defaultAyanamsa: string
@@ -31,7 +33,7 @@ interface SettingsProps {
 
 export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa,
   customAyanamsas, onChangeCustomAyanamsas, digits, onChangeDigits, places, onChangePlaces, defaultPlace, onChangeDefaultPlace,
-  dateFormat, onChangeDateFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
+  dateFormat, onChangeDateFormat, timeFormat, onChangeTimeFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
   const [place, setPlace] = useState({ place: '', latitude: '', longitude: '', timeZone: '' })
   const [editingPlace, setEditingPlace] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -99,6 +101,12 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
           <label htmlFor="date-format">{copy.dateFormat}</label>
           <select id="date-format" value={dateFormat} onChange={event => onChangeDateFormat(event.target.value === 'mdy' ? 'mdy' : 'dmy')}>
             <option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
+          </select>
+        </div>
+        <div className="settings-field">
+          <label htmlFor="time-format">{copy.timeFormat}</label>
+          <select id="time-format" value={timeFormat} onChange={event => onChangeTimeFormat(event.target.value === '24h' ? '24h' : '12h')}>
+            <option value="12h">{copy.clock12}</option><option value="24h">{copy.clock24}</option>
           </select>
         </div>
         <div className="settings-field">

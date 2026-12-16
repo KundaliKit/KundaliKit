@@ -2,14 +2,15 @@ import { Temporal } from '@js-temporal/polyfill'
 import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
 import { dashaYearDays } from '../astro/dasha.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
-import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
+import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
-import { formatHorizonTimes } from '../shared/horizonTime.ts'
+import { formatClockTime } from '../shared/clockTime.ts'
+import { formatHorizonTime, formatHorizonTimes } from '../shared/horizonTime.ts'
 import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
 import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
 import { messages, terms, type HoroscopeTerms, type Language } from '../shared/language.ts'
-import type { ChartStyle, DateFormat, Digits } from '../settings/settings.ts'
+import type { ChartStyle, DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 
 const chartCells = [11, 0, 1, 2, 10, null, null, 3, 9, null, null, 4, 8, 7, 6, 5]
 const northBoxes = [
@@ -48,6 +49,7 @@ interface ReportProps {
   language: Language
   digits: Digits
   dateFormat: DateFormat
+  timeFormat: TimeFormat
   chartStyle: ChartStyle
   reportRef: Ref<HTMLElement>
 }
@@ -127,10 +129,12 @@ function Facts({ entries, className = '' }: { entries: Fact[]; className?: strin
   ))}</dl>
 }
 
-export default function Report({ report, language, digits, dateFormat, chartStyle, reportRef }: ReportProps) {
+export default function Report({ report, language, digits, dateFormat, timeFormat, chartStyle, reportRef }: ReportProps) {
   const [section, setSection] = useState<ReportSection>('summary')
   const copy = messages[language]
   const words = terms[language]
+  const birthWords = birthPanchangaWords[language]
+  const sunriseCopy = birthWords.sunriseNote
   const { input, birth, panchanga, ayanamsa } = report
   const isHoroscope = report.mode === 'horoscope'
   const locale = `${language}-IN-u-nu-${digits}`
@@ -140,11 +144,17 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
   const date = Temporal.PlainDate.from(input.date)
   const localTime = Temporal.PlainTime.from(input.time)
   const atReportLocation = (value: Date) => Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
-  const shortTime = (value: Temporal.PlainTime) => value.toLocaleString(locale, { timeStyle: 'short', hourCycle: 'h23' })
-  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, copy.noRiseSet)
+  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, timeFormat, copy.noRiseSet)
+  const sunriseNote = <div className="sunrise-note">
+    <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
+    <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
+    <p className="sunrise-note-print">{sunriseCopy.print}</p>
+  </div>
+  const ghatiTiming = report.mode === 'panchanga' ? report.ghatiTiming : null
+  const ghatiSunriseLocal = ghatiTiming && atReportLocation(ghatiTiming.sunrise)
   const dashaDate = (value: Date) => {
     const local = atReportLocation(value)
-    return `${formatDateParts(local, dateFormat, locale)} ${shortTime(local.toPlainTime())}`
+    return `${formatDateParts(local, dateFormat, locale)} ${formatClockTime(local.toPlainTime(), locale, timeFormat)}`
   }
   const printDate = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
   const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
@@ -156,15 +166,19 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
   const filledFamily = family.filter(([, value]) => value)
   const familyDetails = filledFamily.length > 0 && <><h3>{copy.familyDetails}</h3><Facts className="family-facts" entries={filledFamily} /></>
 
-  const degrees = isHoroscope ? Object.fromEntries(report.positions.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))])) : {}
+  const placements = isHoroscope ? [...report.positions, ...report.upagrahas] : []
+  const degrees = Object.fromEntries(placements.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))]))
 
   function vargaChart({ division, placements }: DivisionalChart) {
     return <Chart key={division} title={`${words.vargas[division]} · D${number.format(division)}`} placements={placements}
-      division={division} labels={words.signs} shortLabels={words.signShort} words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />
+      division={division} labels={words.signs} shortLabels={words.signShort} words={words} degrees={division === 1 ? degrees : undefined} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />
   }
 
   async function printReport() {
-    if (input.name) await document.fonts.load('400 12px "Noto Sans Devanagari"', input.name).catch(() => [])
+    if (input.name) await Promise.allSettled([
+      document.fonts.load('400 12px "Noto Sans Kannada Variable"', input.name),
+      document.fonts.load('400 12px "Noto Sans Devanagari Variable"', input.name),
+    ])
     await document.fonts.ready
     const style = document.createElement('style')
     style.textContent = `@media print { @page { @top-left { content: ${JSON.stringify(input.name || '')}; } } }`
@@ -183,7 +197,7 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
       <div className="report-heading">
         <div>
           <h2>{title}</h2>
-          {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {localTime.toLocaleString(locale, { timeStyle: input.time.length > 5 ? 'medium' : 'short', hourCycle: 'h23' })}{input.place && ` · ${input.place}`}</p>}
+          {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {formatClockTime(localTime, locale, timeFormat, input.time.length > 5 ? 'medium' : 'short')}{input.place && ` · ${input.place}`}</p>}
         </div>
         {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
       </div>
@@ -195,8 +209,9 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
 
       <section className={active('summary')} aria-label={copy.summary}>
         {report.mode === 'horoscope' ? <div className="birth-basics">
-          <h3>{birthPanchangaWords[language].title}</h3>
-          <Facts className="birth-facts" entries={birthFacts(report, language, locale, dateFormat)} />
+          <h3>{birthWords.title}</h3>
+          <Facts className="birth-facts" entries={birthFacts(report, language, locale, dateFormat, timeFormat)} />
+          {sunriseNote}
         </div> : <>
         <Facts className="panchanga-facts" entries={[
           [copy.tithi, <>
@@ -212,10 +227,22 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
           [copy.weekday, date.toLocaleString(locale, { weekday: 'long' })],
           [copy.karana, words.karanas[panchanga.karana]],
         ]} />
-        <Facts entries={[
-          [copy.sunrise, riseSetTimes(report.riseSet.sunrise)], [copy.sunset, riseSetTimes(report.riseSet.sunset)],
-          [copy.moonrise, riseSetTimes(report.riseSet.moonrise)], [copy.moonset, riseSetTimes(report.riseSet.moonset)],
-        ]} />
+        <div className="panchanga-timing">
+          <Facts className="panchanga-facts" entries={[
+            [copy.sunrise, riseSetTimes(report.riseSet.sunrise)],
+            [birthWords.geometricSunrise, riseSetTimes(report.geometricSunrises)],
+            [birthWords.ghatiVighati, ghatiTiming && ghatiSunriseLocal ? <>
+              {formatGhatiTime(ghatiTiming.elapsedGhatis, language, locale)}
+              {(!date.equals(ghatiSunriseLocal.toPlainDate()) || report.geometricSunrises.length > 1) && (
+                <small>{formatDateParts(ghatiSunriseLocal, dateFormat, locale)} · {formatHorizonTime(ghatiTiming.sunrise, birth.timeZone, locale, timeFormat)}</small>
+              )}
+            </> : birthWords.unavailable],
+            [copy.sunset, riseSetTimes(report.riseSet.sunset)],
+            [copy.moonrise, riseSetTimes(report.riseSet.moonrise)],
+            [copy.moonset, riseSetTimes(report.riseSet.moonset)],
+          ]} />
+          {sunriseNote}
+        </div>
         <Facts className="context-facts" entries={[
           [copy.method, `${ayanamsaLabel(copy, input.method)} · ${angle(ayanamsa)}`],
           [copy.latitude, angle(birth.latitude)], [copy.longitude, angle(birth.longitude)],
@@ -228,16 +255,16 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
 
       {section === 'explorer' && <section className="sky-explorer" aria-label={copy.explorer}>
         <Suspense fallback={<p className="hint">{copy.working}</p>}>
-          <SkyExplorer report={report} language={language} locale={locale} dateFormat={dateFormat} />
+          <SkyExplorer report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat} />
         </Suspense>
       </section>}
       {isHoroscope && <>
         <section className={`${active('tables')} report-tables`} aria-label={copy.tables}>
           <h3>{copy.positions}</h3>
           <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
-            rows={report.positions.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
+            rows={placements.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
               words.planets[id], words.signs[sign], angle(longitude), words.nakshatras[nakshatra], number.format(pada),
-              id === 'ascendant' ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
+              id === 'ascendant' || retrograde === null ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
             ])} />
           {familyDetails && <div className="print-family">{familyDetails}</div>}
           <div className="report-bhavas">
@@ -248,7 +275,7 @@ export default function Report({ report, language, digits, dateFormat, chartStyl
           </div>
           <h3>{copy.vargas}</h3>
           <DataTable title={copy.vargas} headings={[copy.planet, ...report.charts.map(({ division }) => `D${number.format(division)}`)]}
-            rows={report.positions.map(({ id, vargas }) => [words.planets[id], ...vargas.map((sign) => (
+            rows={placements.map(({ id, vargas }) => [words.planets[id], ...vargas.map((sign) => (
               <abbr title={words.signs[sign]}>{words.signShort[sign]}</abbr>
             ))])} />
         </section>

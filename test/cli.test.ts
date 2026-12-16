@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { generateHoroscope } from '../src/astro/horoscope.ts'
+
+const entry = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
+
+function cli(...args: string[]) {
+  return spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--experimental-strip-types', entry, ...args], {
+    encoding: 'utf8',
+  })
+}
+
+test('CLI horoscope and Panchanga serialize the web calculations', () => {
+  const input = {
+    date: '2000-01-01', time: '13:30', latitude: 12.97, longitude: 77.59,
+    timeZone: 'Asia/Kolkata', method: 'true-lahiri',
+  } as const
+  for (const mode of ['horoscope', 'panchanga'] as const) {
+    const expected = JSON.parse(JSON.stringify(generateHoroscope(input, mode)))
+    for (const time of [input.time, '1:30 PM']) {
+      const result = cli(mode, '--date', input.date, '--time', time, '--lat', String(input.latitude),
+        '--lon', String(input.longitude), '--time-zone', input.timeZone)
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(result.stderr, '')
+      assert.deepEqual(JSON.parse(result.stdout), expected)
+    }
+  }
+})
+
+test('CLI distinguishes midnight and noon and accepts localized digits', () => {
+  const args = ['sky', '--view', 'zodiac', '--date', '2000-01-01', '--lat', '12.97', '--lon', '77.59', '--time-zone', 'UTC', '--time']
+  for (const [time, instant] of [
+    ['12:05:07 am', '2000-01-01T00:05:07.000Z'],
+    ['೧೨:೦೫PM', '2000-01-01T12:05:00.000Z'],
+    ['23:30', '2000-01-01T23:30:00.000Z'],
+  ]) {
+    const result = cli(...args, time)
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).birth.instant, instant)
+  }
+  const invalid = cli(...args, '13:30 PM')
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+  assert.match(invalid.stderr, /Enter a local time/)
+})
+
+test('CLI accepts negative coordinates and preserves explicit ambiguous-time selection', () => {
+  const args = ['panchanga', '--date', '2024-11-03', '--time', '1:30 AM',
+    '--lat', '47.6', '--lon', '-122.3', '--time-zone', 'America/Los_Angeles']
+  const ambiguous = cli(...args)
+  assert.equal(ambiguous.status, 1)
+  assert.equal(ambiguous.stdout, '')
+  assert.match(ambiguous.stderr, /local time occurs twice/)
+
+  const later = cli(...args, '--disambiguation', 'later')
+  assert.equal(later.status, 0, later.stderr)
+  assert.equal(JSON.parse(later.stdout).birth.instant, '2024-11-03T09:30:00.000Z')
+})
+
+test('CLI disambiguation rejects a skipped local time', () => {
+  const args = ['panchanga', '--date', '2024-03-10', '--time', '2:30 AM',
+    '--lat', '47.6', '--lon', '-122.3', '--time-zone', 'America/Los_Angeles', '--disambiguation']
+  for (const choice of ['earlier', 'later']) {
+    const skipped = cli(...args, choice)
+    assert.equal(skipped.status, 1)
+    assert.equal(skipped.stdout, '')
+    assert.match(skipped.stderr, /is skipped/)
+  }
+})
+
+test('CLI calendar resolves the time zone and rejects an invalid month', () => {
+  const args = ['calendar', '--lat', '12.97', '--lon', '77.59', '--month']
+  const result = cli(...args, '2000-02')
+  assert.equal(result.status, 0, result.stderr)
+  const calendar = JSON.parse(result.stdout)
+  assert.equal(calendar.location.timeZone, 'Asia/Kolkata')
+  assert.equal(calendar.days.length, 29)
+  assert.equal(calendar.days.at(-1).date, '2000-02-29')
+
+  const invalid = cli(...args, '2000-13')
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+  assert.match(invalid.stderr, /--month/)
+})

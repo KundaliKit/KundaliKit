@@ -44,11 +44,14 @@ test('calendar horizon events match IMD and preserve both USNO moonsets on one d
 
 test('horizon labels preserve the date and distinguish repeated local times', () => {
   const losAngeles = 'America/Los_Angeles'
-  assert.equal(formatHorizonTime(new Date('2024-11-03T08:30:14Z'), losAngeles, 'en-IN'), '01:30 (-07:00)')
-  assert.equal(formatHorizonTime(new Date('2024-11-03T09:30:14Z'), losAngeles, 'en-IN'), '01:30 (-08:00)')
-  assert.equal(formatHorizonTime(new Date('2024-11-03T08:59:45Z'), losAngeles, 'en-IN'), '01:59 (-07:00)')
-  assert.equal(formatHorizonTime(new Date('2026-12-09T18:29:45Z'), '+05:30', 'en-IN'), '23:59')
-  assert.equal(formatHorizonTime(new Date('1800-01-01T01:12:11.946Z'), 'Asia/Kolkata', 'en-GB'), '07:06')
+  assert.equal(formatHorizonTime(new Date('2024-11-03T08:30:14Z'), losAngeles, 'en-IN', '24h'), '01:30 (-07:00)')
+  assert.equal(formatHorizonTime(new Date('2024-11-03T09:30:14Z'), losAngeles, 'en-IN', '24h'), '01:30 (-08:00)')
+  assert.equal(formatHorizonTime(new Date('2024-11-03T08:59:45Z'), losAngeles, 'en-IN', '24h'), '01:59 (-07:00)')
+  assert.equal(formatHorizonTime(new Date('2026-12-09T18:29:45Z'), '+05:30', 'en-IN', '24h'), '23:59')
+  assert.equal(formatHorizonTime(new Date('1800-01-01T01:12:11.946Z'), 'Asia/Kolkata', 'en-GB', '24h'), '07:06')
+  assert.match(formatHorizonTime(new Date('2024-11-03T08:30:14Z'), losAngeles, 'en-US', '12h'), /^1:30\s*AM \(-07:00\)$/)
+  assert.match(formatHorizonTime(new Date('2024-11-03T09:30:14Z'), losAngeles, 'en-US', '12h'), /^1:30\s*AM \(-08:00\)$/)
+  assert.match(formatHorizonTime(new Date('2026-12-09T18:29:45Z'), '+05:30', 'en-US', '12h'), /^11:59\s*PM$/)
 })
 
 test('sunrise tithis and change times match IMD, including two changes on one civil date', () => {

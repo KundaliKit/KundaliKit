@@ -1,8 +1,21 @@
+import { splitVighatis, vighatisPerGhati } from '../astro/ghati-time.ts'
+import type { Language } from './language.ts'
+
 export const birthPanchangaWords = {
   en: {
     title: 'Birth Details', yearMonth: 'Lunar Year and Month', vedicWeekday: 'Vedic Weekday',
+    atBirth: 'at birth',
     hora: 'Hora Lord', mahakalaHora: 'Mahakala Hora', kaala: 'Kaala Lord', mahakala: 'Mahakala',
-    horaSign: '5-minute sign', janmaGhatis: 'Janma Ghatis', remaining: 'remaining', unavailable: 'Unavailable on this Vedic day',
+    horaSign: '5-minute sign', geometricSunrise: 'Geometric Sunrise', remaining: 'remaining', unavailable: 'Unavailable on this Vedic day',
+    sunriseNote: {
+      apparent: 'is when the Sun’s upper edge first becomes visible at a level horizon, accounting for the way air bends sunlight.',
+      geometric: 'is when the Sun’s center crosses that horizon, ignoring atmospheric bending.',
+      zeroLead: 'Kundali Kit uses this moment as',
+      zero: 'zero for Ghati and Vighati.',
+      print: 'Sunrise uses the Sun’s upper edge with refraction. Ghati and Vighati start at geometric sunrise, when the Sun’s center crosses the horizon without refraction.',
+    },
+    ghatiVighati: 'Ghati and Vighati',
+    ghatiTime: (ghati: string, vighati: string) => `${ghati} ghati ${vighati} vighati from geometric sunrise`,
     adhika: 'Adhika', nija: 'Nija', directions: ['N', 'S', 'E', 'W'],
     months: ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashvina', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'],
     nityas: ['Kameshwari', 'Bhaga Malini', 'Nitya Klinna', 'Bherunda', 'Vahnivasini', 'Mahavajreshwari', 'Shiva Duti', 'Tvarita', 'Kula Sundari', 'Nitya', 'Nila Pataka', 'Vijaya', 'Sarvamangala', 'Jvala Malini', 'Chitra'],
@@ -17,8 +30,18 @@ export const birthPanchangaWords = {
   },
   hi: {
     title: 'जन्म विवरण', yearMonth: 'चांद्र वर्ष और मास', vedicWeekday: 'वैदिक वार',
+    atBirth: 'जन्म के समय',
     hora: 'होरा स्वामी', mahakalaHora: 'महाकाल होरा', kaala: 'काल स्वामी', mahakala: 'महाकाल',
-    horaSign: 'पाँच मिनट की राशि', janmaGhatis: 'जन्म घटियाँ', remaining: 'शेष', unavailable: 'इस वैदिक दिन के लिए उपलब्ध नहीं',
+    horaSign: 'पाँच मिनट की राशि', geometricSunrise: 'ज्यामितीय सूर्योदय', remaining: 'शेष', unavailable: 'इस वैदिक दिन के लिए उपलब्ध नहीं',
+    sunriseNote: {
+      apparent: 'तब होता है जब सूर्य का ऊपरी किनारा समतल क्षितिज पर पहली बार दिखाई देता है। इसमें वायुमंडलीय अपवर्तन को ध्यान में रखा जाता है।',
+      geometric: 'तब होता है जब सूर्य का केंद्र उस क्षितिज को पार करता है। इसमें वायुमंडलीय अपवर्तन की गणना नहीं होती।',
+      zeroLead: 'कुंडली किट में यही क्षण',
+      zero: 'घटी और विघटी का शून्य बिंदु है।',
+      print: 'सूर्योदय सूर्य के ऊपरी किनारे और वायुमंडलीय अपवर्तन पर आधारित है। घटी और विघटी की गिनती ज्यामितीय सूर्योदय से शुरू होती है, जब सूर्य का केंद्र बिना अपवर्तन के क्षितिज पार करता है।',
+    },
+    ghatiVighati: 'घटी और विघटी',
+    ghatiTime: (ghati: string, vighati: string) => `ज्यामितीय सूर्योदय से ${ghati} घटी ${vighati} विघटी`,
     adhika: 'अधिक', nija: 'निज', directions: ['उ', 'द', 'पू', 'प'],
     months: ['चैत्र', 'वैशाख', 'ज्येष्ठ', 'आषाढ़', 'श्रावण', 'भाद्रपद', 'आश्विन', 'कार्तिक', 'मार्गशीर्ष', 'पौष', 'माघ', 'फाल्गुन'],
     nityas: ['कामेश्वरी', 'भगमालिनी', 'नित्य क्लिन्ना', 'भेरुण्डा', 'वह्निवासिनी', 'महावज्रेश्वरी', 'शिवदूती', 'त्वरिता', 'कुलसुन्दरी', 'नित्या', 'नीलपताका', 'विजया', 'सर्वमंगला', 'ज्वालामालिनी', 'चित्रा'],
@@ -33,8 +56,18 @@ export const birthPanchangaWords = {
   },
   kn: {
     title: 'ಜನ್ಮ ವಿವರಗಳು', yearMonth: 'ಚಾಂದ್ರ ಸಂವತ್ಸರ ಮತ್ತು ಮಾಸ', vedicWeekday: 'ವೈದಿಕ ವಾರ',
+    atBirth: 'ಜನ್ಮ ಸಮಯದಲ್ಲಿ',
     hora: 'ಹೋರಾ ಅಧಿಪತಿ', mahakalaHora: 'ಮಹಾಕಾಲ ಹೋರಾ', kaala: 'ಕಾಲ ಅಧಿಪತಿ', mahakala: 'ಮಹಾಕಾಲ',
-    horaSign: 'ಐದು ನಿಮಿಷದ ರಾಶಿ', janmaGhatis: 'ಜನ್ಮ ಘಟಿಗಳು', remaining: 'ಉಳಿದಿದೆ', unavailable: 'ಈ ವೈದಿಕ ದಿನಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ',
+    horaSign: 'ಐದು ನಿಮಿಷದ ರಾಶಿ', geometricSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯ', remaining: 'ಉಳಿದಿದೆ', unavailable: 'ಈ ವೈದಿಕ ದಿನಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ',
+    sunriseNote: {
+      apparent: 'ಎಂದರೆ ಸೂರ್ಯನ ಮೇಲಂಚು ಸಮತಟ್ಟಾದ ದಿಗಂತದಲ್ಲಿ ಮೊದಲ ಬಾರಿಗೆ ಕಾಣುವ ಕ್ಷಣ. ಇದರಲ್ಲಿ ವಾತಾವರಣದ ವಕ್ರೀಭವನವನ್ನು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ.',
+      geometric: 'ಎಂದರೆ ವಾತಾವರಣದ ವಕ್ರೀಭವನವನ್ನು ಪರಿಗಣಿಸದೆ ಸೂರ್ಯನ ಕೇಂದ್ರವು ಅದೇ ದಿಗಂತವನ್ನು ದಾಟುವ ಕ್ಷಣ.',
+      zeroLead: 'ಕುಂಡಲಿ ಕಿಟ್‌ನಲ್ಲಿ ಈ ಕ್ಷಣವೇ',
+      zero: 'ಘಟಿ ಮತ್ತು ವಿಘಟಿಗಳ ಆರಂಭಬಿಂದು.',
+      print: 'ಸೂರ್ಯೋದಯವು ಸೂರ್ಯನ ಮೇಲಂಚು ಮತ್ತು ವಕ್ರೀಭವನವನ್ನು ಆಧರಿಸುತ್ತದೆ. ಘಟಿ ಮತ್ತು ವಿಘಟಿಗಳು ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ಆರಂಭವಾಗುತ್ತವೆ, ಆಗ ವಕ್ರೀಭವನವಿಲ್ಲದೆ ಸೂರ್ಯನ ಕೇಂದ್ರ ದಿಗಂತವನ್ನು ದಾಟುತ್ತದೆ.',
+    },
+    ghatiVighati: 'ಘಟಿ ಮತ್ತು ವಿಘಟಿ',
+    ghatiTime: (ghati: string, vighati: string) => `ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ${ghati} ಘಟಿ ${vighati} ವಿಘಟಿ`,
     adhika: 'ಅಧಿಕ', nija: 'ನಿಜ', directions: ['ಉ', 'ದ', 'ಪೂ', 'ಪ'],
     months: ['ಚೈತ್ರ', 'ವೈಶಾಖ', 'ಜ್ಯೇಷ್ಠ', 'ಆಷಾಢ', 'ಶ್ರಾವಣ', 'ಭಾದ್ರಪದ', 'ಆಶ್ವಯುಜ', 'ಕಾರ್ತಿಕ', 'ಮಾರ್ಗಶಿರ', 'ಪುಷ್ಯ', 'ಮಾಘ', 'ಫಾಲ್ಗುಣ'],
     nityas: ['ಕಾಮೇಶ್ವರಿ', 'ಭಗಮಾಲಿನಿ', 'ನಿತ್ಯ ಕ್ಲಿನ್ನಾ', 'ಭೇರುಂಡಾ', 'ವಹ್ನಿವಾಸಿನಿ', 'ಮಹಾವಜ್ರೇಶ್ವರಿ', 'ಶಿವದೂತಿ', 'ತ್ವರಿತಾ', 'ಕುಲಸುಂದರಿ', 'ನಿತ್ಯಾ', 'ನೀಲಪತಾಕಾ', 'ವಿಜಯಾ', 'ಸರ್ವಮಂಗಳಾ', 'ಜ್ವಾಲಾಮಾಲಿನಿ', 'ಚಿತ್ರಾ'],
@@ -47,4 +80,10 @@ export const birthPanchangaWords = {
       'ಪಿಂಗಳ', 'ಕಾಳಯುಕ್ತಿ', 'ಸಿದ್ಧಾರ್ಥಿ', 'ರೌದ್ರ', 'ದುರ್ಮತಿ', 'ದುಂದುಭಿ', 'ರುಧಿರೋದ್ಗಾರಿ', 'ರಕ್ತಾಕ್ಷಿ', 'ಕ್ರೋಧನ', 'ಅಕ್ಷಯ',
     ],
   },
+}
+
+export function formatGhatiTime(elapsedGhatis: number, language: Language, locale: string) {
+  const { ghati, vighati } = splitVighatis(Math.round(elapsedGhatis * vighatisPerGhati))
+  const integer = new Intl.NumberFormat(locale, { useGrouping: false })
+  return birthPanchangaWords[language].ghatiTime(integer.format(ghati), integer.format(vighati))
 }

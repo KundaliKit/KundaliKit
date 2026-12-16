@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Temporal } from '@js-temporal/polyfill'
+import { Observer } from 'astronomy-engine'
+import { elapsedVighatis, instantFromGhatis, splitVighatis } from '../src/astro/ghati-time.ts'
+import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays } from '../src/astro/geometric-sunrise.ts'
+
+test('ghati and vighati convert to 24-minute and 24-second intervals', () => {
+  const sunrise = new Date('2000-01-01T06:00:00Z')
+  const instant = instantFromGhatis(sunrise, '೧', '१२')
+  assert.ok(instant)
+  assert.equal(instant.toISOString(), '2000-01-01T06:28:48.000Z')
+  assert.deepEqual(splitVighatis(elapsedVighatis(instant, sunrise)), { ghati: 1, vighati: 12 })
+  assert.deepEqual(splitVighatis(60), { ghati: 1, vighati: 0 })
+  assert.equal(instantFromGhatis(sunrise, '1', '60'), null)
+  assert.equal(instantFromGhatis(sunrise, '-1', '0'), null)
+})
+
+test('before-dawn times use the preceding sunrise and reverse conversion can cross midnight', () => {
+  const location = { latitude: 12.97, longitude: 77.59, timeZone: 'Asia/Kolkata' }
+  const date = Temporal.PlainDate.from('2000-01-01')
+  const [sunrise] = geometricSunrisesOnDate(date, location)
+  assert.ok(sunrise)
+  const instant = instantFromGhatis(sunrise, '50', '0')
+  assert.ok(instant)
+  const local = Temporal.Instant.fromEpochMilliseconds(instant.getTime()).toZonedDateTimeISO(location.timeZone)
+  assert.equal(local.toPlainDate().toString(), '2000-01-02')
+  const observer = new Observer(location.latitude, location.longitude, 0)
+  const precedingSunrise = searchGeometricSunrise(instant, observer, -sunriseLookbackDays)
+  assert.ok(precedingSunrise)
+  assert.ok(Math.abs(precedingSunrise.getTime() - sunrise.getTime()) < 1000)
+  assert.deepEqual(splitVighatis(Math.round(elapsedVighatis(instant, precedingSunrise))), { ghati: 50, vighati: 0 })
+})
+
+test('a skipped civil date has no geometric sunrise', () => {
+  const date = Temporal.PlainDate.from('2011-12-30')
+  assert.deepEqual(geometricSunrisesOnDate(date, { latitude: -13.83, longitude: -171.75, timeZone: 'Pacific/Apia' }), [])
+})
+
+test('zero ghati resolves to the same sunrise within the crossing tolerance', () => {
+  const location = { latitude: 14.623612040200598, longitude: 74.83862591610387, timeZone: 'Asia/Kolkata' }
+  const date = Temporal.PlainDate.from('2026-12-16')
+  const [sunrise] = geometricSunrisesOnDate(date, location)
+  assert.ok(sunrise)
+  const observer = new Observer(location.latitude, location.longitude, 0)
+  const clockSecond = new Date(Math.ceil(sunrise.getTime() / 1000) * 1000)
+  for (const instant of [sunrise, clockSecond]) {
+    const timing = calculateGhatiTiming(instant, observer)
+    assert.ok(timing)
+    // The two altitude searches can differ within the clock's displayed second.
+    assert.ok(Math.abs(timing.sunrise.getTime() - sunrise.getTime()) < 1000)
+    assert.ok(timing.elapsedGhatis >= 0 && timing.elapsedGhatis < 1 / 120)
+  }
+  const before = calculateGhatiTiming(new Date(sunrise.getTime() - 1000), observer)
+  assert.ok(before && before.elapsedGhatis > 59)
+})

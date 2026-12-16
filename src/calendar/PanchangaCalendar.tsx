@@ -4,7 +4,7 @@ import { BirthInputError, maxBirthYear, minBirthYear, readCoordinates, resolveTi
 import { calculatePanchangaMonth, type CalendarLocation } from '../astro/panchanga-calendar.ts'
 import CoordinatesInput from '../calculator/CoordinatesInput.tsx'
 import PlaceSearch from '../calculator/PlaceSearch.tsx'
-import type { Digits, SavedPlace } from '../settings/settings.ts'
+import type { Digits, SavedPlace, TimeFormat } from '../settings/settings.ts'
 import { asciiDigits } from '../shared/digits.ts'
 import { messages, type Language } from '../shared/language.ts'
 import { calendarMessages } from './calendarLanguage.ts'
@@ -32,8 +32,8 @@ function monthFor(date: Temporal.PlainDate) {
   return date.toPlainYearMonth()
 }
 
-export default function PanchangaCalendar({ language, digits, places, initialPlace, reportSelector }:
-  { language: Language; digits: Digits; places: SavedPlace[]; initialPlace: SavedPlace; reportSelector: ReactNode }) {
+export default function PanchangaCalendar({ language, digits, timeFormat, places, initialPlace, reportSelector }:
+  { language: Language; digits: Digits; timeFormat: TimeFormat; places: SavedPlace[]; initialPlace: SavedPlace; reportSelector: ReactNode }) {
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const [draft, setDraft] = useState(initialPlace)
@@ -162,7 +162,7 @@ export default function PanchangaCalendar({ language, digits, places, initialPla
           </p>}
         </form>
       </div>
-      {days ? <CalendarDays days={days} language={language} locale={locale} timeZone={location.timeZone}
+      {days ? <CalendarDays days={days} language={language} locale={locale} timeFormat={timeFormat} timeZone={location.timeZone}
         today={today.toString()} moonImage={moonImage} /> : <p className="form-error" role="alert">{calendar.error}</p>}
     </section>}
   </main>

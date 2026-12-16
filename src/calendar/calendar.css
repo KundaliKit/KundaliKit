@@ -15,10 +15,10 @@
 .calendar-jump select { min-width: 8rem; }
 .calendar-jump input { width: 5rem; font-variant-numeric: tabular-nums; }
 .calendar-jump .form-error { flex-basis: 100%; }
-.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .calendar-weekdays { margin-bottom: 5px; padding-block: 3px; text-align: center; color: var(--muted); font-size: .86rem; }
 .calendar-grid { margin: 0; padding: 0; list-style: none; }
-.calendar-day { min-width: 0; min-height: 132px; padding: 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.calendar-day { min-width: 0; min-height: 132px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .calendar-day[aria-current='date'] { border-color: var(--accent-outline); background: var(--accent-soft); }
 .calendar-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
 .calendar-day-heading time { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -33,13 +33,13 @@
 .calendar-day .calendar-tithi-sample { color: var(--ink); }
 .calendar-horizon { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr)); gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); line-height: 1.25; }
 .calendar-horizon dt { color: var(--muted); font-size: .72rem; overflow-wrap: anywhere; }
-.calendar-horizon dd { display: grid; gap: 2px; margin: 2px 0 0; font-size: .78rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.calendar-horizon dd { display: grid; gap: 2px; margin: 2px 0 0; font-size: .78rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .calendar-location-form { grid-template-columns: minmax(0, 1fr); }
   .calendar-weekdays { display: none; }
   .calendar-grid { display: flex; flex-direction: column; }
-  .calendar-day { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: start; gap: 6px 9px; min-height: 58px; }
+  .calendar-day { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: start; gap: 6px 9px; min-height: 58px; padding: 12px; }
   .calendar-day-heading { flex-wrap: wrap; justify-content: start; margin-bottom: 0; line-height: 1.2; }
   .calendar-day-weekday { display: block; font-size: .69rem; font-weight: 400; }
   .calendar-moon { width: 25px; height: 25px; }
@@ -53,7 +53,7 @@
 @media print {
   .calendar-location form, .calendar-toolbar .button, .calendar-jump { display: none; }
   .calendar-weekdays, .calendar-grid { display: grid; }
-  .calendar-day { display: block; min-height: 80px; break-inside: avoid; }
+  .calendar-day { display: block; min-height: 80px; padding: 6pt; break-inside: avoid; }
   .calendar-day-weekday { display: none; }
   .calendar-horizon { grid-template-columns: repeat(auto-fit, minmax(min(100%, 36pt), 1fr)); margin-top: 5px; }
 }

@@ -2,25 +2,30 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEv
 import type { Appearance } from './settings/appearance.ts'
 import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
+import ClockFields from './calculator/ClockFields.tsx'
 import DateInput from './calculator/DateInput.tsx'
-import { BirthInputError, currentLocalTime, formatBirthTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
+import { BirthInputError, currentLocalTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
 import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
 import type { ReportData, ReportMode, Sex } from './astro/horoscope.ts'
 import { languages, messages, type Language } from './shared/language.ts'
 import { monitorAppUpdates, refreshForBuild } from './shared/appUpdates.ts'
+import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
 import { calendarMessages } from './calendar/calendarLanguage.ts'
+import { ghatiMessages } from './ghati/ghatiLanguage.ts'
 import PlaceSearch from './calculator/PlaceSearch.tsx'
 import Report from './report/Report.tsx'
 import AyanamsaOptions from './settings/AyanamsaOptions.tsx'
 import Settings from './settings/Settings.tsx'
-import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, type ChartStyle, type DateFormat, type SavedPlace, type Digits } from './settings/settings.ts'
+import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, readTimeFormat, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, saveTimeFormat, type ChartStyle, type DateFormat, type SavedPlace, type Digits, type TimeFormat } from './settings/settings.ts'
 
-const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', hour: '', minute: '', second: '',
+const emptyClock: ClockDraft = { hour: '', minute: '', second: '', period: 'am' }
+const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', clock: emptyClock,
   place: '', latitude: '', longitude: '', timeZone: '' }
 const familyFields = ['father', 'mother', 'gotra'] as const
 type BirthForm = typeof emptyBirth & { method: string }
-type TextField = Exclude<keyof BirthForm, 'sex' | 'method'>
+type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
 const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
+const GhatiCalculator = lazy(() => import('./ghati/GhatiCalculator.tsx'))
 
 export default function App({ appearance }: { appearance: Appearance }) {
   const [defaultLanguage, setDefaultLanguage] = useState<Language>(readDefaultLanguage)
@@ -30,6 +35,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [defaultAyanamsa, setDefaultAyanamsa] = useState(() => readDefaultAyanamsa(customAyanamsas))
   const [digits, setDigits] = useState(readDigits)
   const [dateFormat, setDateFormat] = useState(readDateFormat)
+  const [timeFormat, setTimeFormat] = useState(readTimeFormat)
+  const currentTimeFormat = useRef(timeFormat)
   const [chartStyle, setChartStyle] = useState(readChartStyle)
   const [places, setPlaces] = useState(readSavedPlaces)
   const [defaultPlace, setDefaultPlace] = useState(() => {
@@ -45,6 +52,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [generating, setGenerating] = useState(false)
   const [report, setReport] = useState<ReportData | null>(null)
   const [availableUpdate, setAvailableUpdate] = useState<number | null>(null)
+  const headerRef = useRef<HTMLElement>(null)
   const reportRef = useRef<HTMLElement>(null)
   const restoreSelectorFocus = useRef(false)
   const attachReportSelector = useCallback((select: HTMLSelectElement | null) => {
@@ -55,8 +63,11 @@ export default function App({ appearance }: { appearance: Appearance }) {
   }, [])
   const copy = messages[language]
   const calendar = calendarMessages[language]
+  const ghati = ghatiMessages[language]
   const showSettings = pageHash === '#settings'
   const showCalendar = pageHash === '#calendar'
+  const showGhati = pageHash === '#ghati'
+  const activeView = showCalendar ? 'calendar' : showGhati ? 'ghati' : mode
   const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
 
@@ -70,11 +81,19 @@ export default function App({ appearance }: { appearance: Appearance }) {
 
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = showSettings ? `${copy.settings} · ${copy.brand}` : showCalendar ? `${calendar.title} · ${copy.brand}` : copy.brand
-  }, [language, copy.brand, copy.settings, calendar.title, showSettings, showCalendar])
+    const pageTitle = showSettings ? copy.settings : showCalendar ? calendar.title : showGhati ? ghati.title : ''
+    document.title = pageTitle ? `${pageTitle} · ${copy.brand}` : copy.brand
+  }, [language, copy.brand, copy.settings, calendar.title, ghati.title, showSettings, showCalendar, showGhati])
 
   useEffect(() => {
-    if (report) reportRef.current?.focus()
+    const target = reportRef.current
+    if (!report || !target?.getClientRects().length) return
+    target.focus({ preventScroll: true })
+    // Match the breakpoint where the report moves below the calculator.
+    if (window.matchMedia('(max-width: 920px)').matches) {
+      const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0
+      window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - headerHeight, behavior: 'instant' })
+    }
   }, [report])
 
   function updateBirth<Field extends keyof BirthForm>(name: Field, value: BirthForm[Field]) {
@@ -150,6 +169,18 @@ export default function App({ appearance }: { appearance: Appearance }) {
     setDateFormat(next)
   }
 
+  function changeTimeFormat(next: TimeFormat) {
+    const previous = currentTimeFormat.current
+    currentTimeFormat.current = next
+    setBirth(current => {
+      const hour = readClockHour(current.clock.hour, current.clock.period, previous)
+      return hour === null ? current : { ...current, clock: { ...current.clock, ...clockHourFields(hour, next) } }
+    })
+    saveTimeFormat(next)
+    setTimeFormat(next)
+    setError(current => current === 'time' ? '' : current)
+  }
+
   function changeChartStyle(next: ChartStyle) {
     saveChartStyle(next)
     setChartStyle(next)
@@ -185,12 +216,14 @@ export default function App({ appearance }: { appearance: Appearance }) {
       if (!zone) throw new BirthInputError('coordinates')
       let current
       try { current = currentLocalTime(new Date(), zone) } catch { throw new BirthInputError('timeZone') }
-      const nextBirth = { ...birth, ...saved, date: current.date, hour: current.hour, minute: current.minute, second: '' }
-      const { hour, minute, second, name, father, mother, gotra, place, method, ...input } = nextBirth
+      const nextBirth = { ...birth, ...saved, date: current.date }
+      const { clock: _clock, name, father, mother, gotra, place, method, ...input } = nextBirth
       const { generateHoroscope } = await import('./astro/horoscope.ts')
-      const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time: formatBirthTime(hour, minute, second), place: place.trim(), name: name.trim(),
+      const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time: `${current.hour}:${current.minute}`, place: place.trim(), name: name.trim(),
         father: father.trim(), mother: mother.trim(), gotra: gotra.trim(), disambiguation: current.disambiguation }, mode)
-      setBirth(nextBirth)
+      setBirth({ ...nextBirth, clock: {
+        ...clockHourFields(Number(current.hour), currentTimeFormat.current), minute: current.minute, second: '',
+      } })
       setReport(next)
     } catch (failure) {
       if (!(failure instanceof BirthInputError)) console.error(failure)
@@ -205,8 +238,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
     setGenerating(true)
     setError('')
     try {
-      const { hour, minute, second, name, father, mother, gotra, place, method, ...input } = birth
-      const time = formatBirthTime(hour, minute, second)
+      const { clock, name, father, mother, gotra, place, method, ...input } = birth
+      const time = clockInputTime(clock, timeFormat)
       const { generateHoroscope } = await import('./astro/horoscope.ts')
       const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time, place: place.trim(), name: name.trim(),
         father: father.trim(), mother: mother.trim(), gotra: gotra.trim() }, mode)
@@ -228,16 +261,16 @@ export default function App({ appearance }: { appearance: Appearance }) {
   }
 
   const reportSelector = <div className="report-mode">
-    <select aria-label={copy.reportType} id="report-type" ref={attachReportSelector} value={showCalendar ? 'calendar' : mode}
+    <select aria-label={copy.reportType} id="report-type" ref={attachReportSelector} value={activeView}
       onChange={event => {
         const choice = event.target.value
-        if (choice === 'calendar') {
+        if (choice === 'calendar' || choice === 'ghati') {
           restoreSelectorFocus.current = true
-          location.hash = '#calendar'
+          location.hash = choice
         } else if (choice === 'horoscope' || choice === 'panchanga') {
           setMode(choice)
           setError('')
-          if (showCalendar) {
+          if (showCalendar || showGhati) {
             restoreSelectorFocus.current = true
             location.hash = ''
           }
@@ -246,12 +279,13 @@ export default function App({ appearance }: { appearance: Appearance }) {
       <option value="horoscope">{copy.horoscope}</option>
       <option value="panchanga">{copy.panchangaReport}</option>
       <option value="calendar">{calendar.nav}</option>
+      <option value="ghati">{ghati.nav}</option>
     </select>
   </div>
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <div className="shell header-content">
           <a className="brand" href="#"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" /><span className="brand-name">{copy.brand}</span></a>
           <div className="header-actions">
@@ -287,18 +321,23 @@ export default function App({ appearance }: { appearance: Appearance }) {
       </header>
       {showSettings && <Settings copy={copy} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
         customAyanamsas={customAyanamsas} onChangeCustomAyanamsas={changeCustomAyanamsas}
-        digits={digits} onChangeDigits={changeDigits} places={places} onChangePlaces={changePlaces} defaultPlace={defaultPlace} onChangeDefaultPlace={changeDefaultPlace} dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
+        digits={digits} onChangeDigits={changeDigits} places={places} onChangePlaces={changePlaces} defaultPlace={defaultPlace} onChangeDefaultPlace={changeDefaultPlace}
+        dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} timeFormat={timeFormat} onChangeTimeFormat={changeTimeFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
       {showCalendar && <Suspense fallback={<main className="shell" role="status">{copy.working}</main>}>
-        <PanchangaCalendar language={language} digits={digits} places={places} reportSelector={reportSelector}
+        <PanchangaCalendar language={language} digits={digits} timeFormat={timeFormat} places={places} reportSelector={reportSelector}
           initialPlace={{ place: birth.place, latitude: birth.latitude, longitude: birth.longitude, timeZone: birth.timeZone }} />
       </Suspense>}
-      <main className="shell" hidden={showSettings || showCalendar}>
+      {showGhati && <Suspense fallback={<main className="shell" role="status">{copy.working}</main>}>
+        <GhatiCalculator place={places.find(place => place.place === defaultPlace)} language={language}
+          digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} reportSelector={reportSelector} />
+      </Suspense>}
+      <main className="shell" hidden={showSettings || showCalendar || showGhati}>
         <div className="intro">
           <div>
             <h1>{isHoroscope ? copy.title : copy.calculatePanchanga}</h1>
             <p>{isHoroscope ? copy.intro : copy.panchangaIntro}</p>
           </div>
-          {!showCalendar && reportSelector}
+          {!showCalendar && !showGhati && reportSelector}
         </div>
         <div className={`workspace${report ? "" : " workspace-empty"}`}>
           <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
@@ -317,14 +356,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                 </div>
                 <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
                   <span className="field-label" id="time-label">{isHoroscope ? copy.time : copy.panchangaTime}</span>
-                  <div className="clock-fields">
-                    <input {...field('hour')} autoComplete="off" inputMode="numeric" maxLength={2} required aria-label={copy.hour} aria-invalid={error === 'time'} placeholder={copy.hourShort} />
-                    <span aria-hidden="true">:</span>
-                    <input {...field('minute')} autoComplete="off" inputMode="numeric" maxLength={2} required aria-label={copy.minute} aria-invalid={error === 'time'} placeholder={copy.minuteShort} />
-                    <span aria-hidden="true">:</span>
-                    <input {...field('second')} autoComplete="off" inputMode="numeric" maxLength={2} aria-label={`${copy.second} (${copy.optional})`} aria-invalid={error === 'time'} placeholder={copy.secondShort} />
-                  </div>
-                  <p className="hint" id="time-hint">{formatDigits(copy.clockHint)}</p>
+                  <ClockFields value={birth.clock} format={timeFormat} copy={copy} invalid={error === 'time'} onChange={clock => updateBirth('clock', clock)} />
+                  <p className="hint" id="time-hint">{formatDigits(timeFormat === '12h' ? copy.clock12Hint : copy.clockHint)}</p>
                 </div>
               </div>
 
@@ -366,7 +399,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   </div>
                 </div>
               </details>}
-              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href="#settings">{copy.settings}</a></> : error === 'timeZone' ? copy.error[error] : formatDigits(copy.error[error])}</p>}
+              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href="#settings">{copy.settings}</a></>
+                : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
               <button className="button primary" type="submit" disabled={generating}>
                 {generating ? copy.working : copy[mode === 'panchanga' ? 'calculatePanchanga' : 'generate']}
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
@@ -377,9 +411,18 @@ export default function App({ appearance }: { appearance: Appearance }) {
             </div>
           </form>
           {report && <Report key={`${report.mode}:${report.birth.instant.toISOString()}`} report={report}
-            language={language} digits={digits} dateFormat={dateFormat} chartStyle={chartStyle} reportRef={reportRef} />}
+            language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} chartStyle={chartStyle} reportRef={reportRef} />}
         </div>
       </main>
+      <footer className="site-footer">
+        <div className="shell footer-content">
+          <p><strong>{copy.privacyLocalData}</strong> {copy.privacyLocalCalculations}</p>
+          <p className="footer-license">
+            <span>© {formatDigits('2026')} {copy.brand}</span>
+            <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a>
+          </p>
+        </div>
+      </footer>
     </>
   )
 }

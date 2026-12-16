@@ -1,14 +1,15 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { ReactNode } from 'react'
 import type { HoroscopeReport } from '../astro/horoscope.ts'
-import type { DateFormat } from '../settings/settings.ts'
+import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
-import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
+import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
+import { formatClockTime } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 
-export function birthFacts(report: HoroscopeReport, language: Language, locale: string, dateFormat: DateFormat): [string, ReactNode][] {
+export function birthFacts(report: HoroscopeReport, language: Language, locale: string, dateFormat: DateFormat, timeFormat: TimeFormat): [string, ReactNode][] {
   const { birth, birthPanchanga: details, input, panchanga, riseSet } = report
   const copy = messages[language]
   const words = terms[language]
@@ -26,14 +27,16 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     return `${angle < 0 ? '−' : ''}${integer.format(degrees)}° ${integer.format(minutes)}′ ${precision(digits).format(seconds % (60 * scale) / scale)}″`
   }
 
-  const clock = (time: Temporal.PlainTime) => time.toLocaleString(locale, { timeStyle: 'medium', hourCycle: 'h23' })
+  const clock = (time: Temporal.PlainTime) => formatClockTime(time, locale, timeFormat, 'medium')
   const atBirthplace = (event: Date) => Temporal.Instant.fromEpochMilliseconds(event.getTime()).toZonedDateTimeISO(birth.timeZone)
-  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, copy.noRiseSet)
+  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, timeFormat, copy.noRiseSet)
+  const geometricSunrise = details.sunrise && atBirthplace(details.sunrise)
 
   const phase = (name: string, value: typeof details.nakshatra, extra?: string) => <>
     {name} · {words.planets[value.lord]}{extra && ` · ${extra}`}
     <small>{percent.format(value.remaining)} {labels.remaining}</small>
   </>
+  const atBirth = (label: string) => `${label} · ${labels.atBirth}`
   const hora = (value: typeof details.hora) => value === null ? labels.unavailable : <>
     {words.planets[value.lord]}<small>{labels.horaSign} · {words.signs[value.sign]}</small>
   </>
@@ -46,24 +49,29 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
 
   return [
     [copy.panchangaDate, formatDateParts(date, dateFormat, locale)],
-    [copy.panchangaTime, clock(Temporal.PlainTime.from(input.time))],
+    [copy.panchangaTime, <>{clock(Temporal.PlainTime.from(input.time))}{details.janmaGhatis !== null && (
+      <small>{formatGhatiTime(details.janmaGhatis, language, locale)}</small>
+    )}</>],
     [copy.timeZone, <>UTC{birth.offset}{/^[A-Za-z]+\//.test(birth.timeZone) && <small>{birth.timeZone}</small>}</>],
     [copy.panchangaPlace, input.place ? <>{input.place}<small>{coordinates}</small></> : coordinates],
     [copy.sunrise, riseSetTimes(riseSet.sunrise)],
     [copy.sunset, riseSetTimes(riseSet.sunset)],
     [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
-    [labels.vedicWeekday, details.sunrise && details.weekdayLord
-      ? `${atBirthplace(details.sunrise).toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
+    [labels.vedicWeekday, geometricSunrise && details.weekdayLord
+      ? `${geometricSunrise.toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
       : labels.unavailable],
-    [copy.tithi, phase(tithi, details.tithi, labels.nityas[details.tithi.nitya])],
-    [copy.nakshatra, phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)],
-    [copy.yoga, phase(words.yogas[panchanga.yoga], details.yoga)],
-    [copy.karana, phase(words.karanas[panchanga.karana], details.karana)],
+    [atBirth(copy.tithi), phase(tithi, details.tithi, labels.nityas[details.tithi.nitya])],
+    [atBirth(copy.nakshatra), phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)],
+    [atBirth(copy.yoga), phase(words.yogas[panchanga.yoga], details.yoga)],
+    [atBirth(copy.karana), phase(words.karanas[panchanga.karana], details.karana)],
     [labels.hora, hora(details.hora)],
     [labels.mahakalaHora, hora(details.mahakalaHora)],
     [labels.kaala, <>{details.kaala ? words.planets[details.kaala] : labels.unavailable}
       <small>{labels.mahakala} · {words.planets[details.mahakalaKaala]}</small></>],
-    [labels.janmaGhatis, details.janmaGhatis === null ? labels.unavailable : precision(4).format(details.janmaGhatis)],
+    [labels.geometricSunrise, geometricSunrise ? <>
+      {clock(geometricSunrise.toPlainTime())}
+      {!date.equals(geometricSunrise.toPlainDate()) && <small>{formatDateParts(geometricSunrise, dateFormat, locale)}</small>}
+    </> : labels.unavailable],
     [copy.method, <>{dms(report.ayanamsa, 2)}<small>{ayanamsaLabel(copy, input.method)}</small></>],
     [copy.moonSign, words.signs[panchanga.sign]],
   ]

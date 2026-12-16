@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { applyAppearance, readAppearance } from './settings/appearance.ts'
+import '@fontsource-variable/noto-sans-kannada/wght.css'
+import '@fontsource-variable/noto-sans-devanagari/wght.css'
 import './styles/themes.css'
 import './styles/style.css'
 import './styles/print.css'

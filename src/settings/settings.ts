@@ -7,6 +7,7 @@ const customsKey = 'custom-ayanamsas'
 const legacyAyanamsa = 'lahiri'
 export type Digits = 'latn' | 'knda' | 'deva'
 export type DateFormat = 'dmy' | 'mdy'
+export type TimeFormat = '12h' | '24h'
 export type ChartStyle = 'south' | 'north'
 
 export function readChartStyle(): ChartStyle {
@@ -23,6 +24,14 @@ export function readDateFormat(): DateFormat {
 
 export function saveDateFormat(format: DateFormat) {
   writeStoredValue('date-format', format)
+}
+
+export function readTimeFormat(): TimeFormat {
+  return readStoredValue('time-format') === '24h' ? '24h' : '12h'
+}
+
+export function saveTimeFormat(format: TimeFormat) {
+  writeStoredValue('time-format', format)
 }
 
 export function readDefaultLanguage(): Language {
@@ -89,11 +98,13 @@ export interface SavedPlace {
 }
 
 const placesKey = 'places'
+const sirsi: SavedPlace = { place: 'Sirsi', latitude: '14.623612040200598', longitude: '74.83862591610387', timeZone: '' }
 const starterPlaces: SavedPlace[] = [
-  { place: 'Sirsi', latitude: '14.623671709322005', longitude: '74.83865895878472', timeZone: '' },
+  sirsi,
   { place: 'Bengaluru', latitude: '12.980441958967242', longitude: '77.59487379755367', timeZone: '' },
 ]
 const starterPlacesKey = 'starter-places-v2-added'
+const sirsiCoordinatesKey = 'sirsi-coordinates-updated'
 
 export function readSavedPlaces(): SavedPlace[] {
   try {
@@ -101,7 +112,17 @@ export function readSavedPlaces(): SavedPlace[] {
     if (!Array.isArray(value)) return starterPlaces.map(place => ({ ...place }))
     let places = value.filter((item): item is SavedPlace => item && typeof item.place === 'string' &&
       typeof item.latitude === 'string' && typeof item.longitude === 'string' && typeof item.timeZone === 'string')
-    if (readStoredValue(starterPlacesKey) === '1') return places
+    const version = readStoredValue(starterPlacesKey)
+    const alreadySeeded = version === '1' || version === '2'
+    if (version === '1' && readStoredValue(sirsiCoordinatesKey) === '1') return places
+    places = places.map(place =>
+      place.place === sirsi.place && place.latitude === '14.623671709322005' && place.longitude === '74.83865895878472'
+        ? { ...place, latitude: sirsi.latitude, longitude: sirsi.longitude }
+        : place)
+    if (alreadySeeded) {
+      savePlaces(places)
+      return places
+    }
     const oldName = places.find(place => place.place.trim().toLocaleLowerCase() === 'bangalore')
     if (oldName && !places.some(place => place.place.trim().toLocaleLowerCase() === 'bengaluru')) {
       places = places.map(place => place === oldName ? { ...place, place: 'Bengaluru' } : place)
@@ -118,6 +139,7 @@ export function readSavedPlaces(): SavedPlace[] {
 export function savePlaces(places: SavedPlace[]) {
   writeStoredValue(placesKey, JSON.stringify(places))
   writeStoredValue(starterPlacesKey, '1')
+  writeStoredValue(sirsiCoordinatesKey, '1')
 }
 
 export function readDefaultPlace() {

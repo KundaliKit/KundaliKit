@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { BirthInputError } from '../astro/birth.ts'
+import ClockFields from '../calculator/ClockFields.tsx'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
+import { clockHourFields, clockInputTime, formatClockTime, type ClockDraft } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
-import type { DateFormat } from '../settings/settings.ts'
+import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { chartPositions, type ReportData } from '../astro/horoscope.ts'
 import {
   initialCamera, localSky, localTime, orbitPaths, parseLocalTime, solarPositions, timeBounds,
@@ -18,6 +21,7 @@ interface ExplorerProps {
   language: Language
   locale: string
   dateFormat: DateFormat
+  timeFormat: TimeFormat
 }
 
 const steps = [60, 3600, 86400, 7 * 86400, 30 * 86400, 365 * 86400]
@@ -158,12 +162,13 @@ function useTimeline(birth: ReportData['birth']) {
   return { ...clock, rate, step, bounds, span, move, play, changeRate }
 }
 
-function Timeline({ report, language, locale, dateFormat, timeline }: ExplorerProps & { timeline: ReturnType<typeof useTimeline> }) {
+function Timeline({ report, language, locale, dateFormat, timeFormat, timeline }: ExplorerProps & { timeline: ReturnType<typeof useTimeline> }) {
   const copy = skyMessages[language]
+  const labels = messages[language]
   const { birth } = report
   const { epoch, origin, direction, bounds, move, play, rate, changeRate, step, span } = timeline
-  const [draft, setDraft] = useState<string | null>(null)
-  const [invalid, setInvalid] = useState(false)
+  const [draft, setDraft] = useState<{ date: string; clock: ClockDraft } | null>(null)
+  const [invalid, setInvalid] = useState<'time' | 'date' | ''>('')
   const moment = localTime(epoch, birth.timeZone)
   const min = Math.max(origin - span, bounds.min)
   const max = Math.min(origin + span, bounds.max)
@@ -173,9 +178,9 @@ function Timeline({ report, language, locale, dateFormat, timeline }: ExplorerPr
   }
   const dateLabel = (time: number) => {
     const local = localTime(time, birth.timeZone)
-    return formatDateParts(local, dateFormat, locale) + (step < 86400000 ? ` ${local.toPlainTime().toLocaleString(locale, { timeStyle: 'short', hourCycle: 'h23' })}` : '')
+    return formatDateParts(local, dateFormat, locale) + (step < 86400000 ? ` ${formatClockTime(local.toPlainTime(), locale, timeFormat)}` : '')
   }
-  const formatted = `${formatDateParts(moment, dateFormat, locale)} ${moment.toPlainTime().toLocaleString(locale, { timeStyle: 'medium', hourCycle: 'h23' })}`
+  const formatted = `${formatDateParts(moment, dateFormat, locale)} ${formatClockTime(moment.toPlainTime(), locale, timeFormat, 'medium')}`
   function control(icon: keyof typeof playbackIcons, action: () => void, disabled = false) {
     return <button type="button" disabled={disabled} className={'sky-' + icon} aria-label={copy[icon]} title={copy[icon]} onClick={action}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={playbackIcons[icon]} fill="currentColor"
@@ -183,23 +188,29 @@ function Timeline({ report, language, locale, dateFormat, timeline }: ExplorerPr
     </button>
   }
   return <div className="sky-timeline">
-    {draft !== null ? <form className="sky-jump" onSubmit={event => {
+    {draft !== null ? <form className="sky-jump" aria-label={copy.jump} onSubmit={event => {
       event.preventDefault()
       try {
-        move(parseLocalTime(draft, birth.timeZone), true)
+        const time = clockInputTime(draft.clock, timeFormat)
+        move(parseLocalTime(`${draft.date}T${time}`, birth.timeZone), true)
         setDraft(null)
-      } catch { setInvalid(true) }
+      } catch (error) { setInvalid(error instanceof BirthInputError ? 'time' : 'date') }
     }}>
-      <input aria-label={copy.jump} type="datetime-local" step="1" required autoFocus value={draft}
-        onChange={event => { setDraft(event.target.value); setInvalid(false) }} />
+      <input aria-label={labels.panchangaDate} type="date" required autoFocus value={draft.date} aria-invalid={invalid === 'date' || undefined}
+        onChange={event => { setDraft({ ...draft, date: event.target.value }); setInvalid('') }} />
+      <ClockFields idPrefix="sky-" value={draft.clock} format={timeFormat} copy={labels} invalid={invalid === 'time'}
+        onChange={clock => { setDraft({ ...draft, clock }); setInvalid('') }} />
       <button type="submit">{copy.go}</button>
       <button type="button" onClick={() => setDraft(null)}>{copy.cancel}</button>
-      {invalid && <p role="alert">{digits(copy.dateError)}</p>}
+      {invalid && <p role="alert">{digits(invalid === 'date' ? copy.dateError : timeFormat === '12h' ? labels.clock12Error : labels.error.time)}</p>}
     </form> : <div className="sky-clock">
       <button type="button" className="sky-current" title={copy.jump} aria-label={copy.jump + ' · ' + formatted} onClick={() => {
         play(0)
-        setInvalid(false)
-        setDraft(moment.toPlainDateTime().toString({ smallestUnit: 'second' }))
+        setInvalid('')
+        setDraft({ date: moment.toPlainDate().toString(), clock: {
+          ...clockHourFields(moment.hour, timeFormat),
+          minute: String(moment.minute).padStart(2, '0'), second: String(moment.second).padStart(2, '0'),
+        } })
       }}>{formatted} <span aria-hidden="true">▾</span></button>
       <small>{birth.timeZone} · UTC{digits(moment.offset)}</small>
       <div className="sky-group">
@@ -235,7 +246,7 @@ function Timeline({ report, language, locale, dateFormat, timeline }: ExplorerPr
   </div>
 }
 
-export default function SkyExplorer({ report, language, locale, dateFormat }: ExplorerProps) {
+export default function SkyExplorer({ report, language, locale, dateFormat, timeFormat }: ExplorerProps) {
   const [view, setView] = useState<SkyView>('system')
   const [selected, setSelected] = useState<SkyPoint>('jupiter')
   const [camera, setCamera] = useState(initialCamera)
@@ -314,7 +325,7 @@ export default function SkyExplorer({ report, language, locale, dateFormat }: Ex
       {view === 'system' && solar && <span>{copy.distance} · {numbers.format(solar.distance)} {copy.au}</span>}
       {local && <span>{local.altitude >= 0 ? copy.above : copy.below} · {copy.altitude} {angle(local.altitude)} · {copy.azimuth} {angle(local.azimuth)}</span>}
     </div>
-      <Timeline report={report} language={language} locale={locale} dateFormat={dateFormat} timeline={timeline} />
+    <Timeline key={timeFormat} report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat} timeline={timeline} />
     <div className="sky-readout">
       <div>
         <select aria-label={copy.details} value={selected} style={{ color: colors[selected] }} onChange={event => setSelected(event.target.value as SkyPoint)}>

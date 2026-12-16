@@ -6,7 +6,7 @@
     border-top: 0.5pt solid #000;
     border-bottom: 0.5pt solid #000;
     padding: 3mm 0;
-    font-family: "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif;
+    font-family: "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", sans-serif;
 
     @top-right {
       content: counter(page);
@@ -39,24 +39,29 @@
     --chart-marker: #444;
   }
 
-  .site-header, .intro, .birth-form, .report-nav, .report-heading button, .report .sky-explorer, .screen-family,
+  .site-header, .site-footer, .intro, .birth-form, .report-nav, .report-heading button, .report .sky-explorer, .screen-family,
   main.settings-page, main.shell[hidden], .report-charts :is([data-division='1'], [data-division='9']) { display: none; }
   main.shell, .workspace { display: block; width: auto; margin: 0; padding: 0; }
-  .report { border: 0; outline: none; }
+  #root { display: block; min-height: auto; }
+  .report { --report-card-gap: 8pt; border: 0; outline: none; }
   .report[data-digits='knda'] { page: kannada-digits; }
   .report[data-digits='deva'] { page: devanagari-digits; }
   .report-heading { margin-bottom: 15px; padding: 0; border: 0; }
   .report-section { display: block; padding: 0; }
   .report-section + .report-section { margin-top: 24px; }
-  .birth-basics { break-inside: avoid; }
+  .birth-basics, .panchanga-timing { break-inside: avoid; }
   .birth-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .birth-facts div { padding: 3pt 6pt; }
+  .facts > div { padding: 4pt 6pt; }
+  .birth-facts > div { padding: 3pt 6pt; }
   .birth-facts :is(dt, dd, small) { line-height: 1.25; }
   .birth-facts dd { font-size: .85rem; }
+  .sunrise-note { margin-block-start: 5pt; font-size: 8pt; line-height: 1.25; }
+  .sunrise-note > p { display: none; }
+  .sunrise-note > .sunrise-note-print { display: block; margin: 0; }
   .print-family { display: block; }
-  .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12pt; }
   .charts:has(.north-chart) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chart-preview { gap: 12pt; margin-top: 8pt; break-inside: avoid; }
+  .chart-preview { break-inside: avoid; }
   .chart-preview .chart { display: flex; flex-direction: column; width: 100%; max-width: 228pt; margin-inline: auto; }
   .chart-preview figcaption { margin-bottom: 4pt; }
   .chart-preview .chart-grid { flex: 1; min-height: 188pt; grid-template-rows: repeat(4, minmax(40pt, auto)); }

@@ -3,6 +3,8 @@ import { Body, Observer, SearchAltitude } from 'astronomy-engine'
 import { fraction } from './angles.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { calculateLunarCalendar } from './lunar-calendar.ts'
+import { calculateGhatiTiming, searchGeometricSunrise } from './geometric-sunrise.ts'
+import { calculateGhatiUpagrahaInstants } from './upagraha.ts'
 
 const hourMilliseconds = 3_600_000
 const dayMilliseconds = 24 * hourMilliseconds
@@ -48,12 +50,14 @@ export function calculateBirthTiming(birth: BirthClock) {
   const toLocal = (date: Date) => Temporal.Instant.fromEpochMilliseconds(date.getTime()).toZonedDateTimeISO(timeZone)
   const observer = new Observer(latitude, longitude, 0)
   // The reference report uses the geometric center of the Sun on the horizon.
-  const sunrise = SearchAltitude(Body.Sun, observer, 1, instant, -2, 0)?.date ?? null
-  const nextSunrise = SearchAltitude(Body.Sun, observer, 1, instant, 2, 0)?.date ?? null
+  const ghatiTiming = calculateGhatiTiming(instant, observer)
+  const sunrise = ghatiTiming?.sunrise ?? null
+  const afterSunrise = sunrise ? new Date(Math.max(epoch, sunrise.getTime() + 1000)) : instant
+  const nextSunrise = searchGeometricSunrise(afterSunrise, observer, 2)
   const candidate = sunrise && SearchAltitude(Body.Sun, observer, -1, sunrise, 2, 0)?.date
   const sunset = candidate && (!nextSunrise || candidate < nextSunrise) ? candidate : null
   const vedicWeekday = sunrise ? toLocal(sunrise).dayOfWeek % 7 : null
-  const janmaGhatis = sunrise ? (epoch - sunrise.getTime()) / 1_440_000 : null
+  const janmaGhatis = ghatiTiming?.elapsedGhatis ?? null
 
   // Mahakala Hora uses 06:00 local mean solar time. Mahakala Kaala uses the civil clock.
   const meanClock = clockInterval(epoch + longitude * 240_000)
@@ -64,16 +68,17 @@ export function calculateBirthTiming(birth: BirthClock) {
   const timing = { sunrise, sunset, vedicWeekday, weekdayLord, janmaGhatis, mahakalaHora, mahakalaKaala }
 
   if (!sunrise || !sunset || vedicWeekday === null) {
-    return { ...timing, hora: null, kaala: null }
+    return { ...timing, hora: null, kaala: null, upagrahaInstants: [] }
   }
   const daytime = instant < sunset
   const segmentStart = daytime ? sunrise : sunset
   const segmentEnd = daytime ? sunset : nextSunrise
+  const upagrahaInstants = calculateGhatiUpagrahaInstants(vedicWeekday, daytime, segmentStart, segmentEnd)
   const kaalaLord = segmentEnd
-    ? kaala(vedicWeekday, Math.floor(8 * (epoch - segmentStart.getTime()) / (segmentEnd.getTime() - segmentStart.getTime())), daytime)
+    ? kaala(vedicWeekday, Math.floor(8 * Math.max(0, epoch - segmentStart.getTime()) / (segmentEnd.getTime() - segmentStart.getTime())), daytime)
     : null
-  const elapsedHoras = nextSunrise ? 24 * (epoch - sunrise.getTime()) / (nextSunrise.getTime() - sunrise.getTime()) : null
-  return { ...timing, hora: elapsedHoras === null ? null : hora(vedicWeekday, elapsedHoras, daytime), kaala: kaalaLord }
+  const elapsedHoras = nextSunrise ? 24 * Math.max(0, epoch - sunrise.getTime()) / (nextSunrise.getTime() - sunrise.getTime()) : null
+  return { ...timing, hora: elapsedHoras === null ? null : hora(vedicWeekday, elapsedHoras, daytime), kaala: kaalaLord, upagrahaInstants }
 }
 
 interface PanchangaPhase {

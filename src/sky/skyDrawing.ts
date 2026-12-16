@@ -125,7 +125,7 @@ function zodiac(ctx: CanvasRenderingContext2D, scene: Extract<Scene, { kind: 'zo
   band(current.sign, 12, 0, radius, '#ffc46617')
   band(current.nakshatra, 27, ring - 9, ring, gold)
   for (const r of [ring - 9, ring, radius]) circle(ctx, r, '#81a5d373')
-  ctx.font = '600 ' + (radius > 200 ? 12 : 11) + 'px "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif'
+  ctx.font = '600 ' + (radius > 200 ? 12 : 11) + 'px "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", sans-serif'
   for (let index = 0; index < 12; index++) {
     const angle = index * 30
     line(ctx, polar(angle, 25), polar(angle, radius), '#97b4d845')
@@ -199,7 +199,7 @@ function horizon(ctx: CanvasRenderingContext2D, scene: Extract<Scene, { kind: 's
   ctx.restore()
   circle(ctx, radius, '#799dc4')
   ctx.fillStyle = '#d9eaff'
-  ctx.font = 'bold 13px "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif'
+  ctx.font = 'bold 13px "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", sans-serif'
   scene.directions.forEach((direction, index) => {
     const { x, y } = polar(90 + index * 90, radius + 15)
     ctx.fillText(direction, x, y)
@@ -235,7 +235,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     blocked.push({ x, y, width: radius * (id === 'saturn' ? 3.6 : 2) + 3, height: radius * 2 + 3 })
   }
   // Place labels after the spheres, giving the selected point first choice of space.
-  ctx.font = '600 ' + (width < 440 ? 11 : 12) + 'px "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif'
+  ctx.font = '600 ' + (width < 440 ? 11 : 12) + 'px "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", sans-serif'
   for (const marker of markers.sort((a, b) => Number(b.id === selected) - Number(a.id === selected))) {
     const { id, x, y, radius } = marker
     if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) continue

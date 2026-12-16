@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  --font-ui: "Segoe UI", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-ui: "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
 
   --canvas-light: #f5f5f2;
   --canvas-dark: #0d1b2a;

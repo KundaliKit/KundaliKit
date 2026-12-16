@@ -85,7 +85,9 @@ test('uses the birth date for daylight saving and supports a named or fixed over
 test('rejects skipped and repeated wall times and can resolve either occurrence by offset', () => {
   const repeat = { ...newYork, date: '2024-11-03', time: '01:30' }
   assert.throws(() => resolveBirth(repeat), { code: 'ambiguousTime' })
-  assert.throws(() => resolveBirth({ ...newYork, date: '2024-03-10', time: '02:30' }), { code: 'ambiguousTime' })
+  for (const disambiguation of [undefined, 'earlier', 'later'] as const) {
+    assert.throws(() => resolveBirth({ ...newYork, date: '2024-03-10', time: '02:30', disambiguation }), { code: 'ambiguousTime' })
+  }
   assert.equal(resolveBirth({ ...repeat, timeZone: '-04:00' }).instant.toISOString(), '2024-11-03T05:30:00.000Z')
   assert.equal(resolveBirth({ ...repeat, timeZone: '-05:00' }).instant.toISOString(), '2024-11-03T06:30:00.000Z')
 })

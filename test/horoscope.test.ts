@@ -34,7 +34,8 @@ function near(actual: number, expected: number, label: string, tolerance = 1e-8)
 for (const [index, reference] of fixtures.entries()) {
   test(`horoscope ${index + 1} (${reference.input.method}) assembles chart placements`, () => {
     const report = generateHoroscope(reference.input)
-    const positions = Object.fromEntries(report.positions.map((position) => [position.id, position]))
+    const chartPoints = [...report.positions, ...report.upagrahas]
+    const positions = Object.fromEntries(chartPoints.map((position) => [position.id, position]))
     assert.equal(report.panchanga.weekday, reference.weekday)
     assert.equal(report.bhavas.houses.length, 12)
 
@@ -93,10 +94,53 @@ for (const [index, reference] of fixtures.entries()) {
     assert.deepEqual([tithi, nakshatra, yoga, sign], reference.panchanga.map(Math.floor))
     assert.equal(pada, Math.floor((reference.panchanga[1] % 1) * 4) + 1)
     assert.equal(report.panchanga.weekday, reference.weekday)
-    assert.deepEqual(report.panchanga, generateHoroscope(reference.input).panchanga)
+    const horoscope = generateHoroscope(reference.input)
+    assert.deepEqual(report.panchanga, horoscope.panchanga)
+    assert.ok(report.ghatiTiming)
+    assert.deepEqual(report.ghatiTiming.sunrise, horoscope.birthPanchanga.sunrise)
+    assert.equal(report.ghatiTiming.elapsedGhatis, horoscope.birthPanchanga.janmaGhatis)
     assert.equal(report.mode, 'panchanga')
   })
 }
+
+test('Mandi uses the Friday day and night ghatis across midnight', () => {
+  const location = { latitude: 0, longitude: 0, timeZone: 'UTC', method: 'true-lahiri' } as const
+  const friday = generateHoroscope({ ...location, date: '2000-01-07', time: '12:00' })
+  const afterMidnight = generateHoroscope({ ...location, date: '2000-01-08', time: '01:00' })
+  const saturday = generateHoroscope({ ...location, date: '2000-01-08', time: '12:00' })
+  const { sunrise, sunset } = friday.birthPanchanga
+  const nextSunrise = saturday.birthPanchanga.sunrise
+  assert.ok(sunrise && sunset && nextSunrise && friday.mandi && afterMidnight.mandi)
+  assert.equal(afterMidnight.birth.weekday, 6)
+  assert.equal(afterMidnight.birthPanchanga.vedicWeekday, 5)
+
+  const dayReference = +sunrise + 0.2 * (+sunset - +sunrise)
+  const nightReference = +sunset + 0.6 * (+nextSunrise - +sunset)
+  near(+friday.mandi.instant, dayReference, 'Friday day Mandi point', 1)
+  near(+afterMidnight.mandi.instant, nightReference, 'Friday night Mandi point', 1000)
+
+  for (const report of [friday, afterMidnight]) {
+    const mandi = report.upagrahas.find(({ id }) => id === 'mandi')
+    assert.ok(mandi)
+    assert.equal(report.mandi, mandi)
+    const offset = ayanamsaAt(mandi.instant, location.method)
+    const { ascendant } = calculateBhavas(mandi.instant, location.latitude, location.longitude, offset)
+    near(mandi.longitude, ascendant, 'Mandi longitude')
+    assert.equal(mandi.house, locateBhava(ascendant, report.bhavas.houses))
+    assert.equal(mandi.retrograde, null)
+    assert.deepEqual(report.charts.map(({ placements }) => placements.find(({ id }) => id === 'mandi')?.cell), mandi.vargas)
+    assert.deepEqual(report.bhavaChart.find(({ id }) => id === 'mandi'), { id: 'mandi', cell: mandi.house - 1 })
+  }
+})
+
+test('Mandi is unavailable when the polar day has no sunrise or sunset', () => {
+  const report = generateHoroscope({
+    date: '2024-06-21', time: '12:00', latitude: 69.6492, longitude: 18.9553, timeZone: 'Europe/Oslo', method: 'true-lahiri',
+  })
+  assert.equal(report.mandi, null)
+  assert.deepEqual(report.upagrahas, [])
+  assert.ok(report.charts.every(({ placements }) => placements.every(({ id }) => id !== 'mandi')))
+})
 
 test('polar Bhava midpoints progress once around the zodiac', () => {
   const instant = new Date('2024-05-01T12:00:00Z')
@@ -115,6 +159,21 @@ test('Panchanga rise and set times depend on the civil date, independent of the 
   assert.equal(later.birth.instant.getTime() - earlier.birth.instant.getTime(), 3_600_000)
   assert.deepEqual(later.riseSet, earlier.riseSet)
   assert.equal(earlier.riseSet.moonrise.length, 1)
+  assert.deepEqual(later.geometricSunrises, earlier.geometricSunrises)
+  const [sunrise] = earlier.geometricSunrises
+  assert.ok(sunrise > earlier.riseSet.sunrise[0])
+  assert.ok(sunrise > later.birth.instant)
+  assert.ok(earlier.ghatiTiming && later.ghatiTiming)
+  assert.equal(earlier.ghatiTiming.sunrise.toISOString().slice(0, 10), '2023-11-04')
+  near(later.ghatiTiming.elapsedGhatis - earlier.ghatiTiming.elapsedGhatis, 2.5, 'Ghatis in the repeated hour', 0.001)
+})
+
+test('Panchanga leaves geometric sunrise and Ghati timing unavailable during polar day', () => {
+  const report = generateHoroscope({
+    date: '2024-06-21', time: '12:00', latitude: 69.6492, longitude: 18.9553, timeZone: 'Europe/Oslo', method: 'true-lahiri',
+  }, 'panchanga')
+  assert.deepEqual(report.geometricSunrises, [])
+  assert.equal(report.ghatiTiming, null)
 })
 
 test('assigns the house beginning exactly at a cusp, including a house spanning Aries zero', () => {

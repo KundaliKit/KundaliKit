@@ -1,4 +1,5 @@
-import { e_tilt, MakeTime, SiderealTime } from 'astronomy-engine'
+import { Temporal } from '@js-temporal/polyfill'
+import { e_tilt, MakeTime, Observer, SiderealTime } from 'astronomy-engine'
 import { nakshatraPosition, normalizeDegrees, radians } from './angles.ts'
 import { calculateAshtakavarga } from './ashtakavarga.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
@@ -6,8 +7,10 @@ import { resolveBirth, type BirthInput } from './birth.ts'
 import { calculateBirthPanchanga } from './birth-panchanga.ts'
 import { calculateDashas } from './dasha.ts'
 import { ayanamsaAt, calculatePlanetPositions, type PlanetId, type PlanetPosition } from './ephemeris.ts'
+import { calculateGhatiTiming, geometricSunrisesOnDate } from './geometric-sunrise.ts'
 import { calculateRiseSet } from './rise-set.ts'
 import { degreesPerTithi } from './tithi.ts'
+import type { UpagrahaId } from './upagraha.ts'
 
 const vargaDivisions = [1, 3, 7, 9, 10, 12, 16, 30] as const
 // Parashari D30 pairs of exclusive upper degrees and zero-based signs.
@@ -30,7 +33,7 @@ export interface HoroscopeInput extends BirthInput {
 }
 
 export interface ChartPlacement {
-  id: ChartPoint
+  id: ChartPoint | UpagrahaId
   cell: number
 }
 
@@ -39,10 +42,21 @@ interface DivisionalChart {
   placements: ChartPlacement[]
 }
 
-interface HoroscopePosition extends Omit<PlanetPosition, 'id'>, ReturnType<typeof locateZodiac> {
-  id: ChartPoint
+interface ChartPosition extends ReturnType<typeof locateZodiac> {
+  longitude: number
   vargas: number[]
   house: number
+}
+
+interface HoroscopePosition extends ChartPosition {
+  id: ChartPoint
+  retrograde: boolean
+}
+
+interface UpagrahaPosition extends ChartPosition {
+  id: UpagrahaId
+  retrograde: null
+  instant: Date
 }
 
 interface Bhava {
@@ -61,13 +75,17 @@ interface ReportDetails {
 
 interface PanchangaReport extends ReportDetails {
   mode: 'panchanga'
+  geometricSunrises: Date[]
+  ghatiTiming: ReturnType<typeof calculateGhatiTiming>
 }
 
 interface HoroscopeReport extends ReportDetails {
   mode: 'horoscope'
-  birthPanchanga: ReturnType<typeof calculateBirthPanchanga>
+  birthPanchanga: Omit<ReturnType<typeof calculateBirthPanchanga>, 'upagrahaInstants'>
   bhavas: ReturnType<typeof calculateBhavas>
   positions: HoroscopePosition[]
+  upagrahas: UpagrahaPosition[]
+  mandi: UpagrahaPosition | null
   charts: DivisionalChart[]
   bhavaChart: ChartPlacement[]
   ashtakavarga: ReturnType<typeof calculateAshtakavarga>
@@ -164,15 +182,16 @@ export function calculateVargas(longitude: number) {
   ]
 }
 
+function placeChartPoint(longitude: number, houses: Bhava[]): ChartPosition {
+  return { longitude, ...locateZodiac(longitude), vargas: calculateVargas(longitude), house: locateBhava(longitude, houses) }
+}
+
 export function chartPositions(instant: Date, location: { latitude: number; longitude: number },
-  selection: number | AyanamsaSelection, planets = calculatePlanetPositions(instant, selection)) {
+  selection: number | AyanamsaSelection, planets: PlanetPosition[] = calculatePlanetPositions(instant, selection)) {
   const ayanamsa = typeof selection === 'number' ? selection : ayanamsaAt(instant, selection)
   const bhavas = calculateBhavas(instant, location.latitude, location.longitude, ayanamsa)
   const positions: HoroscopePosition[] = [{ id: 'ascendant' as const, longitude: bhavas.ascendant, retrograde: false }, ...planets]
-    .map((position) => ({
-      ...position, ...locateZodiac(position.longitude), vargas: calculateVargas(position.longitude),
-      house: locateBhava(position.longitude, bhavas.houses),
-    }))
+    .map((position) => ({ ...position, ...placeChartPoint(position.longitude, bhavas.houses) }))
   return { bhavas, positions }
 }
 
@@ -187,15 +206,28 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
   const panchanga = calculatePanchanga(planets[0].longitude, moon, birth.weekday)
   const method = typeof input.method === 'string' ? input.method : { ...input.method }
   const details = { input: { ...input, method }, birth, ayanamsa, panchanga, riseSet: calculateRiseSet(input.date, birth) }
-  if (mode === 'panchanga') return { ...details, mode }
+  if (mode === 'panchanga') return {
+    ...details, mode,
+    geometricSunrises: geometricSunrisesOnDate(Temporal.PlainDate.from(input.date), birth),
+    ghatiTiming: calculateGhatiTiming(birth.instant, new Observer(birth.latitude, birth.longitude, 0)),
+  }
 
   const { bhavas, positions } = chartPositions(birth.instant, birth, ayanamsa, planets)
   const signs = Object.fromEntries(positions.map(({ id, sign }) => [id, sign])) as Record<ChartPoint, number>
+  const { upagrahaInstants, ...birthPanchanga } = calculateBirthPanchanga(birth, method, panchanga)
+  const upagrahas: UpagrahaPosition[] = upagrahaInstants.map(({ id, instant }) => {
+    const { ascendant } = calculateBhavas(instant, birth.latitude, birth.longitude, ayanamsaAt(instant, method))
+    return { id, instant, retrograde: null, ...placeChartPoint(ascendant, bhavas.houses) }
+  })
+  const chartPoints = [...positions, ...upagrahas]
   return {
-    ...details, mode, birthPanchanga: calculateBirthPanchanga(birth, method, panchanga), bhavas, positions, charts: vargaDivisions.map((division, index) => ({
-      division, placements: positions.map(({ id, vargas }) => ({ id, cell: vargas[index] })),
+    ...details, mode, birthPanchanga, bhavas, positions, upagrahas,
+    // Keep the original field for CLI callers.
+    mandi: upagrahas.find(({ id }) => id === 'mandi') ?? null,
+    charts: vargaDivisions.map((division, index) => ({
+      division, placements: chartPoints.map(({ id, vargas }) => ({ id, cell: vargas[index] })),
     })),
-    bhavaChart: positions.map(({ id, house }) => ({ id, cell: house - 1 })),
+    bhavaChart: chartPoints.map(({ id, house }) => ({ id, cell: house - 1 })),
     ashtakavarga: calculateAshtakavarga(signs),
     dashas: calculateDashas(moon, birth.instant),
   }

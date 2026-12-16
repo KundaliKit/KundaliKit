@@ -4,15 +4,19 @@
 
 Choose **Horoscope** or **Panchanga** and enter a date, local time, and place. **Generate for Now** uses the current minute at your default saved place. Birth details stay in memory for the current page. Settings retain the default language, digits, date format, ayanamsa, and saved places in browser storage.
 
+The web app defaults to a 12-hour clock with AM and PM. Choose **Settings → Time Format → 24-hour** to use 24-hour time for input, reports, and the calendar.
+
+Choose **Ghati & Vighati** from the top-right dropdown to see the current local clock time and the elapsed Ghati and Vighati for your default saved place. The converter accepts a local date and time or a sunrise date and a Ghati and Vighati reading. Both directions use geometric sunrise. One Ghati is 24 minutes, and one Vighati is 24 seconds. Clock-to-Ghati conversion rounds to the nearest Vighati.
+
 A horoscope includes D1, D3, D7, D9, D10, D12, D16, and D30, Bhava Chalit, planetary and Bhava positions, Ashtakavarga, and Vimshottari Dasha with Bhukti dates. Choose a South or North Indian Kundali layout in Settings. **Print** puts the birth details, Rasi Kundali (D1), and Navamsa Kundali (D9) on page one. Planetary positions begin on page two, followed by any family details and the remaining tables and Kundalis. For births before dawn, the Vedic weekday and Janma Ghatis are reckoned from the preceding sunrise.
 
-Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, Moon sign, paksha, and karana at the entered time. Its four rise and set times use the selected local date. The [calculation conventions](calculation-validation.md#calculation-conventions) describe how these values are calculated.
+Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, Moon sign, paksha, and karana at the entered time. Rise and set times, including geometric sunrise, use the selected local date. Ghati and Vighati count from the preceding geometric sunrise to the entered time. Before dawn, the report shows the date and time of the sunrise used for that count. The [calculation conventions](calculation-validation.md#calculation-conventions) describe how these values are calculated.
 
 ## Panchanga Calendar
 
 Choose **Calendar** from the report selector to browse Gregorian months from 1800 to 2199. The calendar starts with the calculator’s location. Under **Calendar Location**, choose a saved place or enter coordinates, and optionally override its time zone.
 
-Each date lists its lunar days and their pakshas, starting with the lunar day already in progress at midnight. The Moon gains 12° in longitude relative to the Sun during each lunar day. Two changes can produce three lunar day intervals on the same civil date. The time ranges use the local 24-hour clock. The calendar highlights the lunar day at sunrise, or at the start of the civil date when sunrise is absent. Padya is Pratipada and Bidige is Dvitiya. [Rashtriya Panchang calculation notes](https://packolkata.imd.gov.in/panchang/en/explanation)
+Each date lists its lunar days and their pakshas, starting with the lunar day already in progress at midnight. The Moon gains 12° in longitude relative to the Sun during each lunar day. Two changes can produce three lunar day intervals on the same civil date. The time ranges use the location's time zone and your chosen time format. The calendar highlights the lunar day at sunrise, or at the start of the civil date when sunrise is absent. Padya is Pratipada and Bidige is Dvitiya. [Rashtriya Panchang calculation notes](https://packolkata.imd.gov.in/panchang/en/explanation)
 
 The Moon image shows the calculated illuminated fraction at sunrise, or at the start of the civil date when sunrise is absent. The image uses a fixed orientation. Its lit side distinguishes waxing from waning. [NASA Scientific Visualization Studio lunar imagery](https://svs.gsfc.nasa.gov/5587/)
 
