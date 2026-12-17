@@ -37,7 +37,8 @@ export default defineConfig(() => {
           return [name, `sha256-${hash}`]
         }))
         writeFileSync(join(output, 'offline-assets.json'), JSON.stringify({ buildTime, assets }))
-        writeFileSync(join(output, 'service-worker.js'), readFileSync(new URL('./src/offline/service-worker.js', import.meta.url)))
+        const worker = readFileSync(new URL('./src/offline/service-worker.js', import.meta.url), 'utf8')
+        writeFileSync(join(output, 'service-worker.js'), worker.replace('__APP_BUILD_TIME__', String(buildTime)))
       },
     }],
   }

@@ -11,12 +11,12 @@ test('only newer, valid build manifests trigger an update', () => {
   }
 })
 
-test('checks for updates at most once per 24 hours while tolerating clock changes', () => {
+test('checks a newly opened page immediately and rechecks after five minutes', () => {
   const lastCheck = 2_000_000_000_000
-  const day = 24 * 60 * 60 * 1000
+  const interval = 5 * 60 * 1000
   assert.equal(isUpdateCheckDue(lastCheck, 0), true)
   assert.equal(isUpdateCheckDue(lastCheck, lastCheck), false)
-  assert.equal(isUpdateCheckDue(lastCheck + day - 1, lastCheck), false)
-  assert.equal(isUpdateCheckDue(lastCheck + day, lastCheck), true)
+  assert.equal(isUpdateCheckDue(lastCheck + interval - 1, lastCheck), false)
+  assert.equal(isUpdateCheckDue(lastCheck + interval, lastCheck), true)
   assert.equal(isUpdateCheckDue(lastCheck - 1, lastCheck), true)
 })
