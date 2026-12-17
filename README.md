@@ -10,7 +10,7 @@ Kundali Kit generates Vedic birth horoscopes and Panchanga reports from a date, 
 - **Ghati & Vighati** with a live clock for the default saved place and conversions based on geometric sunrise.
 - **True Lahiri / Chitrapaksha**, **B. V. Raman**, and custom ayanamsas. Supported dates span 1800–2199.
 - **Sky Explorer** with solar system, zodiac, and local sky views.
-- **English, Kannada, and Hindi** for the interface and printed reports.
+- **English, Kannada, and Devanagari** for the interface and printed reports.
 
 ## Calculation accuracy
 

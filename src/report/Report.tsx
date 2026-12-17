@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { lazy, Suspense, useState, type ReactNode, type Ref } from 'react'
+import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { dashaYearDays } from '../astro/dasha.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
@@ -146,6 +146,7 @@ function Facts({ entries, className = '' }: { entries: Fact[]; className?: strin
 
 export default function Report({ report, language, digits, dateFormat, timeFormat, chartStyle, reportRef }: ReportProps) {
   const [section, setSection] = useState<ReportSection>('summary')
+  const reportId = useId()
   const copy = messages[language]
   const words = terms[language]
   const birthWords = birthPanchangaWords[language]
@@ -173,6 +174,11 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const printDate = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
   const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
   const active = (key: ReportSection) => `report-section${section === key ? '' : ' inactive'}`
+  const reportSections = isHoroscope ? sections : ['summary', 'explorer'] as const
+  const tabId = (key: ReportSection) => `${reportId}-${key}-tab`
+  const panelProps = (key: ReportSection) => ({
+    id: `${reportId}-${key}`, role: 'tabpanel', tabIndex: 0, 'aria-labelledby': tabId(key),
+  })
   const title = isHoroscope ? input.name || copy.yourReport : copy.panchangaReport
   const family: Fact[] = isHoroscope ? [
     [copy.sex, input.sex ? copy[input.sex] : undefined], [copy.father, input.father], [copy.mother, input.mother], [copy.gotra, input.gotra],
@@ -214,6 +220,19 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     try { window.print() } finally { document.title = previousTitle; style.remove() }
   }
 
+  function navigateSections(event: KeyboardEvent<HTMLDivElement>) {
+    const index = reportSections.findIndex(key => key === section)
+    const last = reportSections.length - 1
+    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? last
+      : event.key === 'ArrowLeft' ? (index + last) % reportSections.length
+        : event.key === 'ArrowRight' ? (index + 1) % reportSections.length : null
+    if (nextIndex === null) return
+    event.preventDefault()
+    const next = reportSections[nextIndex]
+    setSection(next)
+    document.getElementById(tabId(next))?.focus()
+  }
+
   return (
     <article className="panel report" data-digits={digits} ref={reportRef} tabIndex={-1}>
       <div className="report-heading">
@@ -223,13 +242,15 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         </div>
         {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
       </div>
-      <div className="report-nav" role="group" aria-label={copy.yourReport}>
-        {(isHoroscope ? sections : ['summary', 'explorer'] as const).map((key) => (
-          <button type="button" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{copy[key]}</button>
+      <div className="report-nav" role="tablist" aria-label={copy.yourReport} onKeyDown={navigateSections}>
+        {reportSections.map(key => (
+          <button type="button" role="tab" id={tabId(key)} key={key} aria-controls={`${reportId}-${key}`}
+            aria-selected={section === key} tabIndex={section === key ? 0 : -1}
+            onClick={() => setSection(key)}>{copy[key]}</button>
         ))}
       </div>
 
-      <section className={active('summary')} aria-label={copy.summary}>
+      <section className={active('summary')} {...panelProps('summary')}>
         {report.mode === 'horoscope' ? <div className="birth-basics">
           <h3>{birthWords.title}</h3>
           <Facts className="birth-facts" entries={birthFacts(report, language, locale, dateFormat, timeFormat)} />
@@ -275,13 +296,13 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         {isHoroscope && <div className="charts chart-preview">{report.charts.filter(({ division }) => division === 1 || division === 9).map(vargaChart)}</div>}
       </section>
 
-      {section === 'explorer' && <section className="sky-explorer" aria-label={copy.explorer}>
-        <Suspense fallback={<p className="hint">{copy.working}</p>}>
+      <section className={section === 'explorer' ? 'sky-explorer' : 'sky-explorer inactive'} {...panelProps('explorer')}>
+        {section === 'explorer' && <Suspense fallback={<p className="hint">{copy.working}</p>}>
           <SkyExplorer report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat} />
-        </Suspense>
-      </section>}
+        </Suspense>}
+      </section>
       {isHoroscope && <>
-        <section className={`${active('tables')} report-tables`} aria-label={copy.tables}>
+        <section className={`${active('tables')} report-tables`} {...panelProps('tables')}>
           <div className="planetary-positions">
             <h3>{copy.positions}</h3>
             <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
@@ -311,7 +332,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           </div>
         </section>
 
-        <section className={active('charts') + ' report-charts'} aria-label={copy.charts}>
+        <section className={active('charts') + ' report-charts'} {...panelProps('charts')}>
           <h3>{copy.charts}</h3>
           <div className="charts">
             {report.charts.map(vargaChart)}
@@ -319,7 +340,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           </div>
         </section>
 
-        <section className={active('strengths') + ' report-strengths'} aria-label={copy.strengths}>
+        <section className={active('strengths') + ' report-strengths'} {...panelProps('strengths')}>
           <h3>{copy.ashtakaTitle}</h3>
           <DataTable title={copy.ashtakaTitle} numeric={words.signShort.map((_, index) => index + 1)} headings={[copy.planet, ...words.signShort.map((abbr, index) => (
             <abbr title={words.signs[index]}>{abbr}</abbr>
@@ -327,7 +348,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           footer={[copy.totals, ...report.ashtakavarga.totals.map((total) => number.format(total))]} />
         </section>
 
-        <section className={active('periods') + ' report-periods'} aria-label={copy.periods}>
+        <section className={active('periods') + ' report-periods'} {...panelProps('periods')}>
           <h3>{copy.dashaTitle}</h3>
           <p className="hint dasha-convention">{number.format(dashaYearDays)} {copy.dashaDaysPerYear} · {copy.dashaTimeZone} {birth.timeZone}</p>
           <div className="dasha-list">

@@ -1,58 +1,47 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
-import { useEffect, useMemo, useState, type ReactNode, type SubmitEvent } from 'react'
-import { BirthInputError, maxBirthYear, minBirthYear, readCoordinates, resolveBirth, resolveTimeZone } from '../astro/birth.ts'
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
+import { BirthInputError, maxBirthYear, minBirthYear, resolveBirth } from '../astro/birth.ts'
 import { elapsedVighatis, instantFromGhatis, splitVighatis } from '../astro/ghati-time.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays, type SunriseLocation } from '../astro/geometric-sunrise.ts'
 import ClockFields from '../calculator/ClockFields.tsx'
+import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import DateInput from '../calculator/DateInput.tsx'
-import type { DateFormat, Digits, SavedPlace, TimeFormat } from '../settings/settings.ts'
+import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { clockHourFields, clockInputTime, formatClockTime, type ClockDraft } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { messages, type Language } from '../shared/language.ts'
+import AppPage from '../shared/AppPage.tsx'
 import { ghatiMessages } from './ghatiLanguage.ts'
 import './ghati.css'
 
 interface Props {
-  place?: SavedPlace
+  dailyLocation: DailyLocationSelection
   language: Language
   digits: Digits
   dateFormat: DateFormat
   timeFormat: TimeFormat
-  reportSelector: ReactNode
 }
 
-export default function GhatiCalculator({ place, language, digits, dateFormat, timeFormat, reportSelector }: Props) {
+export default function GhatiCalculator({ dailyLocation, language, digits, dateFormat, timeFormat }: Props) {
   const copy = messages[language]
   const words = ghatiMessages[language]
-  const location = useMemo(() => {
-    if (!place) return null
-    try {
-      const point = readCoordinates(place.latitude, place.longitude)
-      return { ...point, timeZone: resolveTimeZone(point, place.timeZone) }
-    } catch (error) {
-      if (!(error instanceof BirthInputError)) throw error
-      return null
-    }
-  }, [place])
+  const { place, location } = dailyLocation
 
-  return <main className="shell" id="ghati">
-    <div className="intro">
-      <h1>{words.title}</h1>
-      {reportSelector}
-    </div>
-    {place && location
-      ? <GhatiTools location={location} place={place.place} language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} />
-      : <p className="panel ghati-empty">{place ? copy.invalidPlace : words.placeRequired} <a href="#settings">{copy.settings}</a></p>}
-  </main>
+  return <AppPage title={words.title} className="ghati-page" id="ghati">
+    <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+    {location
+      ? <GhatiTools key={JSON.stringify(location)} location={location} language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} />
+      : place.latitude && <p className="form-error">{copy.invalidPlace}</p>}
+  </AppPage>
 }
 
 type Conversion = 'clock' | 'ghati'
 type ConversionError = 'date' | 'time' | 'ambiguousTime' | 'invalidGhati' | 'noSunrise' | 'twoSunrises'
 
-function GhatiTools({ location, place, language, digits, dateFormat, timeFormat }:
-  Omit<Props, 'place' | 'reportSelector'> & { location: SunriseLocation; place: string }) {
+function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
+  Omit<Props, 'dailyLocation'> & { location: SunriseLocation }) {
   const copy = messages[language]
   const words = ghatiMessages[language]
   const birthWords = birthPanchangaWords[language]
@@ -147,13 +136,12 @@ function GhatiTools({ location, place, language, digits, dateFormat, timeFormat 
   return <div className="ghati-tools">
     <section className="panel ghati-panel" aria-labelledby="ghati-current">
       <h2 id="ghati-current">{words.current}</h2>
-      <p className="ghati-location">{place} · {zone} · UTC{local.offset}</p>
       <dl className="ghati-readings">
         <div>
           <dt>{words.clockTime}</dt>
           <dd>
             <time dateTime={local.toInstant().toString()}>{formatTime(local)}</time>
-            <small>{formatDateParts(local, dateFormat, locale)}</small>
+            <small>{formatDateParts(local, dateFormat, locale)} · UTC{local.offset}</small>
           </dd>
         </div>
         <div>

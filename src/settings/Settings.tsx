@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { suggestedTimeZone } from '../astro/birth.ts'
 import CoordinatesInput from '../calculator/CoordinatesInput.tsx'
+import { mobileMessages } from '../mobile/mobileLanguage.ts'
+import { withBackLink } from '../mobile/mobileRoute.ts'
+import AppPage from '../shared/AppPage.tsx'
 import type { SavedPlace } from './settings.ts'
 import type { CustomAyanamsa } from '../astro/ayanamsa.ts'
 import { languages, type Language, type MessageCopy } from '../shared/language.ts'
@@ -11,6 +14,7 @@ import type { ChartStyle, DateFormat, Digits, TimeFormat } from './settings.ts'
 
 interface SettingsProps {
   copy: MessageCopy
+  language: Language
   defaultLanguage: Language
   onChangeDefaultLanguage: (language: Language) => void
   places: SavedPlace[]
@@ -31,12 +35,13 @@ interface SettingsProps {
   onChangeDigits: (digits: Digits) => void
 }
 
-export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa,
+export default function Settings({ copy, language, defaultLanguage, onChangeDefaultLanguage, defaultAyanamsa, onChangeAyanamsa,
   customAyanamsas, onChangeCustomAyanamsas, digits, onChangeDigits, places, onChangePlaces, defaultPlace, onChangeDefaultPlace,
   dateFormat, onChangeDateFormat, timeFormat, onChangeTimeFormat, chartStyle, onChangeChartStyle }: SettingsProps) {
   const [place, setPlace] = useState({ place: '', latitude: '', longitude: '', timeZone: '' })
   const [editingPlace, setEditingPlace] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const words = mobileMessages[language]
 
   function addPlace(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -83,68 +88,65 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
   }
 
   return (
-    <main className="shell settings-page" id="settings">
-      <div className="intro">
-        <div>
-          <a className="settings-back" href="#"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg><span>{copy.backToCalculator}</span></a>
-          <h1>{copy.settings}</h1>
-        </div>
-      </div>
-      <div className="panel settings-fields">
-        <div className="settings-field">
-          <label htmlFor="chart-style">{copy.chartStyle}</label>
-          <select id="chart-style" value={chartStyle} onChange={event => onChangeChartStyle(event.target.value === 'north' ? 'north' : 'south')}>
-            <option value="south">{copy.southIndian}</option><option value="north">{copy.northIndian}</option>
-          </select>
-        </div>
-        <div className="settings-field">
-          <label htmlFor="date-format">{copy.dateFormat}</label>
-          <select id="date-format" value={dateFormat} onChange={event => onChangeDateFormat(event.target.value === 'mdy' ? 'mdy' : 'dmy')}>
-            <option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
-          </select>
-        </div>
-        <div className="settings-field">
-          <label htmlFor="time-format">{copy.timeFormat}</label>
-          <select id="time-format" value={timeFormat} onChange={event => onChangeTimeFormat(event.target.value === '24h' ? '24h' : '12h')}>
-            <option value="12h">{copy.clock12}</option><option value="24h">{copy.clock24}</option>
-          </select>
-        </div>
-        <div className="settings-field">
-          <label htmlFor="default-language">{copy.defaultLanguage}</label>
-          <select id="default-language" value={defaultLanguage} onChange={event => {
-            const value = event.target.value
-            if (value === 'en' || value === 'kn' || value === 'hi') onChangeDefaultLanguage(value)
-          }}>
-            {languages.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
-          </select>
-        </div>
-        <div className="settings-field ayanamsa-setting">
-          <div>
-            <label htmlFor="default-ayanamsa">{copy.defaultAyanamsa}</label>
-            <p className="hint" id="default-ayanamsa-hint">{copy.defaultAyanamsaHint}</p>
-            <p className="hint"><a href="#calculations">{copy.calculationConventions}</a></p>
+    <AppPage title={copy.settings} className="settings-page" id="settings">
+      <div className="settings-groups">
+        <section className="panel panel-content settings-fields" aria-labelledby="display-preferences">
+          <h2 id="display-preferences">{words.displayPreferences}</h2>
+          <div className="settings-field">
+            <label htmlFor="date-format">{copy.dateFormat}</label>
+            <select id="date-format" value={dateFormat} onChange={event => onChangeDateFormat(event.target.value === 'mdy' ? 'mdy' : 'dmy')}>
+              <option value="dmy">DD/MM/YYYY</option><option value="mdy">MM/DD/YYYY</option>
+            </select>
           </div>
-          <select id="default-ayanamsa" aria-describedby="default-ayanamsa-hint" value={defaultAyanamsa}
-            onChange={(event) => onChangeAyanamsa(event.target.value)}>
-            <AyanamsaOptions copy={copy} customs={customAyanamsas} />
-          </select>
-        </div>
-        <div className="settings-field">
-          <label htmlFor="digits">{copy.digitsLabel}</label>
-          <select id="digits" value={digits}
-            onChange={(event) => onChangeDigits(event.target.value === 'knda' ? 'knda' : event.target.value === 'deva' ? 'deva' : 'latn')}>
-            <option value="latn">{copy.englishDigits} (0–9)</option>
-            <option value="knda">{copy.kannadaDigits} (೦–೯)</option>
-            <option value="deva">{copy.devanagariDigits} (०–९)</option>
-          </select>
-        </div>
+          <div className="settings-field">
+            <label htmlFor="time-format">{copy.timeFormat}</label>
+            <select id="time-format" value={timeFormat} onChange={event => onChangeTimeFormat(event.target.value === '24h' ? '24h' : '12h')}>
+              <option value="12h">{copy.clock12}</option><option value="24h">{copy.clock24}</option>
+            </select>
+          </div>
+          <div className="settings-field">
+            <label htmlFor="default-language">{copy.defaultLanguage}</label>
+            <select id="default-language" value={defaultLanguage} onChange={event => {
+              const value = event.target.value
+              if (value === 'en' || value === 'kn' || value === 'hi') onChangeDefaultLanguage(value)
+            }}>
+              {languages.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
+            </select>
+          </div>
+          <div className="settings-field">
+            <label htmlFor="digits">{copy.digitsLabel}</label>
+            <select id="digits" value={digits}
+              onChange={(event) => onChangeDigits(event.target.value === 'knda' ? 'knda' : event.target.value === 'deva' ? 'deva' : 'latn')}>
+              <option value="latn">{copy.englishDigits} (0–9)</option>
+              <option value="knda">{copy.kannadaDigits} (೦–೯)</option>
+              <option value="deva">{copy.devanagariDigits} (०–९)</option>
+            </select>
+          </div>
+        </section>
+        <section className="panel panel-content settings-fields" aria-labelledby="calculation-preferences">
+          <h2 id="calculation-preferences">{words.calculationPreferences}</h2>
+          <div className="settings-field">
+            <label htmlFor="chart-style">{copy.chartStyle}</label>
+            <select id="chart-style" value={chartStyle} onChange={event => onChangeChartStyle(event.target.value === 'north' ? 'north' : 'south')}>
+              <option value="south">{copy.southIndian}</option><option value="north">{copy.northIndian}</option>
+            </select>
+          </div>
+          <div className="settings-field settings-field-stacked">
+            <label htmlFor="default-ayanamsa">{copy.defaultAyanamsa}</label>
+            <select id="default-ayanamsa" aria-describedby="default-ayanamsa-hint" value={defaultAyanamsa}
+              onChange={event => onChangeAyanamsa(event.target.value)}>
+              <AyanamsaOptions copy={copy} customs={customAyanamsas} />
+            </select>
+            <p className="hint settings-field-note" id="default-ayanamsa-hint">{copy.defaultAyanamsaHint}</p>
+          </div>
+          <p className="hint"><a href={withBackLink('#calculations', location.hash)}>{copy.calculationConventions}</a></p>
+        </section>
       </div>
-      <CustomAyanamsas copy={copy} digits={digits} customs={customAyanamsas} onChange={onChangeCustomAyanamsas} />
-      <section className="panel saved-places">
+      <section className="panel panel-content saved-places">
         <h2>{copy.savedPlaces}</h2>
         <form onSubmit={addPlace} className="saved-place-form" autoComplete="off">
           {(['place', 'timeZone'] as const).map(key => <div key={key}>
-            <label htmlFor={`saved-${key}`}>{key === 'place' ? copy.panchangaPlace : copy[key]}{key === 'timeZone' && ` (${copy.optional})`}</label>
+            <label htmlFor={`saved-${key}`}>{key === 'place' ? copy.panchangaPlace : copy.civilTimeZone}{key === 'timeZone' && ` (${copy.optional})`}</label>
             <input id={`saved-${key}`} value={place[key]} required={key !== 'timeZone'}
               placeholder={key === 'timeZone' ? suggestedTimeZone(place.latitude, place.longitude) || copy.automatic : undefined}
               onChange={event => setPlace({ ...place, [key]: event.target.value })} />
@@ -153,32 +155,34 @@ export default function Settings({ copy, defaultLanguage, onChangeDefaultLanguag
             onChange={coordinates => setPlace(current => ({ ...current, ...coordinates }))} />
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="saved-place-form-actions">
-            <button className="button" type="submit">{editingPlace === null ? copy.addPlace : copy.savePlace}</button>
+            <button className="button primary" type="submit">{editingPlace === null ? copy.addPlace : copy.savePlace}</button>
             {editingPlace !== null && <button className="button" type="button" onClick={cancelEdit}>{copy.cancelEdit}</button>}
           </div>
         </form>
-        {places.length > 0 && <><div className="saved-place-table" role="region" aria-label={copy.savedPlaces} tabIndex={0}>
-          <table><thead><tr><th scope="col">{copy.panchangaPlace}</th><th scope="col">{copy.defaultPlace}</th><th scope="col">{copy.placeActions}</th></tr></thead>
-          <tbody>{places.map((item, index) => <tr key={item.place}>
-          <th scope="row"><span className="saved-place-name">{item.place}</span><span className="saved-place-coordinates">{item.latitude}, {item.longitude}{item.timeZone && ` · ${item.timeZone}`}</span></th>
-          <td>
-            <button className="button default-place-button" type="button" aria-pressed={defaultPlace === item.place}
-              aria-label={`${defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}: ${item.place}`}
-              onClick={() => onChangeDefaultPlace(defaultPlace === item.place ? '' : item.place)}>{defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}</button>
-          </td><td><div className="saved-place-actions">
-            <button className="button icon-button" type="button" aria-label={`${copy.editPlace}: ${item.place}`} title={copy.editPlace} onClick={() => editPlace(item)}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
-            </button>
-            <button className="button icon-button" type="button" aria-label={`${copy.removePlace}: ${item.place}`} title={copy.removePlace} onClick={() => {
-              if (editingPlace === item.place) cancelEdit()
-              onChangePlaces(places.filter((_, i) => i !== index))
-            }}>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6" /></svg>
-            </button>
-          </div>
-          </td>
-        </tr>)}</tbody></table></div><button className="button" type="button" onClick={downloadPlaces}>{copy.downloadPlaces}</button></>}
+        {places.length > 0 && <>
+          <ul className="saved-place-list" role="list">
+            {places.map((item, index) => <li key={item.place}>
+              <div><strong className="saved-place-name">{item.place}</strong><span className="saved-place-coordinates">{item.latitude}, {item.longitude}{item.timeZone && ` · ${item.timeZone}`}</span></div>
+              <div className="saved-place-actions">
+                <button className="button default-place-button" type="button" aria-pressed={defaultPlace === item.place}
+                  aria-label={`${defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}: ${item.place}`}
+                  onClick={() => onChangeDefaultPlace(defaultPlace === item.place ? '' : item.place)}>{defaultPlace === item.place ? copy.defaultPlace : copy.setDefaultPlace}</button>
+                <button className="button icon-button" type="button" aria-label={`${copy.editPlace}: ${item.place}`} title={copy.editPlace} onClick={() => editPlace(item)}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></svg>
+                </button>
+                <button className="button icon-button" type="button" aria-label={`${copy.removePlace}: ${item.place}`} title={copy.removePlace} onClick={() => {
+                  if (editingPlace === item.place) cancelEdit()
+                  onChangePlaces(places.filter((_, i) => i !== index))
+                }}>
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6" /></svg>
+                </button>
+              </div>
+            </li>)}
+          </ul>
+          <button className="button" type="button" onClick={downloadPlaces}>{copy.downloadPlaces}</button>
+        </>}
       </section>
-    </main>
+      <CustomAyanamsas copy={copy} digits={digits} customs={customAyanamsas} onChange={onChangeCustomAyanamsas} />
+    </AppPage>
   )
 }

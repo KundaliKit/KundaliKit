@@ -68,12 +68,19 @@ export function siderealSunLongitude(time: AstroTime, selection: AyanamsaSelecti
   return normalizeDegrees(geometricLongitude(Body.Sun, time, earth) - nutationLongitude(time) - ayanamsa)
 }
 
-function geocentricLongitudes(time: AstroTime, ayanamsa?: number) {
-  if (ayanamsa === undefined) return bodies.map(([, body]) => normalizeDegrees(Ecliptic(GeoVector(body, time, true)).elon))
+function geocentricLongitudes(time: AstroTime, ayanamsa?: number, targets: readonly (typeof bodies)[number][] = bodies) {
+  if (ayanamsa === undefined) return targets.map(([, body]) => normalizeDegrees(Ecliptic(GeoVector(body, time, true)).elon))
   // Ecliptic uses the true equinox of date. The sidereal offsets here use the mean equinox.
   const earth = HelioVector(Body.Earth, time)
   const offset = ayanamsa + nutationLongitude(time)
-  return bodies.map(([, body]) => normalizeDegrees(geometricLongitude(body, time, earth) - offset))
+  return targets.map(([, body]) => normalizeDegrees(geometricLongitude(body, time, earth) - offset))
+}
+
+const luminaries = bodies.slice(0, 2)
+
+export function siderealLuminaryLongitudes(instant: Date, selection: AyanamsaSelection) {
+  const time = ephemerisTime(instant)
+  return geocentricLongitudes(time, ayanamsaForTime(instant, selection, time), luminaries)
 }
 
 function meanAscendingNode(time: AstroTime) {

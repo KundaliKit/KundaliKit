@@ -1,9 +1,7 @@
-import { Temporal } from '@js-temporal/polyfill'
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import type { CalendarDay } from '../astro/panchanga-calendar.ts'
 import type { TimeFormat } from '../settings/settings.ts'
-import { formatClockTime } from '../shared/clockTime.ts'
-import { formatHorizonTime } from '../shared/horizonTime.ts'
+import { formatCivilTime, formatHorizonTime } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import { calendarMessages } from './calendarLanguage.ts'
 import MoonDisc from './MoonDisc.tsx'
@@ -20,9 +18,10 @@ interface CalendarDaysProps {
   timeZone: string
   today: string
   moonImage: HTMLImageElement | null
+  dayHref?: (date: string) => string
 }
 
-export default memo(function CalendarDays({ days, language, locale, timeFormat, timeZone, today, moonImage }: CalendarDaysProps) {
+export default memo(function CalendarDays({ days, language, locale, timeFormat, timeZone, today, moonImage, dayHref }: CalendarDaysProps) {
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const lexical = terms[language]
@@ -36,17 +35,6 @@ export default memo(function CalendarDays({ days, language, locale, timeFormat, 
     return (language === 'en' ? englishTithiNames[index] : undefined) ?? lexical.tithis[index]
   }
 
-  function timeLabel(instant: Date, beforeClockChange = false) {
-    const reference = Temporal.Instant.fromEpochMilliseconds(instant.getTime()).toZonedDateTimeISO(timeZone)
-    // At a window ending in a date rollback, display the endpoint on the clock that was just in effect.
-    const wall = beforeClockChange ? reference.subtract({ milliseconds: 1 }) : reference
-    const local = wall.toPlainDateTime().add({ milliseconds: beforeClockChange ? 1 : 0 })
-    const earlierOffset = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' }).offset
-    const laterOffset = local.toZonedDateTime(timeZone, { disambiguation: 'later' }).offset
-    const time = formatClockTime(local.toPlainTime(), locale, timeFormat, 'medium')
-    return earlierOffset !== laterOffset || wall.offset !== reference.offset ? `${time} (${wall.offset})` : time
-  }
-
   return <>
     <div className="calendar-weekdays" aria-hidden="true">
       {weekdays.map(date => <span key={date.getUTCDate()}>{shortWeekday.format(date)}</span>)}
@@ -55,15 +43,17 @@ export default memo(function CalendarDays({ days, language, locale, timeFormat, 
       {days.map(({ date, phase, atSunrise, tithis, riseSet }, index) => {
         const isoDate = date.toString()
         const civilDate = new Date(`${isoDate}T12:00:00Z`)
-        return <li key={isoDate} className="calendar-day" aria-current={isoDate === today ? 'date' : undefined}
-          style={index === 0 ? { gridColumnStart: date.dayOfWeek % 7 + 1 } : undefined}>
+        const dayNumber = <time dateTime={isoDate} title={fullDate.format(civilDate)}>
+          <span className="calendar-day-weekday">{shortWeekday.format(civilDate)} </span>{number.format(date.day)}
+        </time>
+        return <li key={isoDate} className={dayHref ? 'calendar-day calendar-day-linked' : 'calendar-day'} aria-current={isoDate === today ? 'date' : undefined}
+          style={index === 0 ? { '--first-day-column': date.dayOfWeek % 7 + 1 } as CSSProperties : undefined}>
           <div className="calendar-day-heading">
-            <time dateTime={isoDate} title={fullDate.format(civilDate)}>
-              <span className="calendar-day-weekday">{shortWeekday.format(civilDate)} </span>{number.format(date.day)}
-            </time>
+            {dayHref ? <a href={dayHref(isoDate)} aria-label={fullDate.format(civilDate)}>{dayNumber}</a> : dayNumber}
             {phase && <MoonDisc fraction={phase.illuminated} waxing={phase.waxing} image={moonImage}
               label={`${phase.waxing ? calendar.waxing : calendar.waning} · ${percent.format(phase.illuminated)} ${calendar.illuminated}`} />}
           </div>
+          {phase && <span className="calendar-day-preview">{tithiName(phase.tithi)}</span>}
           {phase ? <ol className="calendar-tithis" role="list" aria-label={copy.tithi}>
             {tithis.map(({ start, end, tithi }, tithiIndex) => {
               const next = tithis[tithiIndex + 1]
@@ -75,9 +65,9 @@ export default memo(function CalendarDays({ days, language, locale, timeFormat, 
                 </div>
                 <div className="calendar-tithi-time">
                   {tithis.length === 1 ? calendar.allDay : <>
-                    <time dateTime={start.toISOString()}>{timeLabel(start)}</time>
+                    <time dateTime={start.toISOString()}>{formatCivilTime(start.getTime(), timeZone, locale, timeFormat)}</time>
                     {' – '}
-                    <time dateTime={end.toISOString()}>{next ? timeLabel(end, next.start > end) : calendar.dayEnd}</time>
+                    <time dateTime={end.toISOString()}>{next ? formatCivilTime(end.getTime(), timeZone, locale, timeFormat, next.start > end) : calendar.dayEnd}</time>
                   </>}
                 </div>
                 {containsSample && <small className="calendar-tithi-sample">{atSunrise ? calendar.atSunrise : calendar.noSunrise}</small>}

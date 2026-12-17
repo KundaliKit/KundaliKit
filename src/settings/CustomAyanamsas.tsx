@@ -65,7 +65,7 @@ export default function CustomAyanamsas({ copy, digits, customs, onChange }:
     return `${correction < 0 ? '−' : '+'}${degrees}° ${minutes}′ ${seconds}″`
   }
 
-  return <section className="panel custom-ayanamsas" aria-labelledby="custom-ayanamsa-title">
+  return <section className="panel panel-content custom-ayanamsas" aria-labelledby="custom-ayanamsa-title">
     <h2 id="custom-ayanamsa-title">{copy.customAyanamsas}</h2>
     <form className="custom-ayanamsa-form" onSubmit={save} autoComplete="off">
       <div>
@@ -93,7 +93,7 @@ export default function CustomAyanamsas({ copy, digits, customs, onChange }:
       </fieldset>
       {error && <p className="form-error" role="alert">{copy[error]}</p>}
       <div className="custom-ayanamsa-actions">
-        <button className="button" type="submit">{editing === null ? copy.addAyanamsa : copy.savePlace}</button>
+        <button className="button primary" type="submit">{editing === null ? copy.addAyanamsa : copy.savePlace}</button>
         {editing !== null && <button className="button" type="button" onClick={reset}>{copy.cancelEdit}</button>}
       </div>
     </form>

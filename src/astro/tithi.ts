@@ -25,13 +25,13 @@ export function karanaFromHalfTithi(halfTithi: number) {
 }
 
 /** Locate each crossing in the half-open UTC interval [start, end). */
-function findPhaseChanges(start: number, end: number, phaseAt: (epoch: number) => number) {
+export function findPhaseChanges(start: number, end: number, phaseAt: (epoch: number) => number, step = scanStep) {
   const changes: { instant: Date; phase: number }[] = []
-  // In six hours the Moon gains less than 6° on the Sun, so a step crosses at most one half-tithi.
+  // The step must be short enough to cross at most one boundary of the sampled phase.
   let previous = start - 1
   let before = phaseAt(previous)
   while (previous < end - 1) {
-    const next = Math.min(previous + scanStep, end - 1)
+    const next = Math.min(previous + step, end - 1)
     const after = phaseAt(next)
     if (before !== after) {
       let lo = previous

@@ -1,10 +1,20 @@
 import { asciiDigits } from '../shared/digits.ts'
 
 export const vighatisPerGhati = 60
+const vipalasPerVighati = 60
 export const millisecondsPerVighati = 24_000
+export const millisecondsPerVipala = millisecondsPerVighati / vipalasPerVighati
 export const millisecondsPerGhati = vighatisPerGhati * millisecondsPerVighati
 export function splitVighatis(total: number) {
   return { ghati: Math.floor(total / vighatisPerGhati), vighati: total % vighatisPerGhati }
+}
+
+export function splitVedicTime(elapsedMilliseconds: number) {
+  const totalVipalas = Math.floor(Math.max(0, elapsedMilliseconds) / millisecondsPerVipala)
+  return {
+    ...splitVighatis(Math.floor(totalVipalas / vipalasPerVighati)),
+    vipala: totalVipalas % vipalasPerVighati,
+  }
 }
 
 export function elapsedVighatis(instant: Date, sunrise: Date) {

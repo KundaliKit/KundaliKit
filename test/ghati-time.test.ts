@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
-import { elapsedVighatis, instantFromGhatis, splitVighatis } from '../src/astro/ghati-time.ts'
+import { elapsedVighatis, instantFromGhatis, splitVedicTime, splitVighatis } from '../src/astro/ghati-time.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays } from '../src/astro/geometric-sunrise.ts'
 
 test('ghati and vighati convert to 24-minute and 24-second intervals', () => {
@@ -14,6 +14,17 @@ test('ghati and vighati convert to 24-minute and 24-second intervals', () => {
   assert.deepEqual(splitVighatis(60), { ghati: 1, vighati: 0 })
   assert.equal(instantFromGhatis(sunrise, '1', '60'), null)
   assert.equal(instantFromGhatis(sunrise, '-1', '0'), null)
+})
+
+test('the live Vedic clock advances in Vipalas and carries into Vighati and Ghati', () => {
+  assert.deepEqual(splitVedicTime(-1), { ghati: 0, vighati: 0, vipala: 0 })
+  assert.deepEqual(splitVedicTime(399), { ghati: 0, vighati: 0, vipala: 0 })
+  assert.deepEqual(splitVedicTime(400), { ghati: 0, vighati: 0, vipala: 1 })
+  assert.deepEqual(splitVedicTime(1000), { ghati: 0, vighati: 0, vipala: 2 })
+  assert.deepEqual(splitVedicTime(23_999), { ghati: 0, vighati: 0, vipala: 59 })
+  assert.deepEqual(splitVedicTime(24_000), { ghati: 0, vighati: 1, vipala: 0 })
+  assert.deepEqual(splitVedicTime(1_439_999), { ghati: 0, vighati: 59, vipala: 59 })
+  assert.deepEqual(splitVedicTime(1_440_000), { ghati: 1, vighati: 0, vipala: 0 })
 })
 
 test('before-dawn times use the preceding sunrise and reverse conversion can cross midnight', () => {

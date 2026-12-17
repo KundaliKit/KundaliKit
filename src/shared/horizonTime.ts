@@ -2,6 +2,18 @@ import { Temporal } from '@js-temporal/polyfill'
 import type { TimeFormat } from '../settings/settings.ts'
 import { formatClockTime } from './clockTime.ts'
 
+export function formatCivilTime(epoch: number, timeZone: string, locale: string, timeFormat: TimeFormat,
+  beforeClockChange = false, precision: 'short' | 'medium' = 'medium') {
+  const reference = Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(timeZone)
+  // At a window ending in a date rollback, display the endpoint on the clock that was just in effect.
+  const wall = beforeClockChange ? reference.subtract({ milliseconds: 1 }) : reference
+  const local = wall.toPlainDateTime().add({ milliseconds: beforeClockChange ? 1 : 0 })
+  const earlierOffset = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' }).offset
+  const laterOffset = local.toZonedDateTime(timeZone, { disambiguation: 'later' }).offset
+  const time = formatClockTime(local.toPlainTime(), locale, timeFormat, precision)
+  return earlierOffset !== laterOffset || wall.offset !== reference.offset ? `${time} (${wall.offset})` : time
+}
+
 export function formatHorizonTime(event: Date, timeZone: string, locale: string, timeFormat: TimeFormat) {
   const exact = Temporal.Instant.fromEpochMilliseconds(event.getTime()).toZonedDateTimeISO(timeZone)
   const rounded = exact.round('minute')

@@ -5,6 +5,7 @@ import '@fontsource-variable/noto-sans-kannada/wght.css'
 import '@fontsource-variable/noto-sans-devanagari/wght.css'
 import './styles/themes.css'
 import './styles/style.css'
+import './mobile/mobile.css'
 import './styles/print.css'
 
 const container = document.getElementById('root')

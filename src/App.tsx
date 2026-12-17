@@ -1,13 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type SubmitEvent } from 'react'
 import type { Appearance } from './settings/appearance.ts'
 import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
 import ClockFields from './calculator/ClockFields.tsx'
 import DateInput from './calculator/DateInput.tsx'
+import { readDailyLocation, type DailyLocationSelection } from './calculator/DailyLocationPanel.tsx'
 import { BirthInputError, currentLocalTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
 import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
 import type { ReportData, ReportMode, Sex } from './astro/horoscope.ts'
 import { languages, messages, type Language } from './shared/language.ts'
+import AppPage from './shared/AppPage.tsx'
 import { monitorAppUpdates, refreshForBuild, type AppAvailability } from './shared/appUpdates.ts'
 import InstallApp from './offline/InstallApp.tsx'
 import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
@@ -17,11 +19,15 @@ import PlaceSearch from './calculator/PlaceSearch.tsx'
 import Report from './report/Report.tsx'
 import AyanamsaOptions from './settings/AyanamsaOptions.tsx'
 import Settings from './settings/Settings.tsx'
+import { MobileIcon, MoreTools, SiteNavigation } from './mobile/MobileNavigation.tsx'
+import { mobileMessages } from './mobile/mobileLanguage.ts'
+import { useAppNavigation } from './mobile/useAppNavigation.ts'
+import { backLink, isAppRoute, isMobileViewport, parseMobileDate, readDailyPlace, saveDailyPlace, subscribeMobileViewport, withBackLink } from './mobile/mobileRoute.ts'
 import { readChartStyle, readCustomAyanamsas, readDateFormat, readDefaultAyanamsa, readDefaultLanguage, readDefaultPlace, readDigits, readTimeFormat, saveChartStyle, saveCustomAyanamsas, saveDateFormat, saveDefaultAyanamsa, saveDefaultLanguage, saveDefaultPlace, saveDigits, readSavedPlaces, savePlaces, saveTimeFormat, type ChartStyle, type DateFormat, type SavedPlace, type Digits, type TimeFormat } from './settings/settings.ts'
 
 const emptyClock: ClockDraft = { hour: '', minute: '', second: '', period: 'am' }
-const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', clock: emptyClock,
-  place: '', latitude: '', longitude: '', timeZone: '' }
+const emptyPlace = { place: '', latitude: '', longitude: '', timeZone: '' }
+const emptyBirth = { name: '', father: '', mother: '', gotra: '', sex: '' as Sex, date: '', clock: emptyClock, ...emptyPlace }
 const familyFields = ['father', 'mother', 'gotra'] as const
 const repositoryUrl = 'https://github.com/KundaliKit/KundaliKit'
 type BirthForm = typeof emptyBirth & { method: string }
@@ -29,11 +35,12 @@ type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
 const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
 const GhatiCalculator = lazy(() => import('./ghati/GhatiCalculator.tsx'))
 const CalculationConventions = lazy(() => import('./conventions/CalculationConventions.tsx'))
+const MobileAstro = lazy(() => import('./mobile/MobileAstro.tsx'))
 
 export default function App({ appearance }: { appearance: Appearance }) {
   const [defaultLanguage, setDefaultLanguage] = useState<Language>(readDefaultLanguage)
   const [language, setLanguage] = useState<Language>(defaultLanguage)
-  const [pageHash, setPageHash] = useState(() => location.hash)
+  const { pageHash, goBack, interceptBack } = useAppNavigation()
   const [customAyanamsas, setCustomAyanamsas] = useState(readCustomAyanamsas)
   const [defaultAyanamsa, setDefaultAyanamsa] = useState(() => readDefaultAyanamsa(customAyanamsas))
   const [digits, setDigits] = useState(readDigits)
@@ -50,40 +57,59 @@ export default function App({ appearance }: { appearance: Appearance }) {
     const place = places.find(item => item.place === defaultPlace)
     return { ...emptyBirth, ...place, method: defaultAyanamsa }
   })
-  const [mode, setMode] = useState<ReportMode>('horoscope')
+  const [dailyPlace, setDailyPlace] = useState(readDailyPlace)
+  const mobile = useSyncExternalStore(subscribeMobileViewport, isMobileViewport)
   const [error, setError] = useState<BirthErrorCode | 'calculation' | 'defaultPlace' | ''>('')
   const [generating, setGenerating] = useState(false)
   const [report, setReport] = useState<ReportData | null>(null)
   const [availability, setAvailability] = useState<AppAvailability>({ offline: 'preparing', update: null })
   const headerRef = useRef<HTMLElement>(null)
   const reportRef = useRef<HTMLElement>(null)
-  const restoreSelectorFocus = useRef(false)
-  const attachReportSelector = useCallback((select: HTMLSelectElement | null) => {
-    if (select && restoreSelectorFocus.current) {
-      restoreSelectorFocus.current = false
-      select.focus({ preventScroll: true })
-    }
-  }, [])
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const ghati = ghatiMessages[language]
-  const showSettings = pageHash === '#settings'
-  const showCalendar = pageHash === '#calendar'
-  const showGhati = pageHash === '#ghati'
-  const showConventions = pageHash === '#calculations'
-  const activeView = showCalendar ? 'calendar' : showGhati ? 'ghati' : mode
+  const mobileCopy = mobileMessages[language]
+  const [route, subroute, routeDate, locationDate] = pageHash.slice(1).split('?')[0].split('/')
+  const showSettings = route === 'settings'
+  const showCalendar = route === 'calendar'
+  const showGhati = route === 'ghati'
+  const showConventions = route === 'calculations'
+  const showLocation = route === 'location'
+  const showMore = route === 'more'
+  const astroView = route === 'panchang' || route === 'clock' || route === 'planets' ? route
+    : route === 'home' || !isAppRoute(route) ? 'home' : null
+  const mode: ReportMode = route === 'panchanga-report' ? 'panchanga' : 'horoscope'
+  const hiddenCalculator = route !== 'horoscope' && route !== 'panchanga-report'
+  const activeTab = astroView === 'home' ? 'home' : astroView === 'panchang' || (astroView === 'planets' && subroute === 'panchang') ? 'panchanga'
+    : showCalendar ? 'calendar' : route === 'horoscope' ? 'horoscope' : 'more'
+  const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showCalendar || route === 'horoscope' || showMore
+  const locationBack = subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
+    : subroute === 'planets' && routeDate === 'panchang' ? `#planets/panchang${parseMobileDate(locationDate) ? '/' + locationDate : ''}`
+      : subroute === 'planets' && routeDate === 'clock' ? '#planets/clock'
+        : subroute === 'clock' || subroute === 'more' || subroute === 'planets' ? '#' + subroute : '#home'
+  const fallbackBack = showLocation ? locationBack
+    : astroView === 'planets' && subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
+      : astroView === 'planets' && subroute === 'clock' ? '#clock'
+        : ['planets', 'settings', 'calculations', 'ghati', 'panchanga-report'].includes(route) ? '#more' : '#home'
+  const backHref = backLink(pageHash, fallbackBack)
   const pageTitle = showSettings ? copy.settings : showCalendar ? calendar.title : showGhati ? ghati.title
-    : showConventions ? copy.calculationConventions : ''
+    : showConventions ? copy.calculationConventions : showLocation ? mobileCopy.changeLocation : showMore ? mobileCopy.more
+      : astroView === 'panchang' ? mobileCopy.panchanga : astroView === 'clock' ? mobileCopy.clock : astroView === 'planets' ? copy.positions
+        : route === 'horoscope' ? copy.horoscope : route === 'panchanga-report' ? copy.calculatePanchanga : ''
+  const savedDefaultPlace = places.find(item => item.place === defaultPlace)
+  const selectedDailyPlace = dailyPlace ?? savedDefaultPlace
+  const resolvedDailyLocation = useMemo(() => readDailyLocation(selectedDailyPlace), [selectedDailyPlace])
+  const locationSelection: DailyLocationSelection = {
+    place: selectedDailyPlace ?? emptyPlace, location: resolvedDailyLocation, places, onApply: changeDailyPlace,
+  }
+  const visibleReport = report?.mode === mode ? report : null
   const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
+  const loadingPage = <main className="shell app-page" role="status">{copy.working}</main>
 
   useEffect(() => monitorAppUpdates(setAvailability), [])
 
-  useEffect(() => {
-    const navigate = () => setPageHash(location.hash)
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
+  useEffect(() => setError(''), [pageHash])
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -133,11 +159,17 @@ export default function App({ appearance }: { appearance: Appearance }) {
   function changeDefaultPlace(name: string) {
     saveDefaultPlace(name)
     setDefaultPlace(name)
+    changeDailyPlace(null)
     const selected = places.find(item => item.place === name)
     if (selected) {
       setBirth(current => ({ ...current, ...selected }))
       setError('')
     }
+  }
+
+  function changeDailyPlace(place: SavedPlace | null) {
+    saveDailyPlace(place)
+    setDailyPlace(place)
   }
 
   function changeDefaultLanguage(next: Language) {
@@ -212,7 +244,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
 
   async function generateNow() {
     if (generating) return
-    const saved = places.find(item => item.place === defaultPlace)
+    const saved = selectedDailyPlace
     if (!saved) { setError('defaultPlace'); return }
     setGenerating(true)
     setError('')
@@ -265,34 +297,20 @@ export default function App({ appearance }: { appearance: Appearance }) {
     }
   }
 
-  const reportSelector = <div className="report-mode">
-    <select aria-label={copy.reportType} id="report-type" ref={attachReportSelector} value={activeView}
-      onChange={event => {
-        const choice = event.target.value
-        if (choice === 'calendar' || choice === 'ghati') {
-          restoreSelectorFocus.current = true
-          location.hash = choice
-        } else if (choice === 'horoscope' || choice === 'panchanga') {
-          setMode(choice)
-          setError('')
-          if (showCalendar || showGhati) {
-            restoreSelectorFocus.current = true
-            location.hash = ''
-          }
-        }
-      }}>
-      <option value="horoscope">{copy.horoscope}</option>
-      <option value="panchanga">{copy.panchangaReport}</option>
-      <option value="calendar">{calendar.nav}</option>
-      <option value="ghati">{ghati.nav}</option>
-    </select>
-  </div>
-
   return (
     <>
+      <button type="button" className="button skip-link" onClick={() => {
+        document.querySelector<HTMLElement>('main:not([hidden]) h1')?.focus()
+      }}>{mobileCopy.skipToContent}</button>
       <header className="site-header" ref={headerRef}>
         <div className="shell header-content">
-          <a className="brand" href="#"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" /><span className="brand-name">{copy.brand}</span></a>
+          <div className="header-identity">
+            {astroView !== 'home' && <a className="app-back" href={backHref} onClick={interceptBack} aria-label={mobileCopy.back} title={mobileCopy.back}>
+              <MobileIcon name="left" />
+            </a>}
+            <a className="brand" href="#home"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" /><span className="brand-name">{copy.brand}</span></a>
+          </div>
+          {!mobile && <SiteNavigation language={language} active={activeTab} activeIsPage={activeTabIsPage} />}
           <div className="header-actions">
             <button type="button" className="button language-trigger" popoverTarget="language-options" aria-label={copy.language} title={copy.language}>
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9Z" /></svg>
@@ -313,8 +331,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                 <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
               </svg>
             </a>
-            {import.meta.env.PROD && 'serviceWorker' in navigator && <InstallApp copy={copy} offline={availability.offline} />}
-            <a className="button settings-link" href="#settings" aria-current={showSettings ? 'page' : undefined}
+            {(mobile || (import.meta.env.PROD && 'serviceWorker' in navigator)) && <InstallApp copy={copy} offline={availability.offline} />}
+            <a className="button settings-link" href={showSettings ? '#settings' : withBackLink('#settings', pageHash)} aria-current={showSettings ? 'page' : undefined}
               aria-label={copy.settings} title={copy.settings}>
               <span aria-hidden="true" className="settings-icon">⚙︎</span>
             </a>
@@ -327,30 +345,37 @@ export default function App({ appearance }: { appearance: Appearance }) {
           }}>{copy.refreshApp}</button>
         </div>}
       </header>
-      {showSettings && <Settings copy={copy} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
+      {showSettings && <Settings copy={copy} language={language} defaultLanguage={defaultLanguage} onChangeDefaultLanguage={changeDefaultLanguage} defaultAyanamsa={defaultAyanamsa} onChangeAyanamsa={changeDefaultAyanamsa}
         customAyanamsas={customAyanamsas} onChangeCustomAyanamsas={changeCustomAyanamsas}
         digits={digits} onChangeDigits={changeDigits} places={places} onChangePlaces={changePlaces} defaultPlace={defaultPlace} onChangeDefaultPlace={changeDefaultPlace}
         dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} timeFormat={timeFormat} onChangeTimeFormat={changeTimeFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
-      {showCalendar && <Suspense fallback={<main className="shell" role="status">{copy.working}</main>}>
-        <PanchangaCalendar language={language} digits={digits} timeFormat={timeFormat} places={places} reportSelector={reportSelector}
-          initialPlace={{ place: birth.place, latitude: birth.latitude, longitude: birth.longitude, timeZone: birth.timeZone }} />
+      {astroView && <Suspense fallback={loadingPage}>
+        <MobileAstro key={astroView === 'planets' ? pageHash : astroView} view={astroView}
+          pageHash={pageHash} date={astroView === 'planets' ? routeDate : subroute} dailyLocation={locationSelection}
+          language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat}
+          method={resolveAyanamsa(defaultAyanamsa, customAyanamsas)} />
       </Suspense>}
-      {showGhati && <Suspense fallback={<main className="shell" role="status">{copy.working}</main>}>
-        <GhatiCalculator place={places.find(place => place.place === defaultPlace)} language={language}
-          digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} reportSelector={reportSelector} />
+      {showMore && <MoreTools language={language} digits={digits} dailyLocation={locationSelection} repositoryUrl={repositoryUrl} />}
+      {(showCalendar || showLocation) && <Suspense fallback={loadingPage}>
+        <PanchangaCalendar key={pageHash} language={language} digits={digits} timeFormat={timeFormat}
+          initialDate={showCalendar ? parseMobileDate(subroute) ?? undefined : undefined}
+          locationTitle={showLocation ? mobileCopy.changeLocation : undefined}
+          dailyLocation={showLocation ? { ...locationSelection, onApply: place => {
+            changeDailyPlace(place)
+            goBack(backHref)
+          } } : locationSelection}
+          dayHref={showCalendar ? date => withBackLink(`#panchang/${date}`, `#calendar/${date}`) : undefined} />
       </Suspense>}
-      {showConventions && <Suspense fallback={null}>
+      {showGhati && <Suspense fallback={loadingPage}>
+        <GhatiCalculator dailyLocation={locationSelection} language={language}
+          digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} />
+      </Suspense>}
+      {showConventions && <Suspense fallback={loadingPage}>
         <CalculationConventions language={language} formatDigits={formatDigits} />
       </Suspense>}
-      <main className="shell" hidden={showSettings || showCalendar || showGhati || showConventions}>
-        <div className="intro">
-          <div>
-            <h1>{isHoroscope ? copy.title : copy.calculatePanchanga}</h1>
-            <p>{isHoroscope ? copy.intro : copy.panchangaIntro}</p>
-          </div>
-          {!showCalendar && !showGhati && reportSelector}
-        </div>
-        <div className={`workspace${report ? "" : " workspace-empty"}`}>
+      <AppPage key={mode} title={isHoroscope ? copy.title : copy.calculatePanchanga}
+        description={isHoroscope ? copy.intro : copy.panchangaIntro} hidden={hiddenCalculator}>
+        <div className={`workspace${visibleReport ? "" : " workspace-empty"}`}>
           <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
             <div className="form-heading"><h2>{isHoroscope ? copy.birthDetails : copy.panchangaDetails}</h2>
               <button className="button secondary" type="button" disabled={generating} onClick={generateNow}>{copy.currentTime}</button>
@@ -380,7 +405,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   onSelect={selectPlace} copy={copy} label={isHoroscope ? copy.place : copy.panchangaPlace} />
                 <CoordinatesInput id="coordinates" latitude={birth.latitude} longitude={birth.longitude} copy={copy}
                   invalid={error === 'coordinates'} onChange={coordinates => { setBirth(current => ({ ...current, ...coordinates })); setError('') }} />
-                <details className="timezone-details"><summary>{copy.timeZone} <small>({copy.optional})</small></summary>
+                <details className="disclosure timezone-details">
+                  <summary><span>{copy.timeZone} <small>({copy.optional})</small></span></summary>
                   <label className="visually-hidden" htmlFor="timeZone">{copy.timeZone}</label>
                   <input {...field('timeZone')} lang="en" placeholder={suggestedZone || copy.automatic} aria-describedby="time-zone-hint" autoCapitalize="none" spellCheck={false} />
                   <p className="hint" id="time-zone-hint">{copy.timeZoneHint}</p>
@@ -393,8 +419,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   <AyanamsaOptions copy={copy} customs={customAyanamsas} />
                 </select>
               </div>
-              {isHoroscope && <details className="family-fields">
-                <summary>{copy.familyDetails} <small>({copy.optional})</small></summary>
+              {isHoroscope && <details className="disclosure family-fields">
+                <summary><span>{copy.familyDetails} <small>({copy.optional})</small></span></summary>
                 <div className="field-pair">
                   {familyFields.map((name) => <div key={name}>
                     <label htmlFor={name}>{copy[name]}</label><input {...field(name)} lang={language} maxLength={120} />
@@ -410,7 +436,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   </div>
                 </div>
               </details>}
-              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href="#settings">{copy.settings}</a></>
+              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href={withBackLink('#settings', pageHash)}>{copy.settings}</a></>
                 : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
               <button className="button primary" type="submit" disabled={generating}>
                 {generating ? copy.working : copy[mode === 'panchanga' ? 'calculatePanchanga' : 'generate']}
@@ -421,16 +447,18 @@ export default function App({ appearance }: { appearance: Appearance }) {
               </button>
             </div>
           </form>
-          {report && <Report key={`${report.mode}:${report.birth.instant.toISOString()}`} report={report}
+          {visibleReport && <Report key={`${visibleReport.mode}:${visibleReport.birth.instant.toISOString()}`} report={visibleReport}
             language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} chartStyle={chartStyle} reportRef={reportRef} />}
         </div>
-      </main>
+      </AppPage>
+      {mobile && <SiteNavigation language={language} active={activeTab} activeIsPage={activeTabIsPage} mobile />}
       <footer className="site-footer">
         <div className="shell footer-content">
           <p><strong>{copy.privacyLocalData}</strong> {copy.privacyLocalCalculations}</p>
           <p className="footer-license">
             <span>© {formatDigits('2026')} {copy.brand}</span>
-            <a href="#calculations" aria-current={showConventions ? 'page' : undefined}>{copy.calculationConventions}</a>
+            <a href={showConventions ? '#calculations' : withBackLink('#calculations', pageHash)}
+              aria-current={showConventions ? 'page' : undefined}>{copy.calculationConventions}</a>
             <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a>
             <a className="footer-github" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={copy.githubLink}>GitHub</a>
           </p>

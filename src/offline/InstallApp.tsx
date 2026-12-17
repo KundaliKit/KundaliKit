@@ -56,7 +56,7 @@ export default function InstallApp({ copy, offline }: { copy: MessageCopy; offli
     <div id="install-options" className="appearance-panel install-panel" popover="auto">
       <h2>{label}</h2>
       {showAppleInstructions ? <p>{copy.installApple}</p> : <p role="status">{status}</p>}
-      {!showAppleInstructions && !installed && offline === 'ready' && (prompt
+      {!showAppleInstructions && !installed && (prompt
         ? <button className="button" type="button" onClick={() => void install()}>{copy.installApp}</button>
         : <p>{copy.installBrowser}</p>)}
     </div>

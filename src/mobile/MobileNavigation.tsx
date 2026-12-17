@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react'
+import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
+import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
+import type { Digits } from '../settings/settings.ts'
+import { messages, type Language } from '../shared/language.ts'
+import AppPage from '../shared/AppPage.tsx'
+import { mobileMessages } from './mobileLanguage.ts'
+import { withBackLink } from './mobileRoute.ts'
+
+const paths = {
+  home: 'm3 10 9-7 9 7v10H3zm6 10v-6h6v6',
+  panchanga: 'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
+  calendar: 'M4 5h16v15H4zm0 5h16M8 3v4m8-4v4m-8 7h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+  horoscope: 'M3 3h18v18H3zm0 9 9-9 9 9-9 9zM3 3l18 18M21 3 3 21',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  pin: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Zm-7-2a2 2 0 1 0 .01 4A2 2 0 0 0 12 8Z',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
+  planets: 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM3 15c-1-2 3-5 8-7s10-3 10-1-3 5-8 7-9 3-10 1Z',
+  right: 'm9 6 6 6-6 6',
+  left: 'm15 6-6 6 6 6',
+  sunrise: 'M3 18h18M4 14h2m12 0h2m-8-9v2m-6 1 2 2m10-2-2 2M7 15a5 5 0 0 1 10 0',
+  sunset: 'M3 18h18M4 14h2m12 0h2M7 15a5 5 0 0 1 10 0M12 3v5m-2-2 2 2 2-2',
+  settings: 'M9 4h6l1 3 3 1 2 4-2 4-3 1-1 3H9l-1-3-3-1-2-4 2-4 3-1zm3 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+} as const
+
+export type MobileIconName = keyof typeof paths
+
+export function MobileIcon({ name }: { name: MobileIconName }) {
+  return <svg className="mobile-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+    strokeWidth={name === 'more' ? 3.5 : 1.65} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={paths[name]} />
+  </svg>
+}
+
+export function SiteNavigation({ language, active, activeIsPage, mobile = false }:
+  { language: Language; active: string; activeIsPage: boolean; mobile?: boolean }) {
+  const words = mobileMessages[language]
+  const tabs = [
+    ['home', '#home', words.home], ['panchanga', '#panchang', words.panchanga], ['calendar', '#calendar', words.calendar],
+    ['horoscope', '#horoscope', messages[language].horoscope], ['more', '#more', words.more],
+  ] as const
+  return <nav className={mobile ? 'mobile-nav' : 'site-nav'} aria-label={words.navigation}>
+    {tabs.map(([id, href, label]) => <a key={id} href={href}
+      aria-current={active === id ? (activeIsPage ? 'page' : 'location') : undefined}>
+      {mobile && <span className="mobile-nav-icon"><MobileIcon name={id} /></span>}<span>{label}</span>
+    </a>)}
+  </nav>
+}
+
+export function MobileLink({ href, icon, children }: { href: string; icon: MobileIconName; children: ReactNode }) {
+  return <a className="mobile-list-link" href={href}>
+    <span className="mobile-list-icon"><MobileIcon name={icon} /></span>
+    <span>{children}</span><MobileIcon name="right" />
+  </a>
+}
+
+export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
+  { language: Language; digits: Digits; dailyLocation: DailyLocationSelection; repositoryUrl: string }) {
+  const copy = messages[language]
+  const words = mobileMessages[language]
+  return <AppPage title={words.more} className="more-page">
+    <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+    <div className="more-groups">
+      <section aria-labelledby="more-tools">
+        <h2 id="more-tools">{words.tools}</h2>
+        <div className="panel mobile-link-list">
+          <MobileLink href="#panchanga-report" icon="panchanga">{copy.calculatePanchanga}</MobileLink>
+          <MobileLink href={withBackLink('#clock', '#more')} icon="clock">{words.clock}</MobileLink>
+          <MobileLink href="#planets" icon="planets">{copy.positions}</MobileLink>
+          <MobileLink href="#ghati" icon="clock">{ghatiMessages[language].title}</MobileLink>
+        </div>
+      </section>
+      <section aria-labelledby="more-preferences">
+        <h2 id="more-preferences">{words.preferences}</h2>
+        <div className="panel mobile-link-list">
+          <MobileLink href="#settings" icon="settings">{copy.settings}</MobileLink>
+          <MobileLink href="#calculations" icon="horoscope">{copy.calculationConventions}</MobileLink>
+        </div>
+      </section>
+    </div>
+    <footer className="mobile-note mobile-more-footer">
+      <p>{copy.privacyLocalCalculations}</p>
+      <div><a href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={copy.githubLink}>GitHub</a>
+        <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a></div>
+    </footer>
+  </AppPage>
+}
