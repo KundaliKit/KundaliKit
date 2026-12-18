@@ -70,7 +70,6 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
       <section aria-labelledby="more-tools">
         <h2 id="more-tools">{words.tools}</h2>
         <div className="panel mobile-link-list">
-          <MobileLink href="#panchanga-report" icon="panchanga">{copy.calculatePanchanga}</MobileLink>
           <MobileLink href={withBackLink('#clock', '#more')} icon="clock">{words.clock}</MobileLink>
           <MobileLink href="#planets" icon="planets">{copy.positions}</MobileLink>
         </div>

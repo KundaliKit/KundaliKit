@@ -1,5 +1,6 @@
 :root {
   font-family: var(--font-ui);
+  font-weight: 500;
   color: var(--ink);
   background: var(--canvas);
   scrollbar-gutter: stable;
@@ -115,7 +116,7 @@ main.shell { --page-bottom-padding: 42px; padding-block: clamp(20px, 3.2vw, 36px
 .clock-fields select { width: auto; max-width: 100%; }
 .location-fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 13px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-muted); }
 label, .field-label { display: block; margin-bottom: 5px; color: var(--ink); font-size: .86rem; line-height: 1.45; font-weight: 650; }
-label small, .family-fields summary small { color: var(--muted); font-size: .85em; font-weight: 400; }
+label small, .family-fields summary small { color: var(--muted); font-size: .85em; font-weight: 500; }
 input, select { display: block; width: 100%; min-width: 0; block-size: var(--control-height); padding: 8px 10px; border: 1px solid var(--control-line); border-radius: var(--radius); background-color: var(--control); color: var(--ink); font-size: 1rem; }
 select { appearance: none; padding-inline-end: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23777' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
 input::placeholder { color: color-mix(in srgb, var(--muted) 58%, transparent); opacity: 1; }
@@ -136,7 +137,7 @@ input::-webkit-datetime-edit { padding: 0; }
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: var(--control-height); color: var(--ink); font-size: .86rem; font-weight: 650;
 }
-.timezone-details summary small { color: var(--muted); font-size: .85em; font-weight: 400; }
+.timezone-details summary small { color: var(--muted); font-size: .85em; font-weight: 500; }
 .timezone-details input { margin-top: 4px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .family-fields .field-pair { margin-block: 4px 12px; }
@@ -176,7 +177,7 @@ input::-webkit-datetime-edit { padding: 0; }
 .accuracy-table table { table-layout: fixed; }
 .accuracy-table :is(th, td) { position: static; padding: 8px clamp(4px, 1.4vw, 12px); white-space: normal; overflow-wrap: anywhere; vertical-align: top; box-shadow: none; }
 .accuracy-table thead th:first-child { width: 52%; position: static; box-shadow: none; }
-.accuracy-table small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; }
+.accuracy-table small { display: block; margin-top: 3px; color: var(--muted); font-weight: 500; }
 .settings-page { max-width: 62rem; }
 .settings-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .settings-field-note { grid-column: 1 / -1; margin: 0; }
@@ -239,7 +240,7 @@ input::-webkit-datetime-edit { padding: 0; }
 .facts > div { min-width: 0; padding: 12px 14px; background: var(--surface-muted); }
 .facts dt { margin-bottom: 3px; color: var(--muted); font-size: .77rem; }
 .facts dd { overflow-wrap: anywhere; font-size: .89rem; font-weight: 650; }
-.facts dd small { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 500; }
+.facts dd small { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 600; }
 .birth-basics > h3, .screen-family > h3 { margin-top: 0; }
 .birth-basics + .screen-family { margin-block-start: var(--report-card-gap); }
 .birth-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
@@ -266,7 +267,7 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
 .dasha-convention { margin: -5px 0 12px; }
 .dasha + .dasha { margin-block-start: var(--report-card-gap); }
 .dasha h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; margin-bottom: 6px; }
-.dasha small { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.dasha small { color: var(--muted); font-size: .8rem; font-weight: 600; }
 
 @supports (grid-template-rows: subgrid) {
   .birth-when > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; }
@@ -348,7 +349,7 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
 .saved-place-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .saved-place-actions .icon-button { display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0; }
 .saved-place-name, .saved-place-coordinates { display: block; overflow-wrap: anywhere; }
-.saved-place-coordinates { color: var(--muted); font-size: .78rem; font-weight: 400; overflow-wrap: anywhere; }
+.saved-place-coordinates { color: var(--muted); font-size: .78rem; font-weight: 500; overflow-wrap: anywhere; }
 .default-place-button[aria-pressed='true'] { border-color: var(--accent-outline); background: var(--accent-soft); }
 .dasha table { width: auto; min-width: min(100%, 32rem); }
 @media (max-width: 560px) {

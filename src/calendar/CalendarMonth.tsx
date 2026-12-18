@@ -72,15 +72,11 @@ export default function CalendarMonth({ language, digits, timeFormat, location, 
   }
 
   return <section className="calendar-month-section" aria-labelledby="calendar-month-title">
+      <h2 id="calendar-month-title" className="visually-hidden" aria-live="polite">{monthLabel}</h2>
       <div className="panel calendar-toolbar">
-        <div className="calendar-month-navigation">
+        <form className="calendar-jump" onSubmit={jumpToMonth}>
           <button type="button" className="button calendar-arrow" aria-label={calendar.previous} title={calendar.previous}
             disabled={month.equals(firstMonth)} onClick={() => changeMonth(month.subtract({ months: 1 }))}><MobileIcon name="left" /></button>
-          <h2 id="calendar-month-title" aria-live="polite">{monthLabel}</h2>
-          <button type="button" className="button calendar-arrow" aria-label={calendar.next} title={calendar.next}
-            disabled={month.equals(lastMonth)} onClick={() => changeMonth(month.add({ months: 1 }))}><MobileIcon name="right" /></button>
-        </div>
-        <form className="calendar-jump" onSubmit={jumpToMonth}>
           <label>
             <span className="visually-hidden">{calendar.month}</span>
             <select value={monthDraft ?? month.month} onChange={event => setMonthDraft(Number(event.target.value))}>
@@ -93,6 +89,8 @@ export default function CalendarMonth({ language, digits, timeFormat, location, 
               aria-invalid={invalidYear || undefined} aria-describedby={invalidYear ? 'calendar-year-error' : undefined}
               onChange={event => { setYearDraft(event.target.value); setInvalidYear(false) }} />
           </label>
+          <button type="button" className="button calendar-arrow" aria-label={calendar.next} title={calendar.next}
+            disabled={month.equals(lastMonth)} onClick={() => changeMonth(month.add({ months: 1 }))}><MobileIcon name="right" /></button>
           <div className="calendar-jump-actions">
             <button type="submit" className="button">{calendar.go}</button>
             <button type="button" className="button" onClick={() => changeMonth(monthFor(today))}>{calendar.today}</button>

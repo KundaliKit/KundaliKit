@@ -29,7 +29,7 @@ export function withBackLink(href: string, back: string) {
 }
 
 const appRoutes = new Set(['home', 'panchang', 'horoscope', 'more', 'clock', 'planets',
-  'panchanga-report', 'ghati', 'location', 'settings', 'calculations'])
+  'ghati', 'location', 'settings', 'calculations'])
 
 export function backLink(hash: string, fallback: string) {
   const back = new URLSearchParams(hash.split('?')[1]).get('back')

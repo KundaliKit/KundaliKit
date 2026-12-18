@@ -169,9 +169,6 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       {!!moment && <div className="panel mobile-link-list">
         <MobileLink href={detailLink(planetHref)} icon="planets">{copy.positions}</MobileLink>
       </div>}
-      <div className="panel mobile-link-list">
-        <MobileLink href={detailLink('#panchanga-report')} icon="panchanga">{copy.calculatePanchanga}</MobileLink>
-      </div>
     </>}
 
     {view === 'clock' && timing && <>

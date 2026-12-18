@@ -75,8 +75,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const showMore = route === 'more'
   const astroView = route === 'panchang' || route === 'clock' || route === 'planets' ? route
     : route === 'home' || !isAppRoute(route) ? 'home' : null
-  const mode: ReportMode = route === 'panchanga-report' ? 'panchanga' : 'horoscope'
-  const hiddenCalculator = route !== 'horoscope' && route !== 'panchanga-report'
+  const mode: ReportMode = 'horoscope'
+  const hiddenCalculator = route !== 'horoscope'
   const activeTab = astroView === 'home' ? 'home' : astroView === 'panchang' || (astroView === 'planets' && subroute === 'panchang') ? 'panchanga'
     : showGhati ? 'ghati' : route === 'horoscope' ? 'horoscope' : 'more'
   const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showGhati || route === 'horoscope' || showMore
@@ -87,12 +87,12 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const fallbackBack = showLocation ? locationBack
     : astroView === 'planets' && subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
       : astroView === 'planets' && subroute === 'clock' ? '#clock'
-        : ['planets', 'settings', 'calculations', 'panchanga-report'].includes(route) ? '#more' : '#home'
+        : ['planets', 'settings', 'calculations'].includes(route) ? '#more' : '#home'
   const backHref = backLink(pageHash, fallbackBack)
   const pageTitle = showSettings ? copy.settings : showGhati ? ghati.title
     : showConventions ? copy.calculationConventions : showLocation ? mobileCopy.changeLocation : showMore ? mobileCopy.more
       : astroView === 'panchang' ? mobileCopy.panchanga : astroView === 'clock' ? mobileCopy.clock : astroView === 'planets' ? copy.positions
-        : route === 'horoscope' ? copy.horoscope : route === 'panchanga-report' ? copy.calculatePanchanga : ''
+        : route === 'horoscope' ? copy.horoscope : ''
   const savedDefaultPlace = places.find(item => item.place === defaultPlace)
   const selectedDailyPlace = dailyPlace ?? savedDefaultPlace
   const resolvedDailyLocation = useMemo(() => readDailyLocation(selectedDailyPlace), [selectedDailyPlace])
@@ -100,7 +100,6 @@ export default function App({ appearance }: { appearance: Appearance }) {
     place: selectedDailyPlace ?? emptyPlace, location: resolvedDailyLocation, places, onApply: changeDailyPlace,
   }
   const visibleReport = report?.mode === mode ? report : null
-  const isHoroscope = mode === 'horoscope'
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
   const loadingPage = <main className="shell app-page" role="status">{copy.working}</main>
 
@@ -367,25 +366,25 @@ export default function App({ appearance }: { appearance: Appearance }) {
       {showConventions && <Suspense fallback={loadingPage}>
         <CalculationConventions language={language} formatDigits={formatDigits} />
       </Suspense>}
-      <AppPage key={mode} title={isHoroscope ? copy.title : copy.calculatePanchanga}
-        description={isHoroscope ? copy.intro : copy.panchangaIntro} hidden={hiddenCalculator}>
+      <AppPage key={mode} title={copy.title}
+        description={copy.intro} hidden={hiddenCalculator}>
         <div className={`workspace${visibleReport ? "" : " workspace-empty"}`}>
           <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
-            <div className="form-heading"><h2>{isHoroscope ? copy.birthDetails : copy.panchangaDetails}</h2>
+            <div className="form-heading"><h2>{copy.birthDetails}</h2>
               <button className="button secondary" type="button" disabled={generating} onClick={generateNow}>{copy.currentTime}</button>
             </div>
             <div className="form-fields">
-              {isHoroscope && <div>
+              <div>
                 <label htmlFor="name">{copy.name} <small>({copy.optional})</small></label>
                 <input {...field('name')} lang={language} autoComplete="off" placeholder={copy.nameHint} maxLength={120} />
-              </div>}
+              </div>
 
               <div className="field-pair birth-when">
-                <div><label htmlFor="date">{isHoroscope ? copy.date : copy.panchangaDate}</label>
+                <div><label htmlFor="date">{copy.date}</label>
                   <DateInput value={birth.date} format={dateFormat} locale={`${language}-IN-u-nu-${digits}`} invalid={error === 'date'} onChange={value => updateBirth('date', value)} />
                 </div>
                 <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
-                  <span className="field-label" id="time-label">{isHoroscope ? copy.time : copy.panchangaTime}</span>
+                  <span className="field-label" id="time-label">{copy.time}</span>
                   <ClockFields value={birth.clock} format={timeFormat} copy={copy} invalid={error === 'time'} onChange={clock => updateBirth('clock', clock)} />
                   <p className="hint" id="time-hint">{formatDigits(timeFormat === '12h' ? copy.clock12Hint : copy.clockHint)}</p>
                 </div>
@@ -396,7 +395,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   setBirth(current => ({ ...current, place: value, latitude: '', longitude: '', timeZone: '' }))
                   setError('')
                 }}
-                  onSelect={selectPlace} copy={copy} label={isHoroscope ? copy.place : copy.panchangaPlace} />
+                  onSelect={selectPlace} copy={copy} label={copy.place} />
                 <CoordinatesInput id="coordinates" latitude={birth.latitude} longitude={birth.longitude} copy={copy}
                   invalid={error === 'coordinates'} onChange={coordinates => { setBirth(current => ({ ...current, ...coordinates })); setError('') }} />
                 <details className="disclosure timezone-details">
@@ -413,7 +412,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   <AyanamsaOptions copy={copy} customs={customAyanamsas} />
                 </select>
               </div>
-              {isHoroscope && <details className="disclosure family-fields">
+              <details className="disclosure family-fields">
                 <summary><span>{copy.familyDetails} <small>({copy.optional})</small></span></summary>
                 <div className="field-pair">
                   {familyFields.map((name) => <div key={name}>
@@ -429,11 +428,11 @@ export default function App({ appearance }: { appearance: Appearance }) {
                     </select>
                   </div>
                 </div>
-              </details>}
+              </details>
               {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href={withBackLink('#settings', pageHash)}>{copy.settings}</a></>
                 : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
               <button className="button primary" type="submit" disabled={generating}>
-                {generating ? copy.working : copy[mode === 'panchanga' ? 'calculatePanchanga' : 'generate']}
+                {generating ? copy.working : copy.generate}
                 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 12h18m-7-7 7 7-7 7" />

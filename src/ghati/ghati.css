@@ -6,7 +6,7 @@
 .ghati-readings dt { color: var(--muted); font-size: .8rem; }
 .ghati-readings dd { margin-top: 2px; font-weight: 650; }
 .ghati-readings time { font-size: clamp(1.4rem, 3vw, 2rem); font-variant-numeric: tabular-nums; }
-.ghati-readings small { display: block; color: var(--muted); font-weight: 500; }
+.ghati-readings small { display: block; color: var(--muted); font-weight: 600; }
 .ghati-form { display: grid; gap: 14px; margin-top: 16px; }
 .ghati-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .ghati-actions .hint { margin: 0; }
