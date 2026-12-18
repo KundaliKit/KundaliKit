@@ -287,8 +287,8 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
 }
 
 @media (max-width: 560px) {
-  :root { --header-height: 58px; }
-  .header-content { gap: 7px; padding-block: 6px; }
+  :root { --header-height: 50px; }
+  .header-content { gap: 7px; padding-block: 3px; }
   .header-actions { gap: 6px; flex-shrink: 0; }
   .header-actions .github-link { display: none; }
   .footer-github { display: inline; }
