@@ -42,8 +42,10 @@ export default function InstallApp({ copy, offline }: { copy: MessageCopy; offli
     }
   }
 
-  const label = installed ? copy.offlineAccess : copy.installApp
-  const showAppleInstructions = !installed && isAppleMobile()
+  if (installed) return null
+
+  const label = copy.installApp
+  const showAppleInstructions = isAppleMobile()
   const status = offline === 'ready' ? copy.offlineReady
     : offline === 'preparing' ? copy.offlinePreparing : copy.offlineUnavailable
 
@@ -56,7 +58,7 @@ export default function InstallApp({ copy, offline }: { copy: MessageCopy; offli
     <div id="install-options" className="appearance-panel install-panel" popover="auto">
       <h2>{label}</h2>
       {showAppleInstructions ? <p>{copy.installApple}</p> : <p role="status">{status}</p>}
-      {!showAppleInstructions && !installed && (prompt
+      {!showAppleInstructions && (prompt
         ? <button className="button" type="button" onClick={() => void install()}>{copy.installApp}</button>
         : <p>{copy.installBrowser}</p>)}
     </div>
