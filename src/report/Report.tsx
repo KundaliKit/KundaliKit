@@ -5,11 +5,9 @@ import { calculateDailyPanchanga, calculatePanchangaMoment } from '../astro/panc
 import DailyPanchangaCard from '../mobile/DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from '../mobile/DailyPanchangaTimeline.tsx'
 import { MobileIcon } from '../mobile/MobileNavigation.tsx'
-import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
-import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
+import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
-import { formatHorizonTime, formatHorizonTimes } from '../shared/horizonTime.ts'
 import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
 import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
@@ -155,7 +153,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const words = terms[language]
   const birthWords = birthPanchangaWords[language]
   const sunriseCopy = birthWords.sunriseNote
-  const { input, birth, panchanga, ayanamsa } = report
+  const { input, birth } = report
   const isHoroscope = report.mode === 'horoscope'
   const locale = `${language}-IN-u-nu-${digits}`
   const number = new Intl.NumberFormat(locale)
@@ -164,7 +162,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const date = Temporal.PlainDate.from(input.date)
   const localTime = Temporal.PlainTime.from(input.time)
   const atReportLocation = (value: Date) => Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
-  const riseSetTimes = (events: Date[]) => formatHorizonTimes(events, birth.timeZone, locale, timeFormat, copy.noRiseSet)
   const sunriseNote = <div className="sunrise-note">
     <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
     <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
@@ -178,8 +175,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
       location,
     }
   }, [report])
-  const ghatiTiming = report.mode === 'panchanga' ? report.ghatiTiming : null
-  const ghatiSunriseLocal = ghatiTiming && atReportLocation(ghatiTiming.sunrise)
   const dashaDate = (value: Date) => {
     const local = atReportLocation(value)
     return `${formatDateParts(local, dateFormat, locale)} ${formatClockTime(local.toPlainTime(), locale, timeFormat)}`
@@ -277,33 +272,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           <DailyPanchangaTimeline day={dayDetails.day} date={date} timeZone={birth.timeZone} language={language}
             locale={locale} timeFormat={timeFormat} now={null} />
         </>}
-        <Facts className="panchanga-facts" entries={[
-          [copy.tithi, `${words.tithis[panchanga.tithi === 29 ? 15 : panchanga.tithi % 15]} (${decimal.format(panchanga.tithiValue)})`],
-          [copy.nakshatra, <>
-            {words.nakshatras[panchanga.nakshatra]} ({decimal.format(panchanga.nakshatraValue)})
-            <small>{copy.pada} {number.format(panchanga.pada)}</small>
-          </>],
-          [copy.yoga, `${words.yogas[panchanga.yoga]} (${decimal.format(panchanga.yogaValue)})`],
-          [copy.karana, words.karanas[panchanga.karana]],
-          [copy.moonSign, `${words.signs[panchanga.sign]} (${decimal.format(panchanga.rasiValue)})`],
-        ]} />
-        <div className="panchanga-timing">
-          <Facts className="panchanga-facts" entries={[
-            [birthWords.geometricSunrise, riseSetTimes(report.geometricSunrises)],
-            [birthWords.ghatiVighati, ghatiTiming && ghatiSunriseLocal ? <>
-              {formatGhatiTime(ghatiTiming.elapsedGhatis, language, locale)}
-              {(!date.equals(ghatiSunriseLocal.toPlainDate()) || report.geometricSunrises.length > 1) && (
-                <small>{formatDateParts(ghatiSunriseLocal, dateFormat, locale)} · {formatHorizonTime(ghatiTiming.sunrise, birth.timeZone, locale, timeFormat)}</small>
-              )}
-            </> : birthWords.unavailable],
-          ]} />
-          {sunriseNote}
-        </div>
-        <Facts className="context-facts" entries={[
-          [copy.method, `${ayanamsaLabel(copy, input.method)} · ${angle(ayanamsa)}`],
-          [copy.latitude, angle(birth.latitude)], [copy.longitude, angle(birth.longitude)],
-          [copy.utcOffset, `UTC${birth.offset}`],
-        ]} />
         </>}
         {familyDetails && <div className="screen-family">{familyDetails}</div>}
         {isHoroscope && <div className="charts chart-preview">{report.charts.filter(({ division }) => division === 1 || division === 9).map(vargaChart)}</div>}

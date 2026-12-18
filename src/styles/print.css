@@ -52,7 +52,7 @@
   .report-section { display: block; padding: 0; }
   .report-section + .report-section { margin-top: 24px; }
   .report-section h3 { margin-bottom: 7pt; }
-  .birth-basics, .panchanga-timing { break-inside: avoid; }
+  .birth-basics { break-inside: avoid; }
   .birth-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .facts > div { padding: 4pt 6pt; }
   .birth-facts > div { padding: 3pt 6pt; }

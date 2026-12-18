@@ -11,7 +11,7 @@ export const mobileMessages = {
     dailyPeriods: 'Daily Periods', monthYear: (month: string, year: string) => `${month} Masa · ${year} Samvatsara`,
     sunriseSummary: 'Panchanga at Sunrise',
     periods: { rahu: 'Rahu Kala', yamaganda: 'Yamaganda', gulika: 'Gulika Kala', brahma: 'Brahma Muhurta', abhijit: 'Abhijit Muhurta' },
-    calendar: 'Calendar', monthView: 'Month', dayList: 'Daily List',
+    monthView: 'Month', dayList: 'Daily List',
   },
   hi: {
     home: 'होम', todayPanchanga: 'आज का पंचांग', panchanga: 'पंचांग', clock: 'वैदिक घड़ी',
@@ -25,7 +25,7 @@ export const mobileMessages = {
     dailyPeriods: 'दैनिक काल', monthYear: (month: string, year: string) => `${month} मास · ${year} संवत्सर`,
     sunriseSummary: 'सूर्योदय का पंचांग',
     periods: { rahu: 'राहु काल', yamaganda: 'यमगंड', gulika: 'गुलिक काल', brahma: 'ब्रह्म मुहूर्त', abhijit: 'अभिजीत मुहूर्त' },
-    calendar: 'कैलेंडर', monthView: 'महीना', dayList: 'दैनिक सूची',
+    monthView: 'महीना', dayList: 'दैनिक सूची',
   },
   kn: {
     home: 'ಮುಖಪುಟ', todayPanchanga: 'ಇಂದಿನ ಪಂಚಾಂಗ', panchanga: 'ಪಂಚಾಂಗ', clock: 'ವೈದಿಕ ಗಡಿಯಾರ',
@@ -39,6 +39,6 @@ export const mobileMessages = {
     dailyPeriods: 'ದೈನಂದಿನ ಕಾಲ', monthYear: (month: string, year: string) => `${month} ಮಾಸ · ${year} ಸಂವತ್ಸರ`,
     sunriseSummary: 'ಸೂರ್ಯೋದಯದ ಪಂಚಾಂಗ',
     periods: { rahu: 'ರಾಹು ಕಾಲ', yamaganda: 'ಯಮಗಂಡ', gulika: 'ಗುಳಿಕ ಕಾಲ', brahma: 'ಬ್ರಹ್ಮ ಮುಹೂರ್ತ', abhijit: 'ಅಭಿಜೀತ ಮುಹೂರ್ತ' },
-    calendar: 'ಕ್ಯಾಲೆಂಡರ್', monthView: 'ತಿಂಗಳು', dayList: 'ದಿನಗಳ ಪಟ್ಟಿ',
+    monthView: 'ತಿಂಗಳು', dayList: 'ದಿನಗಳ ಪಟ್ಟಿ',
   },
 }

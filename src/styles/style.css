@@ -240,7 +240,6 @@ input::-webkit-datetime-edit { padding: 0; }
 .facts dt { margin-bottom: 3px; color: var(--muted); font-size: .77rem; }
 .facts dd { overflow-wrap: anywhere; font-size: .89rem; font-weight: 650; }
 .facts dd small { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 500; }
-.panchanga-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .birth-basics > h3, .screen-family > h3 { margin-top: 0; }
 .birth-basics + .screen-family { margin-block-start: var(--report-card-gap); }
 .birth-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
@@ -249,11 +248,9 @@ input::-webkit-datetime-edit { padding: 0; }
 .sunrise-note p + p { margin-block-start: 4px; }
 .sunrise-note strong { color: var(--ink); font-weight: 650; }
 .chart-note { margin-block-start: 6px; color: var(--muted); font-size: .77rem; line-height: 1.4; }
-.context-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.context-facts div { background: var(--surface); }
 .family-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .family-facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.facts + :is(.facts, .table-wrap, .panchanga-timing), .panchanga-timing + .facts { margin-block-start: var(--report-card-gap); }
+.facts + :is(.facts, .table-wrap) { margin-block-start: var(--report-card-gap); }
 .sky-explorer > .hint { margin: 0; padding: var(--report-card-gap) var(--panel-padding); }
 .table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .87rem; font-variant-numeric: tabular-nums; }

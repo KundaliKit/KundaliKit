@@ -15,10 +15,12 @@ const paths = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   pin: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Zm-7-2a2 2 0 1 0 .01 4A2 2 0 0 0 12 8Z',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
+  ghati: 'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9m10-18c0 5-5 6-5 9s5 4 5 9',
   convert: 'M7 3 3 7l4 4M3 7h14m0 6 4 4-4 4m4-4H7',
   planets: 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM3 15c-1-2 3-5 8-7s10-3 10-1-3 5-8 7-9 3-10 1Z',
   right: 'm9 6 6 6-6 6',
   down: 'm6 9 6 6 6-6',
+  up: 'm6 15 6-6 6 6',
   left: 'm15 6-6 6 6 6',
   sunrise: 'M3 18h18M4 14h2m12 0h2m-8-9v2m-6 1 2 2m10-2-2 2M7 15a5 5 0 0 1 10 0',
   sunset: 'M3 18h18M4 14h2m12 0h2M7 15a5 5 0 0 1 10 0M12 3v5m-2-2 2 2 2-2',
@@ -40,7 +42,7 @@ export function SiteNavigation({ language, active, activeIsPage, mobile = false 
   { language: Language; active: string; activeIsPage: boolean; mobile?: boolean }) {
   const words = mobileMessages[language]
   const tabs = [
-    ['home', '#home', words.home], ['panchanga', '#panchang', words.panchanga], ['calendar', '#calendar', words.calendar],
+    ['home', '#home', words.home], ['panchanga', '#panchang', words.panchanga], ['ghati', '#ghati', ghatiMessages[language].ghati],
     ['horoscope', '#horoscope', messages[language].horoscope], ['more', '#more', words.more],
   ] as const
   return <nav className={mobile ? 'mobile-nav' : 'site-nav'} aria-label={words.navigation}>
@@ -71,7 +73,6 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
           <MobileLink href="#panchanga-report" icon="panchanga">{copy.calculatePanchanga}</MobileLink>
           <MobileLink href={withBackLink('#clock', '#more')} icon="clock">{words.clock}</MobileLink>
           <MobileLink href="#planets" icon="planets">{copy.positions}</MobileLink>
-          <MobileLink href="#ghati" icon="convert">{ghatiMessages[language].title}</MobileLink>
         </div>
       </section>
       <section aria-labelledby="more-preferences">

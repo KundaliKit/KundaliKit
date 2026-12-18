@@ -13,7 +13,6 @@ import AppPage from './shared/AppPage.tsx'
 import { monitorAppUpdates, refreshForBuild, type AppAvailability } from './shared/appUpdates.ts'
 import InstallApp from './offline/InstallApp.tsx'
 import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
-import { calendarMessages } from './calendar/calendarLanguage.ts'
 import { ghatiMessages } from './ghati/ghatiLanguage.ts'
 import PlaceSearch from './calculator/PlaceSearch.tsx'
 import Report from './report/Report.tsx'
@@ -32,7 +31,7 @@ const familyFields = ['father', 'mother', 'gotra'] as const
 const repositoryUrl = 'https://github.com/KundaliKit/KundaliKit'
 type BirthForm = typeof emptyBirth & { method: string }
 type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
-const PanchangaCalendar = lazy(() => import('./calendar/PanchangaCalendar.tsx'))
+const LocationPage = lazy(() => import('./calculator/LocationPage.tsx'))
 const GhatiCalculator = lazy(() => import('./ghati/GhatiCalculator.tsx'))
 const CalculationConventions = lazy(() => import('./conventions/CalculationConventions.tsx'))
 const MobileAstro = lazy(() => import('./mobile/MobileAstro.tsx'))
@@ -66,12 +65,10 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const headerRef = useRef<HTMLElement>(null)
   const reportRef = useRef<HTMLElement>(null)
   const copy = messages[language]
-  const calendar = calendarMessages[language]
   const ghati = ghatiMessages[language]
   const mobileCopy = mobileMessages[language]
   const [route, subroute, routeDate, locationDate] = pageHash.slice(1).split('?')[0].split('/')
   const showSettings = route === 'settings'
-  const showCalendar = route === 'calendar'
   const showGhati = route === 'ghati'
   const showConventions = route === 'calculations'
   const showLocation = route === 'location'
@@ -81,8 +78,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const mode: ReportMode = route === 'panchanga-report' ? 'panchanga' : 'horoscope'
   const hiddenCalculator = route !== 'horoscope' && route !== 'panchanga-report'
   const activeTab = astroView === 'home' ? 'home' : astroView === 'panchang' || (astroView === 'planets' && subroute === 'panchang') ? 'panchanga'
-    : showCalendar ? 'calendar' : route === 'horoscope' ? 'horoscope' : 'more'
-  const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showCalendar || route === 'horoscope' || showMore
+    : showGhati ? 'ghati' : route === 'horoscope' ? 'horoscope' : 'more'
+  const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showGhati || route === 'horoscope' || showMore
   const locationBack = subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
     : subroute === 'planets' && routeDate === 'panchang' ? `#planets/panchang${parseMobileDate(locationDate) ? '/' + locationDate : ''}`
       : subroute === 'planets' && routeDate === 'clock' ? '#planets/clock'
@@ -90,9 +87,9 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const fallbackBack = showLocation ? locationBack
     : astroView === 'planets' && subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
       : astroView === 'planets' && subroute === 'clock' ? '#clock'
-        : ['planets', 'settings', 'calculations', 'ghati', 'panchanga-report'].includes(route) ? '#more' : '#home'
+        : ['planets', 'settings', 'calculations', 'panchanga-report'].includes(route) ? '#more' : '#home'
   const backHref = backLink(pageHash, fallbackBack)
-  const pageTitle = showSettings ? copy.settings : showCalendar ? calendar.title : showGhati ? ghati.title
+  const pageTitle = showSettings ? copy.settings : showGhati ? ghati.title
     : showConventions ? copy.calculationConventions : showLocation ? mobileCopy.changeLocation : showMore ? mobileCopy.more
       : astroView === 'panchang' ? mobileCopy.panchanga : astroView === 'clock' ? mobileCopy.clock : astroView === 'planets' ? copy.positions
         : route === 'horoscope' ? copy.horoscope : route === 'panchanga-report' ? copy.calculatePanchanga : ''
@@ -356,15 +353,12 @@ export default function App({ appearance }: { appearance: Appearance }) {
           method={resolveAyanamsa(defaultAyanamsa, customAyanamsas)} />
       </Suspense>}
       {showMore && <MoreTools language={language} digits={digits} dailyLocation={locationSelection} repositoryUrl={repositoryUrl} />}
-      {(showCalendar || showLocation) && <Suspense fallback={loadingPage}>
-        <PanchangaCalendar key={pageHash} language={language} digits={digits} timeFormat={timeFormat}
-          initialDate={showCalendar ? parseMobileDate(subroute) ?? undefined : undefined}
-          locationTitle={showLocation ? mobileCopy.changeLocation : undefined}
-          dailyLocation={showLocation ? { ...locationSelection, onApply: place => {
+      {showLocation && <Suspense fallback={loadingPage}>
+        <LocationPage key={pageHash} title={mobileCopy.changeLocation} language={language} digits={digits}
+          dailyLocation={{ ...locationSelection, onApply: place => {
             changeDailyPlace(place)
             goBack(backHref)
-          } } : locationSelection}
-          dayHref={showCalendar ? date => withBackLink(`#panchang/${date}`, `#calendar/${date}`) : undefined} />
+          } }} />
       </Suspense>}
       {showGhati && <Suspense fallback={loadingPage}>
         <GhatiCalculator dailyLocation={locationSelection} language={language}

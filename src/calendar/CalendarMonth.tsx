@@ -1,11 +1,9 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
-import { calculatePanchangaMonth } from '../astro/panchanga-calendar.ts'
-import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
+import { calculatePanchangaMonth, type CalendarLocation } from '../astro/panchanga-calendar.ts'
 import type { Digits, TimeFormat } from '../settings/settings.ts'
 import { asciiDigits } from '../shared/digits.ts'
-import AppPage from '../shared/AppPage.tsx'
 import type { Language } from '../shared/language.ts'
 import { mobileMessages } from '../mobile/mobileLanguage.ts'
 import { MobileIcon } from '../mobile/MobileNavigation.tsx'
@@ -23,14 +21,13 @@ function monthFor(date: Temporal.PlainDate) {
   return date.toPlainYearMonth()
 }
 
-export default function PanchangaCalendar({ language, digits, timeFormat, dailyLocation, initialDate, locationTitle, dayHref }:
-  { language: Language; digits: Digits; timeFormat: TimeFormat; dailyLocation: DailyLocationSelection;
-    initialDate?: Temporal.PlainDate; locationTitle?: string; dayHref?: (date: string) => string }) {
+export default function CalendarMonth({ language, digits, timeFormat, location, initialDate, selectedDate, dayHref }:
+  { language: Language; digits: Digits; timeFormat: TimeFormat; location: CalendarLocation;
+    initialDate: Temporal.PlainDate; selectedDate?: string; dayHref: (date: string) => string }) {
   const calendar = calendarMessages[language]
   const mobileCopy = mobileMessages[language]
-  const { location } = dailyLocation
-  const today = Temporal.Now.plainDateISO(location?.timeZone)
-  const [month, setMonth] = useState(() => monthFor(initialDate ?? today))
+  const today = Temporal.Now.plainDateISO(location.timeZone)
+  const [month, setMonth] = useState(() => monthFor(initialDate))
   const [yearDraft, setYearDraft] = useState<string | null>(null)
   const [monthDraft, setMonthDraft] = useState<number | null>(null)
   const [invalidYear, setInvalidYear] = useState(false)
@@ -50,12 +47,11 @@ export default function PanchangaCalendar({ language, digits, timeFormat, dailyL
   }, [])
 
   const days = useMemo(() => {
-    if (!location || locationTitle) return null
     try { return calculatePanchangaMonth(month, location) } catch (error) {
       console.error(error)
       return null
     }
-  }, [location, locationTitle, month])
+  }, [location, month])
 
   function changeMonth(next: Temporal.PlainYearMonth) {
     setMonth(next)
@@ -75,15 +71,7 @@ export default function PanchangaCalendar({ language, digits, timeFormat, dailyL
     changeMonth(Temporal.PlainYearMonth.from({ year, month: monthDraft ?? month.month }))
   }
 
-  return <AppPage title={locationTitle ?? calendar.title}
-    id={locationTitle ? 'location' : 'calendar'} className={locationTitle ? 'page-detail' : 'calendar-page'}>
-    <DailyLocationPanel {...dailyLocation} language={language} digits={digits}
-      label={locationTitle ? undefined : calendar.location} expanded={!!locationTitle}
-      onApply={(place, next) => {
-        if (!location && !initialDate) changeMonth(monthFor(Temporal.Now.plainDateISO(next.timeZone)))
-        dailyLocation.onApply(place, next)
-      }} />
-    {!locationTitle && location && <section className="calendar-month-section" aria-labelledby="calendar-month-title">
+  return <section className="calendar-month-section" aria-labelledby="calendar-month-title">
       <div className="panel calendar-toolbar">
         <div className="calendar-month-navigation">
           <button type="button" className="button calendar-arrow" aria-label={calendar.previous} title={calendar.previous}
@@ -121,9 +109,8 @@ export default function PanchangaCalendar({ language, digits, timeFormat, dailyL
         </div>
         <div className={compactMonth ? 'calendar-days-compact' : 'calendar-days-list'}>
           <CalendarDays days={days} language={language} locale={locale} timeFormat={timeFormat} timeZone={location.timeZone}
-            today={today.toString()} moonImage={moonImage} dayHref={dayHref} />
+            today={today.toString()} selected={selectedDate} moonImage={moonImage} dayHref={dayHref} />
         </div>
       </> : <p className="form-error" role="alert">{calendar.error}</p>}
-    </section>}
-  </AppPage>
+  </section>
 }

@@ -2,6 +2,13 @@ import { useEffect, useState, type MouseEvent } from 'react'
 
 const previousHashKey = 'kundaliPreviousHash'
 
+// The calendar now lives on the Panchanga page; keep older links and bookmarks working.
+function currentHash() {
+  const moved = location.hash.replace(/^#calendar(?=$|[/?])/, '#panchang')
+  if (moved !== location.hash) history.replaceState(history.state, '', moved)
+  return location.hash
+}
+
 function rememberPrevious(hash: string | null) {
   const state = history.state
   if (!Object.hasOwn(state ?? {}, previousHashKey)) {
@@ -10,10 +17,10 @@ function rememberPrevious(hash: string | null) {
 }
 
 export function useAppNavigation() {
-  const [pageHash, setPageHash] = useState(() => location.hash)
+  const [pageHash, setPageHash] = useState(currentHash)
 
   function showCurrentPage() {
-    setPageHash(location.hash)
+    setPageHash(currentHash())
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
 

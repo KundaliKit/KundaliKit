@@ -17,6 +17,7 @@
 .calendar-grid { margin: 0; padding: 0; list-style: none; }
 .calendar-day { min-width: 0; min-height: 132px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .calendar-day[aria-current='date'] { border-color: var(--accent-outline); background: var(--accent-soft); }
+.calendar-day[data-selected] { outline: 2px solid var(--accent); outline-offset: -1px; }
 .calendar-day-linked { position: relative; }
 .calendar-day-linked a { color: var(--ink); font-weight: 750; }
 .calendar-day-linked a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }

@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
 import { calculateBirthTiming } from '../astro/birth-panchanga.ts'
 import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
@@ -23,6 +23,8 @@ import { MobileIcon, MobileLink } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
 import { parseMobileDate, withBackLink } from './mobileRoute.ts'
 
+const CalendarMonth = lazy(() => import('../calendar/CalendarMonth.tsx'))
+
 const firstDate = Temporal.PlainDate.from({ year: minBirthYear, month: 1, day: 1 })
 const lastDate = Temporal.PlainDate.from({ year: maxBirthYear, month: 12, day: 31 })
 const clockModes = ['ghati', 'hora', 'kaala'] as const
@@ -43,6 +45,9 @@ interface Props {
 
 export default function MobileAstro({ view, pageHash, date: requestedDate, dailyLocation, language, digits, dateFormat, timeFormat, method }: Props) {
   const [now, setNow] = useState(Date.now)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const calendarId = useId()
+  const calendarToggle = useRef<HTMLButtonElement>(null)
   const words = mobileMessages[language]
   const copy = messages[language]
   const calendar = calendarMessages[language]
@@ -103,6 +108,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const planetHref = view === 'panchang' ? `#planets/panchang${parsedDate ? `/${dateKey}` : ''}` : '#planets/clock'
   const query = pageHash.split('?')[1]
   const dayHref = (day?: Temporal.PlainDate) => `#panchang${day ? `/${day}` : ''}${query ? `?${query}` : ''}`
+  const calendarDayHref = (isoDate: string) => dayHref(Temporal.PlainDate.from(isoDate))
   const title = view === 'home' ? words.todayPanchanga : view === 'panchang' ? words.panchanga : view === 'clock' ? words.clock : copy.positions
   const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
   const card = (view === 'home' || view === 'panchang') && location && moment && riseSet && epoch !== undefined
@@ -137,11 +143,25 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       <div className="mobile-date-controls">
         <a className="button" aria-label={words.previousDay} aria-disabled={date.equals(firstDate) || undefined}
           href={date.equals(firstDate) ? undefined : dayHref(date.subtract({ days: 1 }))}><MobileIcon name="left" /></a>
-        <a className="button mobile-date-link" href={detailLink(`#calendar/${dateKey}`)} aria-label={`${calendar.title} · ${shortDate}`}>
-          <MobileIcon name="calendar" />{shortDate}</a>
+        <button type="button" className="button mobile-date-link" ref={calendarToggle} aria-expanded={calendarOpen} aria-controls={calendarId}
+          aria-label={`${calendar.title} · ${shortDate}`} onClick={() => setCalendarOpen(open => !open)}>
+          <MobileIcon name="calendar" />{shortDate}<MobileIcon name={calendarOpen ? 'up' : 'down'} /></button>
         <a className="button" aria-label={words.nextDay} aria-disabled={date.equals(lastDate) || undefined}
           href={date.equals(lastDate) ? undefined : dayHref(date.add({ days: 1 }))}><MobileIcon name="right" /></a>
         {!current && <a className="button" href={dayHref()}>{calendar.today}</a>}
+      </div>
+      <div id={calendarId} className="calendar-disclosure" hidden={!calendarOpen}
+        // Choosing a day shows that day's Panchanga; modified clicks open it elsewhere and leave the calendar alone.
+        onClick={event => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          if (!(event.target as Element).closest('.calendar-day a')) return
+          setCalendarOpen(false)
+          calendarToggle.current?.focus({ preventScroll: true })
+        }}>
+        {calendarOpen && <Suspense fallback={<p className="panel mobile-inset" role="status">{copy.working}</p>}>
+          <CalendarMonth language={language} digits={digits} timeFormat={timeFormat} location={location}
+            initialDate={date} selectedDate={dateKey} dayHref={calendarDayHref} />
+        </Suspense>}
       </div>
       {card || <p className="panel mobile-inset">{calendar.skippedDate}</p>}
       {day && <DailyPanchangaTimeline day={day} date={date} timeZone={zone} language={language}

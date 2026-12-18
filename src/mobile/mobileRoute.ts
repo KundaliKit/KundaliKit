@@ -28,7 +28,7 @@ export function withBackLink(href: string, back: string) {
   return `${href}${href.includes('?') ? '&' : '?'}back=${encodeURIComponent(back || '#home')}`
 }
 
-const appRoutes = new Set(['home', 'panchang', 'calendar', 'horoscope', 'more', 'clock', 'planets',
+const appRoutes = new Set(['home', 'panchang', 'horoscope', 'more', 'clock', 'planets',
   'panchanga-report', 'ghati', 'location', 'settings', 'calculations'])
 
 export function backLink(hash: string, fallback: string) {

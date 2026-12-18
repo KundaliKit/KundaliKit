@@ -16,11 +16,12 @@ interface CalendarDaysProps {
   timeFormat: TimeFormat
   timeZone: string
   today: string
+  selected?: string
   moonImage: HTMLImageElement | null
   dayHref?: (date: string) => string
 }
 
-export default memo(function CalendarDays({ days, language, locale, timeFormat, timeZone, today, moonImage, dayHref }: CalendarDaysProps) {
+export default memo(function CalendarDays({ days, language, locale, timeFormat, timeZone, today, selected, moonImage, dayHref }: CalendarDaysProps) {
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const lexical = terms[language]
@@ -45,10 +46,10 @@ export default memo(function CalendarDays({ days, language, locale, timeFormat, 
         const dayNumber = <time dateTime={isoDate} title={fullDate.format(civilDate)}>
           <span className="calendar-day-weekday">{shortWeekday.format(civilDate)} </span>{number.format(date.day)}
         </time>
-        return <li key={isoDate} className={dayHref ? 'calendar-day calendar-day-linked' : 'calendar-day'} aria-current={isoDate === today ? 'date' : undefined}
+        return <li key={isoDate} className={dayHref ? 'calendar-day calendar-day-linked' : 'calendar-day'} aria-current={isoDate === today ? 'date' : undefined} data-selected={isoDate === selected || undefined}
           style={index === 0 ? { '--first-day-column': date.dayOfWeek % 7 + 1 } as CSSProperties : undefined}>
           <div className="calendar-day-heading">
-            {dayHref ? <a href={dayHref(isoDate)} aria-label={fullDate.format(civilDate)}>{dayNumber}</a> : dayNumber}
+            {dayHref ? <a href={dayHref(isoDate)} aria-label={fullDate.format(civilDate)} aria-current={isoDate === selected ? 'page' : undefined}>{dayNumber}</a> : dayNumber}
             {phase && <MoonDisc fraction={phase.illuminated} waxing={phase.waxing} image={moonImage}
               label={`${phase.waxing ? calendar.waxing : calendar.waning} · ${percent.format(phase.illuminated)} ${calendar.illuminated}`} />}
           </div>
