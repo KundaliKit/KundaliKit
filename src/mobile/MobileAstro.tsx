@@ -8,18 +8,16 @@ import { millisecondsPerGhati, millisecondsPerVighati, millisecondsPerVipala, sp
 import { calculateDailyPanchanga, calculatePanchangaMoment, panchangaDateSample } from '../astro/panchanga-moment.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
-import MoonDisc from '../calendar/MoonDisc.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
-import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
-import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
 import { colors } from '../sky/planetArt.ts'
+import DailyPanchangaCard from './DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from './DailyPanchangaTimeline.tsx'
 import { MobileIcon, MobileLink } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
@@ -27,7 +25,6 @@ import { parseMobileDate, withBackLink } from './mobileRoute.ts'
 
 const firstDate = Temporal.PlainDate.from({ year: minBirthYear, month: 1, day: 1 })
 const lastDate = Temporal.PlainDate.from({ year: maxBirthYear, month: 12, day: 31 })
-const horizonEvents = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
 const clockModes = ['ghati', 'hora', 'kaala'] as const
 const zodiacSymbols = '♈♉♊♋♌♍♎♏♐♑♒♓'
 const ghatiTicks = Array.from({ length: 12 }, (_, index) => index * 5)
@@ -46,13 +43,11 @@ interface Props {
 
 export default function MobileAstro({ view, pageHash, date: requestedDate, dailyLocation, language, digits, dateFormat, timeFormat, method }: Props) {
   const [now, setNow] = useState(Date.now)
-  const [moonImage, setMoonImage] = useState<HTMLImageElement | null>(null)
   const words = mobileMessages[language]
   const copy = messages[language]
   const calendar = calendarMessages[language]
   const ghati = ghatiMessages[language]
   const labels = birthPanchangaWords[language]
-  const lunar = terms[language]
   const locale = `${language}-IN-u-nu-${digits}`
   const number = new Intl.NumberFormat(locale, { useGrouping: false })
   const { location, place } = dailyLocation
@@ -76,18 +71,11 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
     }
   }, [view])
 
-  useEffect(() => {
-    if (view !== 'home' && view !== 'panchang') return
-    const image = new Image()
-    image.onload = () => setMoonImage(image)
-    image.src = `${import.meta.env.BASE_URL}calendar/moon.jpg`
-    return () => { image.onload = null }
-  }, [view])
-
   const moment = useMemo(() => !location || epoch === undefined || view === 'clock' ? null
     : calculatePanchangaMoment(new Date(epoch), method, Temporal.PlainDate.from(dateKey).dayOfWeek % 7), [dateKey, epoch, location, method, view])
   const day = useMemo(() => view === 'panchang' && location
-    ? calculateDailyPanchanga(Temporal.PlainDate.from(dateKey), zone, method) : null, [dateKey, location, method, view, zone])
+    ? calculateDailyPanchanga(Temporal.PlainDate.from(dateKey), zone, method, location) : null,
+    [dateKey, location, method, view, zone])
   const riseSet = useMemo(() => location && (view === 'home' || view === 'panchang')
     ? calculateRiseSet(dateKey, location) : null, [dateKey, location, view])
   // Use whole-second samples for solar-event searches and the live instant for the clock reading.
@@ -116,46 +104,20 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const query = pageHash.split('?')[1]
   const dayHref = (day?: Temporal.PlainDate) => `#panchang${day ? `/${day}` : ''}${query ? `?${query}` : ''}`
   const title = view === 'home' ? words.todayPanchanga : view === 'panchang' ? words.panchanga : view === 'clock' ? words.clock : copy.positions
-  const phase = moment?.phase
-  const tithi = phase && lunar.tithis[phase.tithi === 29 ? 15 : phase.tithi % 15]
-  const lunarMonth = moment?.lunarCalendar
-  const month = lunarMonth && `${lunarMonth.kind === 'regular' ? '' : labels[lunarMonth.kind] + ' '}${labels.months[lunarMonth.month]}`
-  const hero = phase && moment && <div className="mobile-hero-content">
-    <div className="mobile-hero-heading">
-      <div>
-        <span className="mobile-hero-kicker">{lunar.pakshas[phase.paksha]}</span>
-        <strong>{tithi}</strong><span>{month} · {labels.years[moment.lunarCalendar.year]}</span>
-        {view === 'panchang' && epoch !== undefined && <span className="mobile-hero-sample">{words.atTime(clockTime(localAt(epoch)))}</span>}
-      </div>
-      <div className="mobile-moon"><MoonDisc fraction={moment.illuminated} waxing={phase.paksha === 0} image={moonImage}
-        label={`${phase.paksha === 0 ? calendar.waxing : calendar.waning} · ${new Intl.NumberFormat(locale, { style: 'percent' }).format(moment.illuminated)} ${calendar.illuminated}`} /></div>
-    </div>
-    <dl className="mobile-hero-events">
-      {horizonEvents.slice(0, 2).map(key => <div key={key}>
-        <dt><MobileIcon name={key === 'sunrise' ? 'sunrise' : 'sunset'} />{copy[key]}</dt>
-        <dd>{formatHorizonTimes(riseSet?.[key] ?? [], zone, locale, timeFormat, copy.noRiseSet)}</dd>
-      </div>)}
-    </dl>
-  </div>
+  const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+  const card = (view === 'home' || view === 'panchang') && location && moment && riseSet && epoch !== undefined
+    && <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={zone} location={location}
+      method={method} moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
+      className={view === 'home' ? 'home-hero' : undefined} />
 
-  return <AppPage key={view} title={title} className={view === 'home' ? 'home-page' : 'page-detail'}
-    description={location && <>{fullDate}{(view === 'clock' || view === 'planets') && epoch !== undefined && ` · ${clockTime(localAt(view === 'clock' ? now : epoch), view === 'clock')}`}
+  return <AppPage key={view} title={title} className={view === 'home' ? 'home-page' : 'page-detail'} hideHeading={view === 'home'}
+    description={location && view !== 'home' && <>{fullDate}{(view === 'clock' || view === 'planets') && epoch !== undefined && ` · ${clockTime(localAt(view === 'clock' ? now : epoch), view === 'clock')}`}
       {view === 'clock' && <> <span className="mobile-live">{words.live}</span></>}</>}>
-    <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+    {!card && locationPanel}
     {!location && place.latitude && <p className="form-error">{copy.invalidPlace}</p>}
 
     {view === 'home' && <>
-      {hero && phase && <div className="home-summary">
-        <a className="mobile-hero mobile-hero-link" href="#panchang">
-          {hero}<span className="mobile-hero-action">{words.dailyDetails}<MobileIcon name="right" /></span>
-        </a>
-        <dl className="panel home-day-facts">
-          <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[phase.nakshatra]}</dd></div>
-          <div><dt>{copy.yoga}</dt><dd>{lunar.yogas[phase.yoga]}</dd></div>
-          <div><dt>{copy.karana}</dt><dd>{lunar.karanas[phase.karana]}</dd></div>
-          <div><dt>{copy.moonrise}</dt><dd>{formatHorizonTimes(riseSet?.moonrise ?? [], zone, locale, timeFormat, copy.noRiseSet)}</dd></div>
-        </dl>
-      </div>}
+      {card}
       <section className="home-tools" aria-labelledby="home-tools-title">
         <h2 id="home-tools-title" className="mobile-section-title">{words.destinations}</h2>
         <div className="mobile-shortcuts">
@@ -163,17 +125,9 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
             <span className="mobile-list-icon"><MobileIcon name="horoscope" /></span>
             <strong>{copy.title}</strong><MobileIcon name="right" />
           </a>
-          <a className="panel mobile-shortcut" href="#calendar">
-            <span className="mobile-list-icon"><MobileIcon name="calendar" /></span>
-            <strong>{calendar.title}</strong><MobileIcon name="right" />
-          </a>
           <a className="panel mobile-shortcut home-clock" href="#clock">
             <span className="mobile-list-icon"><MobileIcon name="clock" /></span><strong>{words.clock}</strong>
             <span className="mobile-shortcut-reading home-vedic-reading">{ghatiValue}</span><small>{ghatiUnits}</small>
-          </a>
-          <a className="panel mobile-shortcut" href={detailLink('#planets')}>
-            <span className="mobile-list-icon"><MobileIcon name="planets" /></span><strong>{copy.positions}</strong>
-            {phase && <><span className="mobile-shortcut-reading">{lunar.signs[phase.sign]}</span><small>{copy.moonSign}</small></>}
           </a>
         </div>
       </section>
@@ -189,16 +143,12 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
           href={date.equals(lastDate) ? undefined : dayHref(date.add({ days: 1 }))}><MobileIcon name="right" /></a>
         {!current && <a className="button" href={dayHref()}>{calendar.today}</a>}
       </div>
-      {hero ? <section className="mobile-hero">{hero}</section> : <p className="panel mobile-inset">{calendar.skippedDate}</p>}
+      {card || <p className="panel mobile-inset">{calendar.skippedDate}</p>}
       {day && <DailyPanchangaTimeline day={day} date={date} timeZone={zone} language={language}
         locale={locale} timeFormat={timeFormat} now={current ? now : null} />}
       {!!moment && <div className="panel mobile-link-list">
         <MobileLink href={detailLink(planetHref)} icon="planets">{copy.positions}</MobileLink>
       </div>}
-      {riseSet && moment && <div className="panel mobile-inset mobile-solar-times"><dl>
-        {horizonEvents.slice(2).map(key => <div key={key}><dt>{copy[key]}</dt>
-          <dd>{formatHorizonTimes(riseSet[key], zone, locale, timeFormat, copy.noRiseSet)}</dd></div>)}
-      </dl></div>}
       <div className="panel mobile-link-list">
         <MobileLink href={detailLink('#panchanga-report')} icon="panchanga">{copy.calculatePanchanga}</MobileLink>
       </div>
@@ -223,7 +173,6 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
 
     {view === 'planets' && location && (moment ? <>
       <PlanetPositions planets={moment.planets} language={language} locale={locale} />
-      <p className="mobile-note">{ayanamsaLabel(copy, method)}</p>
     </> : <p className="panel mobile-inset">{calendar.skippedDate}</p>)}
   </AppPage>
 }

@@ -1,6 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { lazy, Suspense, useId, useMemo, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { dashaYearDays } from '../astro/dasha.ts'
+import { calculateDailyPanchanga, calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
+import DailyPanchangaCard from '../mobile/DailyPanchangaCard.tsx'
+import DailyPanchangaTimeline from '../mobile/DailyPanchangaTimeline.tsx'
+import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
@@ -165,6 +169,15 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
     <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
   </div>
+  const dayDetails = useMemo(() => {
+    if (report.mode !== 'panchanga') return null
+    const location = { latitude: report.birth.latitude, longitude: report.birth.longitude }
+    return {
+      moment: calculatePanchangaMoment(report.birth.instant, report.input.method, Temporal.PlainDate.from(report.input.date).dayOfWeek % 7),
+      day: calculateDailyPanchanga(Temporal.PlainDate.from(report.input.date), report.birth.timeZone, report.input.method, location),
+      location,
+    }
+  }, [report])
   const ghatiTiming = report.mode === 'panchanga' ? report.ghatiTiming : null
   const ghatiSunriseLocal = ghatiTiming && atReportLocation(ghatiTiming.sunrise)
   const dashaDate = (value: Date) => {
@@ -256,23 +269,26 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           <Facts className="birth-facts" entries={birthFacts(report, language, locale, dateFormat, timeFormat)} />
           {sunriseNote}
         </div> : <>
+        {dayDetails && <>
+          <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={birth.timeZone}
+            location={dayDetails.location} method={input.method} moment={dayDetails.moment} epoch={birth.instant.getTime()}
+            riseSet={report.riseSet} now={null} open className="report-day-card"
+            place={input.place && <span className="mobile-hero-place-name"><MobileIcon name="pin" />{input.place}</span>} />
+          <DailyPanchangaTimeline day={dayDetails.day} date={date} timeZone={birth.timeZone} language={language}
+            locale={locale} timeFormat={timeFormat} now={null} />
+        </>}
         <Facts className="panchanga-facts" entries={[
-          [copy.tithi, <>
-            {words.tithis[panchanga.tithi === 29 ? 15 : panchanga.tithi % 15]} ({decimal.format(panchanga.tithiValue)})
-            <small>{words.pakshas[panchanga.paksha]}</small>
-          </>],
+          [copy.tithi, `${words.tithis[panchanga.tithi === 29 ? 15 : panchanga.tithi % 15]} (${decimal.format(panchanga.tithiValue)})`],
           [copy.nakshatra, <>
             {words.nakshatras[panchanga.nakshatra]} ({decimal.format(panchanga.nakshatraValue)})
             <small>{copy.pada} {number.format(panchanga.pada)}</small>
           </>],
           [copy.yoga, `${words.yogas[panchanga.yoga]} (${decimal.format(panchanga.yogaValue)})`],
-          [copy.moonSign, `${words.signs[panchanga.sign]} (${decimal.format(panchanga.rasiValue)})`],
-          [copy.weekday, date.toLocaleString(locale, { weekday: 'long' })],
           [copy.karana, words.karanas[panchanga.karana]],
+          [copy.moonSign, `${words.signs[panchanga.sign]} (${decimal.format(panchanga.rasiValue)})`],
         ]} />
         <div className="panchanga-timing">
           <Facts className="panchanga-facts" entries={[
-            [copy.sunrise, riseSetTimes(report.riseSet.sunrise)],
             [birthWords.geometricSunrise, riseSetTimes(report.geometricSunrises)],
             [birthWords.ghatiVighati, ghatiTiming && ghatiSunriseLocal ? <>
               {formatGhatiTime(ghatiTiming.elapsedGhatis, language, locale)}
@@ -280,9 +296,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
                 <small>{formatDateParts(ghatiSunriseLocal, dateFormat, locale)} · {formatHorizonTime(ghatiTiming.sunrise, birth.timeZone, locale, timeFormat)}</small>
               )}
             </> : birthWords.unavailable],
-            [copy.sunset, riseSetTimes(report.riseSet.sunset)],
-            [copy.moonrise, riseSetTimes(report.riseSet.moonrise)],
-            [copy.moonset, riseSetTimes(report.riseSet.moonset)],
           ]} />
           {sunriseNote}
         </div>

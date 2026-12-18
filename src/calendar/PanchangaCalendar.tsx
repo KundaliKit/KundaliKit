@@ -75,7 +75,7 @@ export default function PanchangaCalendar({ language, digits, timeFormat, dailyL
     changeMonth(Temporal.PlainYearMonth.from({ year, month: monthDraft ?? month.month }))
   }
 
-  return <AppPage title={locationTitle ?? calendar.title} description={!locationTitle && (compactMonth ? calendar.chooseDay : calendar.legend)}
+  return <AppPage title={locationTitle ?? calendar.title}
     id={locationTitle ? 'location' : 'calendar'} className={locationTitle ? 'page-detail' : 'calendar-page'}>
     <DailyLocationPanel {...dailyLocation} language={language} digits={digits}
       label={locationTitle ? undefined : calendar.location} expanded={!!locationTitle}

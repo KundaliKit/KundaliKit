@@ -13,7 +13,7 @@ test('the pre-dawn birth reference uses the previous sunrise and weekday', () =>
   const details = report.birthPanchanga
   assert.equal(report.birth.weekday, 4)
   assert.equal(details.vedicWeekday, 3)
-  assert.deepEqual(details.lunarCalendar, { year: 55, month: 11, kind: 'nija' })
+  assert.deepEqual(details.lunarCalendar, { year: 55, month: 11, kind: 'nija', kaliYear: 5083, shakaYear: 1904 })
   assert.equal(report.panchanga.tithi, 17)
   assert.equal(report.panchanga.nakshatra, 14)
   assert.equal(report.panchanga.yoga, 13)
@@ -55,8 +55,8 @@ test('the equator reference cases distinguish day and night signs and the two Ho
 })
 
 test('lunar month distinguishes the IMD Adhika and Nija Jyeshtha in Parabhava', () => {
-  assert.deepEqual(calculateLunarCalendar(new Date('2026-06-10T06:30:00Z'), 'true-lahiri'), { year: 39, month: 2, kind: 'adhika' })
-  assert.deepEqual(calculateLunarCalendar(new Date('2026-06-29T06:30:00Z'), 'true-lahiri'), { year: 39, month: 2, kind: 'nija' })
+  assert.deepEqual(calculateLunarCalendar(new Date('2026-06-10T06:30:00Z'), 'true-lahiri'), { year: 39, month: 2, kind: 'adhika', kaliYear: 5127, shakaYear: 1948 })
+  assert.deepEqual(calculateLunarCalendar(new Date('2026-06-29T06:30:00Z'), 'true-lahiri'), { year: 39, month: 2, kind: 'nija', kaliYear: 5127, shakaYear: 1948 })
   for (const words of Object.values(birthPanchangaWords)) {
     assert.equal(words.years.length, 60)
     assert.equal(words.months.length, 12)

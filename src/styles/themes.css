@@ -3,6 +3,7 @@
   --font-ui: "Segoe UI", "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
   --font-display: "Palatino Linotype", Georgia, "Noto Sans Kannada Variable", "Noto Sans Devanagari Variable", serif;
 
+  /* Orange theme: warm neutrals with Princeton Orange #F77F00 fills, Sunflower Gold #FCBF49 highlights and Flag Red #D62828 alerts. */
   --canvas-light: #f2ead8;
   --canvas-dark: #1d1613;
   --surface-light: #fffdf9;
@@ -13,6 +14,9 @@
   --muted-dark: #d6bba8;
   --accent-light: #b24308;
   --accent-dark: #ffba86;
+  --accent-fill-light: #f77f00;
+  --accent-fill-dark: #ff8f1f;
+  --accent-ink-light: #291507;
   --accent-ink-dark: #291507;
   --line-light: #dfc8b9;
   --line-dark: #543e31;
@@ -28,10 +32,11 @@
   --ink: light-dark(var(--ink-light), var(--ink-dark));
   --muted: light-dark(var(--muted-light), var(--muted-dark));
   --accent: light-dark(var(--accent-light), var(--accent-dark));
-  --accent-ink: light-dark(#fff, var(--accent-ink-dark));
+  --accent-fill: light-dark(var(--accent-fill-light), var(--accent-fill-dark));
+  --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
   --accent-soft: color-mix(in srgb, var(--accent) 11%, var(--surface));
   --accent-outline: color-mix(in srgb, var(--accent) 39%, var(--line));
-  --accent-hover: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  --accent-hover: color-mix(in srgb, var(--accent-fill) 88%, var(--ink));
   --line: light-dark(var(--line-light), var(--line-dark));
   --control-line: light-dark(var(--control-line-light), var(--control-line-dark));
   --control: light-dark(var(--surface-light), color-mix(in srgb, var(--surface-dark) 62%, var(--canvas-dark)));
@@ -40,11 +45,13 @@
   --chart-marker: var(--accent);
   --danger: light-dark(#962f2f, #ffb2b7);
   --danger-surface: light-dark(#fff1ef, #3a222d);
+  --destructive: light-dark(#d62828, #ff6b6b);
+  --warning: light-dark(#e59a14, #fcbf49);
   --popover-shadow: 0 12px 32px light-dark(#2c211a24, #0007);
 
   --feature-surface: light-dark(#fff5e2, #38261e);
   --feature-base: light-dark(#fbebd3, #291c16);
-  --feature-glow: light-dark(#f9d8b5, #69402b);
+  --feature-glow: light-dark(#fcc864, #7a4a1c);
   --feature-ink: light-dark(#41291c, #f9e8d9);
   --feature-muted: light-dark(#5f4435, #edcbb2);
   --feature-accent: light-dark(#aa3f08, #ffbc85);
@@ -66,6 +73,9 @@
   --accent-light: #415a77;
   --accent-dark: #afc6e5;
   --accent-ink-dark: #0d1b2a;
+  --accent-ink-light: #fff;
+  --accent-fill-light: #415a77;
+  --accent-fill-dark: #afc6e5;
   --line-light: #d6dcdf;
   --line-dark: #3b4c66;
   --control-line-light: #7e8e9f;
@@ -73,6 +83,8 @@
   --chart-line-light: #b4c0ce;
   --chart-line-dark: #566e8a;
   --popover-shadow: 0 12px 32px light-dark(#0d1b2a24, #0007);
+  --destructive: #d9534f;
+  --warning: #f0ad4e;
 
   --feature-surface: #142637;
   --feature-base: #091a2a;

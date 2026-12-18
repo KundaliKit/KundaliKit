@@ -7,9 +7,11 @@ interface Props {
   className?: string
   id?: string
   hidden?: boolean
+  // Keeps the page's name for assistive technology when the layout shows its content directly.
+  hideHeading?: boolean
 }
 
-export default function AppPage({ title, description, children, className, id, hidden = false }: Props) {
+export default function AppPage({ title, description, children, className, id, hidden = false, hideHeading = false }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const titleId = useId()
 
@@ -19,7 +21,7 @@ export default function AppPage({ title, description, children, className, id, h
 
   return <main className={`shell app-page${className ? ' ' + className : ''}`} id={id}
     aria-labelledby={titleId} hidden={hidden}>
-    <header className="page-heading">
+    <header className={`page-heading${hideHeading ? ' visually-hidden' : ''}`}>
       <h1 id={titleId} ref={heading} tabIndex={-1}>{title}</h1>
       {description && <p>{description}</p>}
     </header>

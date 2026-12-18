@@ -1,6 +1,6 @@
 export const mobileMessages = {
   en: {
-    home: 'Home', todayPanchanga: 'Today’s Panchang', panchanga: 'Panchang', clock: 'Vedic Clock',
+    home: 'Home', todayPanchanga: 'Today’s Panchanga', panchanga: 'Panchanga', clock: 'Vedic Clock',
     destinations: 'Explore', more: 'More', navigation: 'App Navigation', back: 'Back',
     tools: 'Calculation Tools', preferences: 'Preferences and Reference',
     skipToContent: 'Skip to Content', displayPreferences: 'Language and Formats', calculationPreferences: 'Chart and Calculation Settings',
@@ -8,7 +8,10 @@ export const mobileMessages = {
     live: 'Live', sinceSunrise: 'Since geometric sunrise', geometricSunset: 'Geometric Sunset',
     hora: 'Hora', kaala: 'Kaala', lastSunrise: 'Last Geometric Sunrise',
     dayTimeline: 'Day Timeline', noon: 'Noon', now: 'Now', tithi: 'Tithi', atTime: (time: string) => `At ${time}`,
-    dailyDetails: 'View Daily Panchang', calendar: 'Calendar', monthView: 'Month', dayList: 'Daily List',
+    dailyPeriods: 'Daily Periods', monthYear: (month: string, year: string) => `${month} Masa · ${year} Samvatsara`,
+    sunriseSummary: 'Panchanga at Sunrise',
+    periods: { rahu: 'Rahu Kala', yamaganda: 'Yamaganda', gulika: 'Gulika Kala', brahma: 'Brahma Muhurta', abhijit: 'Abhijit Muhurta' },
+    calendar: 'Calendar', monthView: 'Month', dayList: 'Daily List',
   },
   hi: {
     home: 'होम', todayPanchanga: 'आज का पंचांग', panchanga: 'पंचांग', clock: 'वैदिक घड़ी',
@@ -19,7 +22,10 @@ export const mobileMessages = {
     live: 'लाइव', sinceSunrise: 'ज्यामितीय सूर्योदय से', geometricSunset: 'ज्यामितीय सूर्यास्त',
     hora: 'होरा', kaala: 'काल', lastSunrise: 'पिछला ज्यामितीय सूर्योदय',
     dayTimeline: 'दिन का समयक्रम', noon: 'दोपहर', now: 'अभी', tithi: 'तिथि', atTime: (time: string) => `${time} बजे`,
-    dailyDetails: 'दैनिक पंचांग देखें', calendar: 'कैलेंडर', monthView: 'महीना', dayList: 'दैनिक सूची',
+    dailyPeriods: 'दैनिक काल', monthYear: (month: string, year: string) => `${month} मास · ${year} संवत्सर`,
+    sunriseSummary: 'सूर्योदय का पंचांग',
+    periods: { rahu: 'राहु काल', yamaganda: 'यमगंड', gulika: 'गुलिक काल', brahma: 'ब्रह्म मुहूर्त', abhijit: 'अभिजीत मुहूर्त' },
+    calendar: 'कैलेंडर', monthView: 'महीना', dayList: 'दैनिक सूची',
   },
   kn: {
     home: 'ಮುಖಪುಟ', todayPanchanga: 'ಇಂದಿನ ಪಂಚಾಂಗ', panchanga: 'ಪಂಚಾಂಗ', clock: 'ವೈದಿಕ ಗಡಿಯಾರ',
@@ -30,6 +36,9 @@ export const mobileMessages = {
     live: 'ನೇರ ಸಮಯ', sinceSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ', geometricSunset: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯಾಸ್ತ',
     hora: 'ಹೋರಾ', kaala: 'ಕಾಲ', lastSunrise: 'ಕಳೆದ ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯ',
     dayTimeline: 'ದಿನದ ಸಮಯಕ್ರಮ', noon: 'ಮಧ್ಯಾಹ್ನ', now: 'ಈಗ', tithi: 'ತಿಥಿ', atTime: (time: string) => `${time}ಕ್ಕೆ`,
-    dailyDetails: 'ದಿನದ ಪಂಚಾಂಗ ನೋಡಿ', calendar: 'ಕ್ಯಾಲೆಂಡರ್', monthView: 'ತಿಂಗಳು', dayList: 'ದಿನಗಳ ಪಟ್ಟಿ',
+    dailyPeriods: 'ದೈನಂದಿನ ಕಾಲ', monthYear: (month: string, year: string) => `${month} ಮಾಸ · ${year} ಸಂವತ್ಸರ`,
+    sunriseSummary: 'ಸೂರ್ಯೋದಯದ ಪಂಚಾಂಗ',
+    periods: { rahu: 'ರಾಹು ಕಾಲ', yamaganda: 'ಯಮಗಂಡ', gulika: 'ಗುಳಿಕ ಕಾಲ', brahma: 'ಬ್ರಹ್ಮ ಮುಹೂರ್ತ', abhijit: 'ಅಭಿಜೀತ ಮುಹೂರ್ತ' },
+    calendar: 'ಕ್ಯಾಲೆಂಡರ್', monthView: 'ತಿಂಗಳು', dayList: 'ದಿನಗಳ ಪಟ್ಟಿ',
   },
 }

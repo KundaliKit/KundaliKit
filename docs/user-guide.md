@@ -27,7 +27,7 @@ Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, 
 
 Choose **Calendar** from the report selector to browse Gregorian months from 1800 to 2199. The calendar starts with the calculator’s location. Under **Calendar Location**, choose a saved place or enter coordinates, and optionally override its time zone.
 
-Each date lists its lunar days and their pakshas, starting with the lunar day already in progress at midnight. The Moon gains 12° in longitude relative to the Sun during each lunar day. Two changes can produce three lunar day intervals on the same civil date. The time ranges use the location's time zone and your chosen time format. The calendar highlights the lunar day at sunrise, or at the start of the civil date when sunrise is absent. Padya is Pratipada and Bidige is Dvitiya. [Rashtriya Panchang calculation notes](https://packolkata.imd.gov.in/panchang/en/explanation)
+Each date lists its lunar days and their pakshas, starting with the lunar day already in progress at midnight. The Moon gains 12° in longitude relative to the Sun during each lunar day. Two changes can produce three lunar day intervals on the same civil date. The time ranges use the location's time zone and your chosen time format. The calendar highlights the lunar day at sunrise, or at the start of the civil date when sunrise is absent. [Rashtriya Panchang calculation notes](https://packolkata.imd.gov.in/panchang/en/explanation)
 
 The Moon image shows the calculated illuminated fraction at sunrise, or at the start of the civil date when sunrise is absent. The image uses a fixed orientation. Its lit side distinguishes waxing from waning. [NASA Scientific Visualization Studio lunar imagery](https://svs.gsfc.nasa.gov/5587/)
 

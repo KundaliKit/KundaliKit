@@ -5,7 +5,7 @@ Kundali Kit generates Vedic birth horoscopes and Panchanga reports from a date, 
 ## Supported features
 
 - **Horoscope** with birth details, planetary positions, upagraha placement, South and North Indian Kundali layouts, Bhava Chalit, eight divisional Kundalis, Ashtakavarga, and Vimshottari Dasha and Bhukti dates.
-- **Panchanga** with the lunar day (tithi), nakshatra and pada, yoga, karana, Moon sign, local Sun and Moon rise and set times, and Ghati and Vighati counted from geometric sunrise.
+- **Panchanga** with the lunar day (tithi), nakshatra and pada, yoga, karana, Moon sign, local Sun and Moon rise and set times, Rahu Kala, Yamaganda, Gulika Kala, Abhijit and Brahma muhurtas, and Ghati and Vighati counted from geometric sunrise.
 - **Panchanga Calendar** with lunar day time ranges, the lunar day at sunrise, and Moon phases.
 - **Ghati & Vighati** with a live clock for the default saved place and conversions based on geometric sunrise.
 - **True Lahiri / Chitrapaksha**, **B. V. Raman**, and custom ayanamsas. Supported dates span 1800–2199.

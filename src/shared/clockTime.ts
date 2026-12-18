@@ -11,7 +11,11 @@ export interface ClockDraft {
 }
 
 export function formatClockTime(time: Temporal.PlainTime, locale: string, format: TimeFormat, timeStyle: 'short' | 'medium' = 'short') {
-  return time.toLocaleString(locale, { timeStyle, hourCycle: format === '12h' ? 'h12' : 'h23' })
+  // Spell the fields out so every language shows 12-hour clocks as 7:23, not 07:23 (Kannada pads by default).
+  return time.toLocaleString(locale, {
+    hour: format === '12h' ? 'numeric' : '2-digit', minute: '2-digit', second: timeStyle === 'medium' ? '2-digit' : undefined,
+    hourCycle: format === '12h' ? 'h12' : 'h23'
+  })
 }
 
 export function clockHourFields(hour: number, format: TimeFormat): Pick<ClockDraft, 'hour' | 'period'> {

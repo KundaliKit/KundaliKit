@@ -23,6 +23,27 @@
   border-top: 1px solid var(--line);
 }
 .daily-location-form :is(.form-error, .daily-location-actions) { grid-column: 1 / -1; }
+.daily-location-compact { justify-self: start; min-width: 0; max-width: 100%; margin-block: -6px; }
+.daily-location-link {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0 6px;
+  border: 0; background: none; color: var(--accent); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer;
+}
+.daily-location-link span { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.daily-location-link svg { flex: none; }
+.daily-location-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.daily-location-dialog {
+  width: min(36rem, calc(100vw - 24px)); max-height: min(90dvh, 44rem); margin: auto; padding: 0; overflow: auto;
+  border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); color: var(--ink);
+  box-shadow: var(--popover-shadow);
+}
+.daily-location-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.daily-location-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; }
+.daily-location-dialog-heading h2 { font-size: 1.05rem; }
+.daily-location-close {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none;
+  color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer;
+}
+.daily-location-close:hover { background: var(--surface-muted); color: var(--ink); }
 @media screen and (max-width: 600px) {
   .daily-location-form { grid-template-columns: minmax(0, 1fr); }
   .daily-location-actions > .button { width: 100%; justify-content: center; }

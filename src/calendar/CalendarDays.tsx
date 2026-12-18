@@ -7,7 +7,6 @@ import { calendarMessages } from './calendarLanguage.ts'
 import MoonDisc from './MoonDisc.tsx'
 
 const weekdays = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2026, 0, 4 + index)))
-const englishTithiNames = ['Padya', 'Bidige', 'Tadige']
 const horizonEvents = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
 
 interface CalendarDaysProps {
@@ -32,7 +31,7 @@ export default memo(function CalendarDays({ days, language, locale, timeFormat, 
 
   function tithiName(tithi: number) {
     const index = tithi === 29 ? 15 : tithi % 15
-    return (language === 'en' ? englishTithiNames[index] : undefined) ?? lexical.tithis[index]
+    return lexical.tithis[index]
   }
 
   return <>

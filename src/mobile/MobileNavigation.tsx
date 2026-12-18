@@ -15,11 +15,15 @@ const paths = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   pin: 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Zm-7-2a2 2 0 1 0 .01 4A2 2 0 0 0 12 8Z',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
+  convert: 'M7 3 3 7l4 4M3 7h14m0 6 4 4-4 4m4-4H7',
   planets: 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM3 15c-1-2 3-5 8-7s10-3 10-1-3 5-8 7-9 3-10 1Z',
   right: 'm9 6 6 6-6 6',
+  down: 'm6 9 6 6 6-6',
   left: 'm15 6-6 6 6 6',
   sunrise: 'M3 18h18M4 14h2m12 0h2m-8-9v2m-6 1 2 2m10-2-2 2M7 15a5 5 0 0 1 10 0',
   sunset: 'M3 18h18M4 14h2m12 0h2M7 15a5 5 0 0 1 10 0M12 3v5m-2-2 2 2 2-2',
+  moonrise: 'M3 16h18M17 11.4A6 6 0 1 1 10.6 4.4a4.7 4.7 0 0 0 6.4 7ZM12 22v-4m-1.8 1.8L12 18l1.8 1.8',
+  moonset: 'M3 16h18M17 11.4A6 6 0 1 1 10.6 4.4a4.7 4.7 0 0 0 6.4 7ZM12 18v4m-1.8-1.8L12 22l1.8-1.8',
   settings: 'M9 4h6l1 3 3 1 2 4-2 4-3 1-1 3H9l-1-3-3-1-2-4 2-4 3-1zm3 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
 } as const
 
@@ -67,7 +71,7 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
           <MobileLink href="#panchanga-report" icon="panchanga">{copy.calculatePanchanga}</MobileLink>
           <MobileLink href={withBackLink('#clock', '#more')} icon="clock">{words.clock}</MobileLink>
           <MobileLink href="#planets" icon="planets">{copy.positions}</MobileLink>
-          <MobileLink href="#ghati" icon="clock">{ghatiMessages[language].title}</MobileLink>
+          <MobileLink href="#ghati" icon="convert">{ghatiMessages[language].title}</MobileLink>
         </div>
       </section>
       <section aria-labelledby="more-preferences">

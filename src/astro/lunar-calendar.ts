@@ -4,6 +4,9 @@ import { lunarElongation, siderealSunLongitude } from './ephemeris.ts'
 import { ephemerisTime } from './ephemeris-time.ts'
 
 const refinementDays = 3 / 1440
+// Years completed (gata) when the lunar year begins at Chaitra: Kali Yuga began 3102 BCE and the Shalivahana era in 78 CE.
+const kaliYearOffset = 3101
+const shakaYearOffset = 78
 
 function newMoon(from: AstroTime, direction: 1 | -1) {
   const estimate = SearchMoonPhase(0, from, 35 * direction)
@@ -38,6 +41,7 @@ export function calculateLunarCalendar(instant: Date, selection: AyanamsaSelecti
     yearMonth = earlierMonth
     earlier = newMoon(earlier.AddDays(-1), -1)
   }
-  const year = ((yearStart.date.getUTCFullYear() - 1987) % 60 + 60) % 60
-  return { year, month, kind }
+  const gregorianYear = yearStart.date.getUTCFullYear()
+  const year = ((gregorianYear - 1987) % 60 + 60) % 60
+  return { year, month, kind, kaliYear: gregorianYear + kaliYearOffset, shakaYear: gregorianYear - shakaYearOffset }
 }
