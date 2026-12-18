@@ -16,6 +16,16 @@ test('ghati and vighati convert to 24-minute and 24-second intervals', () => {
   assert.equal(instantFromGhatis(sunrise, '-1', '0'), null)
 })
 
+test('vipala adds 0.4-second steps and must stay below 60', () => {
+  const sunrise = new Date('2000-01-01T06:00:00Z')
+  const instant = instantFromGhatis(sunrise, '1', '12', '5')
+  assert.ok(instant)
+  assert.equal(instant.toISOString(), '2000-01-01T06:28:50.000Z')
+  assert.deepEqual(splitVedicTime(instant.getTime() - sunrise.getTime()), { ghati: 1, vighati: 12, vipala: 5 })
+  assert.equal(instantFromGhatis(sunrise, '0', '0', '60'), null)
+  assert.equal(instantFromGhatis(sunrise, '0', '0', '-1'), null)
+})
+
 test('the live Vedic clock advances in Vipalas and carries into Vighati and Ghati', () => {
   assert.deepEqual(splitVedicTime(-1), { ghati: 0, vighati: 0, vipala: 0 })
   assert.deepEqual(splitVedicTime(399), { ghati: 0, vighati: 0, vipala: 0 })

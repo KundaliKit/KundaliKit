@@ -21,10 +21,11 @@ export function elapsedVighatis(instant: Date, sunrise: Date) {
   return (instant.getTime() - sunrise.getTime()) / millisecondsPerVighati
 }
 
-export function instantFromGhatis(sunrise: Date, ghati: string, vighati: string) {
-  const whole = asciiDigits(ghati), part = asciiDigits(vighati)
-  if (!/^\d+$/.test(whole) || !/^\d+$/.test(part) || Number(part) >= vighatisPerGhati) return null
-  const elapsed = (Number(whole) * vighatisPerGhati + Number(part)) * millisecondsPerVighati
+export function instantFromGhatis(sunrise: Date, ghati: string, vighati: string, vipala = '0') {
+  const whole = asciiDigits(ghati), part = asciiDigits(vighati), fine = asciiDigits(vipala)
+  if (!/^\d+$/.test(whole) || !/^\d+$/.test(part) || !/^\d+$/.test(fine)
+    || Number(part) >= vighatisPerGhati || Number(fine) >= vipalasPerVighati) return null
+  const elapsed = (Number(whole) * vighatisPerGhati + Number(part)) * millisecondsPerVighati + Number(fine) * millisecondsPerVipala
   const instant = new Date(sunrise.getTime() + elapsed)
   return Number.isFinite(instant.getTime()) ? instant : null
 }
