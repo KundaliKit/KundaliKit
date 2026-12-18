@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { formatDateParts, parseDateEntry, shouldPreserveDateDraft } from '../shared/dateFormat.ts'
+import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
 import type { DateFormat } from '../settings/settings.ts'
+
+const pickerLabels: Record<string, string> = { en: 'Open calendar', kn: 'ಕ್ಯಾಲೆಂಡರ್ ತೆರೆಯಿರಿ', hi: 'कैलेंडर खोलें' }
+const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/
 
 interface Props { id?: string; value: string; format: DateFormat; locale: string; invalid: boolean; onChange: (value: string) => void }
 
@@ -17,7 +21,24 @@ export default function DateInput({ id = 'date', value, format, locale, invalid,
     previous.current = { format, locale }
     setDraft(current => shouldPreserveDateDraft(current, value, format, changed) ? current : display(value, format, locale))
   }, [value, format, locale])
-  return <input id={id} name="date" value={draft} required aria-invalid={invalid || undefined}
-    placeholder={format === 'dmy' ? 'DD/MM/YYYY' : 'MM/DD/YYYY'} autoComplete="off"
-    onChange={event => { const next = event.target.value; setDraft(next); onChange(parseDateEntry(next, format)) }} />
+  const pickerValue = isoDate.test(value) ? value : ''
+  return <div className="date-field">
+    <input id={id} name="date" value={draft} required aria-invalid={invalid || undefined}
+      placeholder={format === 'dmy' ? 'DD/MM/YYYY' : 'MM/DD/YYYY'} autoComplete="off"
+      onChange={event => { const next = event.target.value; setDraft(next); onChange(parseDateEntry(next, format)) }} />
+    <span className="date-picker">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+      </svg>
+      <input type="date" tabIndex={-1} value={pickerValue} min={`${minBirthYear}-01-01`} max={`${maxBirthYear}-12-31`}
+        aria-label={pickerLabels[locale.slice(0, 2)] ?? pickerLabels.en}
+        onClick={event => { try { event.currentTarget.showPicker() } catch { /* the browser opens its own picker */ } }}
+        onChange={event => {
+          const next = event.target.value
+          if (!isoDate.test(next)) return
+          setDraft(display(next, format, locale))
+          onChange(next)
+        }} />
+    </span>
+  </div>
 }
