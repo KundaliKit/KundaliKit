@@ -246,17 +246,41 @@
 
 @media screen and (max-width: 700px) {
   :root {
-    --gutter: clamp(12px, 4vw, 24px);
+    --gutter: 8px;
     --header-height: calc(50px + env(safe-area-inset-top));
     --mobile-safe-bottom: calc(env(safe-area-inset-bottom) * .4);
     --mobile-bar-height: calc(60px + var(--mobile-safe-bottom));
-    --panel-padding: clamp(15px, 3.6vw, 24px);
+    --panel-padding: 12px;
     --control-height: 2.75rem;
     scrollbar-gutter: auto;
     scrollbar-width: none;
     scroll-padding-block-end: calc(var(--mobile-bar-height) + 8px);
   }
   :root::-webkit-scrollbar { display: none; }
+  /* Phones: slightly larger, heavier text (all sizes are rem, so this scales everything), headings a bit more. */
+  :root { font-size: 130%; font-weight: 600; }
+  h2 { font-size: 1.32rem; }
+  h3 { font-size: 1.16rem; }
+  h4 { font-size: 1.06rem; }
+  :is(h2, h3, h4, strong, th, label, .field-label, .button, .segments button, .mobile-live, .mobile-list-link,
+    .mobile-nav a, .mobile-hero-kicker, .mobile-hero-vara, .mobile-hero-place-name, .mobile-hero-events dd,
+    .mobile-hero-details summary, .mobile-hero-details h3, .daily-location-label, .daily-location-value,
+    .daily-location-link, .facts dd, .calendar-horizon dd, .ghati-readings dd, .chart figcaption) { font-weight: 700; }
+  :is(label small, .timezone-details summary small, .family-fields summary small, .accuracy-table small,
+    .daily-location-zone, .saved-place-coordinates, .mobile-hero-vara::after, .mobile-hero-details summary small,
+    .mobile-hero-details h3 small, .calendar-day-weekday) { font-weight: 600; }
+  .mobile-section-title, .mobile-day-timeline h2 { font-size: 1.22rem; }
+  .mobile-hero-details h3 { font-size: 1rem; }
+  .mobile-hero-details summary { font-size: .96rem; }
+  .mobile-hero-details dl > div { font-size: .94rem; }
+  .mobile-hero-details li { font-size: .88rem; }
+  .mobile-hero-details .mobile-period-name { font-size: .93rem; }
+  .mobile-hero-events dt { font-size: .82rem; }
+  .mobile-timeline-name { font-size: .93rem; }
+  .mobile-timeline-name small { font-size: .78rem; }
+  .mobile-timeline-times { font-size: .79rem; }
+  .mobile-timeline-axis { font-size: .74rem; }
+  .mobile-nav a { font-size: .74rem; }
   #root { padding-bottom: var(--mobile-bar-height); }
   .header-content { padding-top: env(safe-area-inset-top); }
   .header-actions { gap: 5px; }
@@ -267,7 +291,10 @@
   }
   .header-actions .install-trigger:hover { background: var(--surface); }
   .site-footer { display: none; }
-  main.shell { --page-bottom-padding: 20px; padding-top: 19px; }
+  main.shell { --page-bottom-padding: 16px; padding-top: 12px; }
+  .mobile-hero { padding: 14px 12px 10px; }
+  .mobile-inset, .mobile-day-timeline { padding: 12px; }
+  .mobile-wheel-panel { padding: 10px; }
   main.shell[hidden] { display: none; }
   .mobile-nav {
     position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
