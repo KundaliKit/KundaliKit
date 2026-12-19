@@ -183,8 +183,6 @@
   --tint: var(--segment-tint, var(--control-line)); stroke: var(--surface); stroke-width: 1.5;
   fill: light-dark(color-mix(in srgb, var(--tint) 72%, var(--surface)), color-mix(in srgb, var(--tint) 28%, var(--surface)));
 }
-.clock-segment[data-tone='good'] { --segment-tint: var(--timeline-green); }
-.clock-segment[data-tone='avoid'] { --segment-tint: var(--destructive); }
 .clock-segment[data-tone='best'] { --segment-tint: var(--timeline-gold); }
 .clock-segment text { fill: var(--ink); font-size: 12px; font-weight: 650; pointer-events: none; }
 .clock-segment text[data-long] { font-size: 9.5px; }
@@ -212,8 +210,6 @@
   content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--control-line));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
 }
-.clock-legend li[data-tone='good'] { --dot: var(--timeline-green); }
-.clock-legend li[data-tone='avoid'] { --dot: var(--destructive); }
 .clock-legend li[data-tone='best'] { --dot: var(--timeline-gold); }
 .clock-legend-line::before { width: 14px !important; height: 4px !important; border-radius: 2px !important; }
 .clock-detail { display: grid; gap: 3px; margin: 0 6px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -221,8 +217,6 @@
 .clock-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .clock-detail-head strong { font-size: 1.05rem; }
 .clock-badge { border-radius: 999px; padding: 0 8px; background: var(--accent-soft); color: var(--accent); font-size: .7rem; font-weight: 700; line-height: 1.6; border: 1px solid var(--accent-outline); }
-.clock-badge[data-tone='good'] { background: color-mix(in srgb, var(--timeline-green) 18%, var(--surface)); color: var(--timeline-green); border-color: currentColor; }
-.clock-badge[data-tone='avoid'] { background: var(--danger-surface); color: var(--danger); border-color: currentColor; }
 .clock-badge[data-tone='best'] { background: color-mix(in srgb, var(--timeline-gold) 18%, var(--surface)); color: var(--timeline-gold); border-color: currentColor; }
 .clock-detail-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .clock-detail-links a, .clock-detail-links button {

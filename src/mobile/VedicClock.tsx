@@ -86,7 +86,7 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
   const padded = useMemo(() => new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false }), [locale])
   const formatTime = useMemo(() => (epoch: number) => formatClockTime(
     Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'short'), [locale, timeFormat, zone])
-  const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora, choghadiya: text.choghadiya, kaala: words.kaala }
+  const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora, kaala: words.kaala }
 
   const periods = useMemo<Item[]>(() => clock.periods.map(period => ({
     key: `period:${period.id}`, id: period.id, label: words.periods[period.id], name: words.periods[period.id],
@@ -102,10 +102,6 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
     if (mode === 'hora') return clock.hora.map(({ index, start, end, night, lord }) => ({
       key: `hora:${index}`, label: lunar.planetShort[lord], name: `${lunar.planets[lord]} ${words.hora}`, lord, night, start, end,
       detail: `${words.hora} · ${number.format(index + 1)}`,
-    }))
-    if (mode === 'choghadiya') return clock.choghadiya.map(({ index, start, end, night, kind, lord, tone }) => ({
-      key: `choghadiya:${index}`, label: text.choghadiyas[kind], name: text.choghadiyas[kind], tone, lord, night, start, end,
-      detail: `${text.choghadiya} · ${half(night, index, 8)}`,
     }))
     return clock.kaala.map(({ index, start, end, night, lord }) => ({
       key: `kaala:${index}`, label: lunar.planetShort[lord], name: lunar.planets[lord], lord, night, start, end,
@@ -134,7 +130,7 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
     const choose = () => setPicked(selected ? null : item.key)
     return <g key={item.key} className="clock-segment" role="button" tabIndex={0} aria-label={label} aria-pressed={selected}
       data-tone={item.tone} data-current={isCurrent || undefined} data-selected={selected || undefined}
-      style={item.lord && mode !== 'choghadiya' ? { '--segment-tint': colors[item.lord] } as CSSProperties : undefined}
+      style={item.lord ? { '--segment-tint': colors[item.lord] } as CSSProperties : undefined}
       onClick={choose} onKeyDown={(event: KeyboardEvent<SVGGElement>) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
@@ -150,9 +146,7 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
   const [setX, setY] = point(Math.max(15, sunsetAngle - 15), 84)
   const legend = mode === 'hora' || mode === 'kaala'
     ? [...new Set(items.map(item => item.lord!))].map(lord => ({ key: lord, name: lunar.planets[lord], color: colors[lord] }))
-    : mode === 'choghadiya'
-      ? (['good', 'neutral', 'avoid'] as const).map(tone => ({ key: tone, name: text.tones[tone], tone }))
-      : [{ key: 'best', name: `${text.tones.best} (${text.muhurtas[7]}, ${text.muhurtas[28]})`, tone: 'best' as const }]
+    : [{ key: 'best', name: `${text.tones.best} (${text.muhurtas[7]}, ${text.muhurtas[28]})`, tone: 'best' as const }]
   const shownDuration = shown && ghatiLength((shown.end - shown.start) / millisecondsPerGhati)
 
   return <>

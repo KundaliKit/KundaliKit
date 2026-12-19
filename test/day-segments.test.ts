@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { calculateBirthTiming } from '../src/astro/birth-panchanga.ts'
-import { buildDaySegments, calculateVedicDayClock, segmentAt } from '../src/astro/day-segments.ts'
+import { calculateVedicDayClock, segmentAt } from '../src/astro/day-segments.ts'
 
 const bengaluru = { latitude: 12.9716, longitude: 77.5946, timeZone: 'Asia/Kolkata' }
 const at = (iso: string) => new Date(Temporal.PlainDateTime.from(iso).toZonedDateTime(bengaluru.timeZone).epochMilliseconds)
@@ -10,7 +10,7 @@ const at = (iso: string) => new Date(Temporal.PlainDateTime.from(iso).toZonedDat
 test('the clock covers sunrise to the next sunrise without gaps in every mode', () => {
   const clock = calculateVedicDayClock(at('2026-12-18T12:00'), bengaluru)!
   assert.ok(clock.sunrise < clock.sunset && clock.sunset < clock.nextSunrise)
-  const modes = [['muhurta', 30], ['hora', 24], ['choghadiya', 16], ['kaala', 16]] as const
+  const modes = [['muhurta', 30], ['hora', 24], ['kaala', 16]] as const
   for (const [mode, count] of modes) {
     const segments = clock[mode]
     assert.equal(segments.length, count, mode)
@@ -22,7 +22,7 @@ test('the clock covers sunrise to the next sunrise without gaps in every mode', 
       if (index) assert.equal(segment.start, segments[index - 1].end)
     })
   }
-  for (const mode of ['muhurta', 'choghadiya', 'kaala'] as const) {
+  for (const mode of ['muhurta', 'kaala'] as const) {
     assert.equal(clock[mode][clock[mode].length / 2 - 1].end, clock.sunset, mode)
     assert.deepEqual(clock[mode].map(segment => segment.night), clock[mode].map((_, index) => index >= clock[mode].length / 2))
   }
@@ -40,18 +40,6 @@ test('Abhijit is the middle daytime muhurta and Brahma is the second to last of 
   assert.deepEqual(best.map(segment => segment.index), [7, 28])
   assert.ok(Math.abs((best[0].start + best[0].end) / 2 - (sunrise + sunset) / 2) < 1)
   assert.ok(Math.abs(best[1].end - (nextSunrise - (nextSunrise - sunset) / 15)) <= 1)
-})
-
-test('choghadiya follows the published sequence for each weekday', () => {
-  const kinds = (weekday: number) => buildDaySegments(weekday, 0, 8, 16).choghadiya.map(segment => segment.kind)
-  assert.deepEqual(kinds(0), ['udveg', 'chal', 'labh', 'amrit', 'kaal', 'shubh', 'rog', 'udveg', 'shubh', 'amrit', 'chal', 'rog', 'kaal', 'labh', 'udveg', 'shubh'])
-  assert.deepEqual(kinds(1).slice(0, 8), ['amrit', 'kaal', 'shubh', 'rog', 'udveg', 'chal', 'labh', 'amrit'])
-  assert.deepEqual(kinds(1).slice(8), ['chal', 'rog', 'kaal', 'labh', 'udveg', 'shubh', 'amrit', 'chal'])
-  assert.deepEqual(kinds(3).slice(0, 8), ['labh', 'amrit', 'kaal', 'shubh', 'rog', 'udveg', 'chal', 'labh'])
-  assert.deepEqual(kinds(6).slice(8), ['labh', 'udveg', 'shubh', 'amrit', 'chal', 'rog', 'kaal', 'labh'])
-  const tones = buildDaySegments(0, 0, 8, 16).choghadiya
-  assert.ok(tones.filter(segment => ['amrit', 'shubh', 'labh'].includes(segment.kind)).every(segment => segment.tone === 'good'))
-  assert.ok(tones.filter(segment => ['udveg', 'kaal', 'rog'].includes(segment.kind)).every(segment => segment.tone === 'avoid'))
 })
 
 test('hora and kaala lords agree with the birth timing at every moment of the day', () => {
