@@ -13,6 +13,7 @@ import AppPage from './shared/AppPage.tsx'
 import { monitorAppUpdates, refreshForBuild, type AppAvailability } from './shared/appUpdates.ts'
 import InstallApp from './offline/InstallApp.tsx'
 import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
+import { eclipseMessages } from './eclipses/eclipseLanguage.ts'
 import { ghatiMessages } from './ghati/ghatiLanguage.ts'
 import PlaceSearch from './calculator/PlaceSearch.tsx'
 import Report from './report/Report.tsx'
@@ -33,6 +34,7 @@ type BirthForm = typeof emptyBirth & { method: string }
 type TextField = Exclude<keyof BirthForm, 'sex' | 'method' | 'clock'>
 const LocationPage = lazy(() => import('./calculator/LocationPage.tsx'))
 const GhatiCalculator = lazy(() => import('./ghati/GhatiCalculator.tsx'))
+const EclipsePage = lazy(() => import('./eclipses/EclipsePage.tsx'))
 const CalculationConventions = lazy(() => import('./conventions/CalculationConventions.tsx'))
 const MobileAstro = lazy(() => import('./mobile/MobileAstro.tsx'))
 
@@ -70,6 +72,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [route, subroute, routeDate, locationDate] = pageHash.slice(1).split('?')[0].split('/')
   const showSettings = route === 'settings'
   const showGhati = route === 'ghati'
+  const showEclipses = route === 'eclipses'
   const showConventions = route === 'calculations'
   const showLocation = route === 'location'
   const showMore = route === 'more'
@@ -78,8 +81,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const mode: ReportMode = 'horoscope'
   const hiddenCalculator = route !== 'horoscope'
   const activeTab = astroView === 'home' ? 'home' : astroView === 'panchang' || (astroView === 'planets' && subroute === 'panchang') ? 'panchanga'
-    : showGhati ? 'ghati' : route === 'horoscope' ? 'horoscope' : 'more'
-  const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showGhati || route === 'horoscope' || showMore
+    : showEclipses ? 'eclipse' : route === 'horoscope' ? 'horoscope' : 'more'
+  const activeTabIsPage = astroView === 'home' || astroView === 'panchang' || showEclipses || route === 'horoscope' || showMore
   const locationBack = subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
     : subroute === 'planets' && routeDate === 'panchang' ? `#planets/panchang${parseMobileDate(locationDate) ? '/' + locationDate : ''}`
       : subroute === 'planets' && routeDate === 'clock' ? '#planets/clock'
@@ -87,9 +90,9 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const fallbackBack = showLocation ? locationBack
     : astroView === 'planets' && subroute === 'panchang' ? `#panchang${parseMobileDate(routeDate) ? '/' + routeDate : ''}`
       : astroView === 'planets' && subroute === 'clock' ? '#clock'
-        : ['planets', 'settings', 'calculations'].includes(route) ? '#more' : '#home'
+        : ['planets', 'ghati', 'settings', 'calculations'].includes(route) ? '#more' : '#home'
   const backHref = backLink(pageHash, fallbackBack)
-  const pageTitle = showSettings ? copy.settings : showGhati ? ghati.title
+  const pageTitle = showSettings ? copy.settings : showGhati ? ghati.title : showEclipses ? eclipseMessages[language].title
     : showConventions ? copy.calculationConventions : showLocation ? mobileCopy.changeLocation : showMore ? mobileCopy.more
       : astroView === 'panchang' ? mobileCopy.panchanga : astroView === 'clock' ? mobileCopy.clock : astroView === 'planets' ? copy.positions
         : route === 'horoscope' ? copy.horoscope : ''
@@ -362,6 +365,10 @@ export default function App({ appearance }: { appearance: Appearance }) {
       {showGhati && <Suspense fallback={loadingPage}>
         <GhatiCalculator dailyLocation={locationSelection} language={language}
           digits={digits} dateFormat={dateFormat} timeFormat={timeFormat} />
+      </Suspense>}
+      {showEclipses && <Suspense fallback={loadingPage}>
+        <EclipsePage dailyLocation={locationSelection} language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat}
+          method={resolveAyanamsa(defaultAyanamsa, customAyanamsas)} year={subroute} />
       </Suspense>}
       {showConventions && <Suspense fallback={loadingPage}>
         <CalculationConventions language={language} formatDigits={formatDigits} />

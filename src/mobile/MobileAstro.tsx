@@ -2,9 +2,10 @@ import { Temporal } from '@js-temporal/polyfill'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
 import { calculateBirthTiming } from '../astro/birth-panchanga.ts'
+import { calculateVedicDayClock } from '../astro/day-segments.ts'
 import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
 import type { PlanetId } from '../astro/ephemeris.ts'
-import { millisecondsPerGhati, millisecondsPerVighati, millisecondsPerVipala, splitVedicTime } from '../astro/ghati-time.ts'
+import { millisecondsPerVipala, splitVedicTime } from '../astro/ghati-time.ts'
 import { calculateDailyPanchanga, calculatePanchangaMoment, panchangaDateSample } from '../astro/panchanga-moment.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
@@ -19,6 +20,7 @@ import AppPage from '../shared/AppPage.tsx'
 import { colors } from '../sky/planetArt.ts'
 import DailyPanchangaCard from './DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from './DailyPanchangaTimeline.tsx'
+import VedicClock from './VedicClock.tsx'
 import { MobileIcon, MobileLink } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
 import { parseMobileDate, withBackLink } from './mobileRoute.ts'
@@ -27,9 +29,7 @@ const CalendarMonth = lazy(() => import('../calendar/CalendarMonth.tsx'))
 
 const firstDate = Temporal.PlainDate.from({ year: minBirthYear, month: 1, day: 1 })
 const lastDate = Temporal.PlainDate.from({ year: maxBirthYear, month: 12, day: 31 })
-const clockModes = ['ghati', 'hora', 'kaala'] as const
 const zodiacSymbols = '♈♉♊♋♌♍♎♏♐♑♒♓'
-const ghatiTicks = Array.from({ length: 12 }, (_, index) => index * 5)
 
 interface Props {
   view: 'home' | 'panchang' | 'clock' | 'planets'
@@ -54,7 +54,6 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const ghati = ghatiMessages[language]
   const labels = birthPanchangaWords[language]
   const locale = `${language}-IN-u-nu-${digits}`
-  const number = new Intl.NumberFormat(locale, { useGrouping: false })
   const { location, place } = dailyLocation
   const zone = location?.timeZone ?? 'UTC'
   const localAt = (epoch: number) => Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone)
@@ -88,8 +87,11 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const timing = useMemo(() => location && (view === 'home' || view === 'clock')
     ? calculateBirthTiming({ ...location, instant: new Date(timingSecond) }) : null, [location, timingSecond, view])
   const elapsed = timing?.sunrise ? Math.max(0, now - timing.sunrise.getTime()) : null
-  const ghatis = elapsed === null ? null : elapsed / millisecondsPerGhati
   const ticks = elapsed === null ? null : splitVedicTime(elapsed)
+  // The segments belong to one Vedic day, so they only change when a new sunrise begins.
+  const sunriseKey = timing?.sunrise?.getTime()
+  const vedicClock = useMemo(() => view === 'clock' && location && sunriseKey !== undefined
+    ? calculateVedicDayClock(new Date(timingSecond), { ...location, timeZone: zone }) : null, [location, sunriseKey, view, zone])
   const padded = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false })
   const ghatiValue = ticks ? [ticks.ghati, ticks.vighati, ticks.vipala].map(value => padded.format(value)).join(':') : '—'
   const ghatiUnits = [ghati.ghati, ghati.vighati, ghati.vipala].join(' · ')
@@ -112,7 +114,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const title = view === 'home' ? words.todayPanchanga : view === 'panchang' ? words.panchanga : view === 'clock' ? words.clock : copy.positions
   const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
   const card = (view === 'home' || view === 'panchang') && location && moment && riseSet && epoch !== undefined
-    && <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={zone} location={location}
+    && <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} dateFormat={view === 'home' ? dateFormat : undefined} date={date} zone={zone} location={location}
       method={method} moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
       className={view === 'home' ? 'home-hero' : undefined} />
 
@@ -172,8 +174,8 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
     </>}
 
     {view === 'clock' && timing && <>
-      <VedicDial language={language} number={number} ghatis={ghatis} ghatiValue={ghatiValue} ghatiUnits={ghatiUnits} timing={timing}
-        planetHref={detailLink(planetHref)} />
+      {vedicClock ? <VedicClock key={vedicClock.sunrise} language={language} clock={vedicClock} now={now} locale={locale} timeFormat={timeFormat}
+        planetHref={detailLink(planetHref)} /> : <p className="panel mobile-inset">{ghati.noSunrise}</p>}
       <div className="panel mobile-link-list">
         <MobileLink href={detailLink(planetHref)} icon="planets">{copy.positions}</MobileLink>
       </div>
@@ -199,48 +201,21 @@ function dialPoint(degrees: number, radius: number): CSSProperties {
   return { left: `${50 + radius * Math.sin(radians)}%`, top: `${50 - radius * Math.cos(radians)}%` }
 }
 
-function VedicDial({ language, number, ghatis, ghatiValue, ghatiUnits, timing, planetHref }:
-  { language: Language; number: Intl.NumberFormat; ghatis: number | null; ghatiValue: string; ghatiUnits: string;
-    timing: ReturnType<typeof calculateBirthTiming>; planetHref: string }) {
-  const [mode, setMode] = useState<typeof clockModes[number]>('ghati')
-  const words = mobileMessages[language]
-  const labels = birthPanchangaWords[language]
-  const lunar = terms[language]
-  const ghati = ghatiMessages[language]
-  const activePlanet = mode === 'hora' ? timing.hora?.lord : timing.kaala
-  const progress = ghatis === null ? 0 : (ghatis % 60) * 6
-  return <section className="panel mobile-clock-card">
-    <div className="mobile-clock-dial" style={{ '--dial-progress': `${progress}deg` } as CSSProperties}>
-      {ghatiTicks.map(tick => <span className="mobile-clock-tick" data-elapsed={tick * 6 < progress || undefined}
-        style={dialPoint(tick * 6, 43)} key={tick} aria-hidden="true">{number.format(tick)}</span>)}
-      {ghatis !== null && <span className="mobile-clock-dot" style={dialPoint(progress, 49)} aria-hidden="true" />}
-      <div className="mobile-clock-center">
-        <span>{mode === 'ghati' ? ghatiUnits : mode === 'hora' ? labels.hora : labels.kaala}</span>
-        <strong className={mode === 'ghati' ? 'mobile-vedic-reading' : undefined}>
-          {mode === 'ghati' ? ghatiValue : activePlanet ? lunar.planets[activePlanet] : '—'}
-        </strong>
-        {mode === 'hora' && timing.hora && <small>{lunar.signs[timing.hora.sign]}</small>}
-      </div>
-    </div>
-    <div className="segments mobile-clock-modes" role="group" aria-label={words.clock}>
-      {clockModes.map(choice => <button type="button" key={choice} aria-pressed={mode === choice}
-        onClick={() => setMode(choice)}>{choice === 'ghati' ? ghati.ghati : words[choice]}</button>)}
-    </div>
-    <p className="mobile-note">{ghatis === null ? ghati.noSunrise : words.sinceSunrise}</p>
-    {mode === 'ghati' && ghatis !== null && <p className="mobile-note">
-      {ghati.clockUnits(number.format(millisecondsPerVighati / 1000), number.format(millisecondsPerVipala / 1000))}
-    </p>}
-    {mode !== 'ghati' && activePlanet && <a className="mobile-clock-planets"
-      href={`${planetHref}&planet=${activePlanet}`}>{messages[language].positions}<MobileIcon name="right" /></a>}
-  </section>
-}
+type PlanetMoment = ReturnType<typeof calculatePanchangaMoment>['planets'][number]
+
+const planetGroups = [
+  { id: 'luminaries', ids: ['sun', 'moon'] },
+  { id: 'tara', ids: ['mars', 'mercury', 'jupiter', 'venus', 'saturn'] },
+  { id: 'shadow', ids: ['rahu', 'ketu'] },
+] as const satisfies readonly { id: string; ids: readonly PlanetId[] }[]
 
 function PlanetPositions({ planets, language, locale }:
-  { planets: ReturnType<typeof calculatePanchangaMoment>['planets']; language: Language; locale: string }) {
+  { planets: PlanetMoment[]; language: Language; locale: string }) {
   const fromUrl = new URLSearchParams(location.hash.split('?')[1]).get('planet')
   const [selected, setSelected] = useState<PlanetId>(planets.find(planet => planet.id === fromUrl)?.id ?? 'moon')
   const copy = messages[language]
   const words = terms[language]
+  const text = mobileMessages[language].planets
   const number = new Intl.NumberFormat(locale, { useGrouping: false })
   const degrees = (angle: number) => {
     const minutes = Math.floor(angle * 60)
@@ -249,11 +224,26 @@ function PlanetPositions({ planets, language, locale }:
   const active = planets.find(planet => planet.id === selected)!
   const moon = planets.find(planet => planet.id === 'moon')!
   const details = useRef<HTMLDivElement>(null)
+  const names = (list: PlanetMoment[]) => list.length ? list.map(planet => words.planets[planet.id]).join(', ') : text.none
+  // Rahu and Ketu are always vakri, so the summary only lists planets whose motion can change.
+  const vakri = planets.filter(planet => planet.retrograde && planet.combust !== null)
+  const asta = planets.filter(planet => planet.combust)
   function planetArt(id: PlanetId) {
     return id === 'rahu' || id === 'ketu' ? <span aria-hidden="true">{id === 'rahu' ? '☊' : '☋'}</span>
       : <img alt="" loading="lazy" src={`${import.meta.env.BASE_URL}sky/${id}.jpg`} />
   }
+  const groupText = {
+    luminaries: { title: text.sunAndMoon, note: '' },
+    tara: { title: text.taraGrahas, note: text.taraNote },
+    shadow: { title: text.shadowPlanets, note: text.shadowNote },
+  }
   return <>
+    <section className="panel mobile-inset mobile-planet-summary" aria-label={text.summary}>
+      <dl>
+        <div><dt>{copy.retrograde}</dt><dd>{names(vakri)}</dd></div>
+        <div><dt>{text.asta}</dt><dd>{names(asta)}</dd></div>
+      </dl>
+    </section>
     <section className="panel mobile-wheel-panel">
       <div className="mobile-zodiac-wheel">
         {words.signs.map((sign, index) => <div key={sign} className="mobile-zodiac-sign"
@@ -265,14 +255,19 @@ function PlanetPositions({ planets, language, locale }:
           const row = Math.floor(index / rowSize)
           const count = Math.min(rowSize, peers.length - row * rowSize)
           const angle = planet.sign * 30 + 15 + (index % rowSize - (count - 1) / 2) * (24 / count)
+          const status = [planet.retrograde && copy.retrograde, planet.combust && text.asta].filter(Boolean)
           return <button type="button" className="mobile-planet-marker" key={planet.id}
             style={{ ...dialPoint(angle, 34 - row * 10), '--planet-tint': colors[planet.id],
               '--planet-scale': peers.length > 3 ? .76 : 1 } as CSSProperties}
-            aria-pressed={selected === planet.id} aria-label={words.planets[planet.id]}
-            onClick={() => setSelected(planet.id)}>{words.planetShort[planet.id]}</button>
+            aria-pressed={selected === planet.id} aria-label={[words.planets[planet.id], ...status].join(', ')}
+            onClick={() => setSelected(planet.id)}>
+            {words.planetShort[planet.id]}
+            {planet.retrograde && <sup className="mobile-planet-vakri" aria-hidden="true">{text.vakriMark}</sup>}
+          </button>
         })}
         <div className="mobile-zodiac-center"><small>{copy.moonSign}</small><strong>{words.signs[moon.sign]}</strong></div>
       </div>
+      <p className="mobile-wheel-note">{text.wheelNote(words.signs[0], text.vakriMark)}</p>
       <div className="mobile-planet-details" aria-live="polite" tabIndex={-1} ref={details}>
         <span className="mobile-planet-art">{planetArt(active.id)}</span>
         <div><h2>{words.planets[active.id]}</h2><p>{words.signs[active.sign]} · {degrees(active.longitude % 30)}</p></div>
@@ -283,16 +278,36 @@ function PlanetPositions({ planets, language, locale }:
         </dl>
       </div>
     </section>
-    <div className="panel mobile-planet-list" role="group" aria-label={copy.positions}>
-      {planets.map(planet => <button key={planet.id} type="button" aria-pressed={planet.id === selected}
-        onClick={() => {
-          setSelected(planet.id)
-          details.current?.focus()
-        }}>
-        <span className="mobile-planet-art">{planetArt(planet.id)}</span>
-        <span><strong>{words.planets[planet.id]}</strong><small>{words.nakshatras[planet.nakshatra]}</small></span>
-        <span className="mobile-planet-degree"><strong>{words.signs[planet.sign]}</strong><small>{degrees(planet.longitude % 30)}</small></span>
-      </button>)}
-    </div>
+    {planetGroups.map(({ id, ids }) => {
+      const { title, note } = groupText[id]
+      const members = planets.filter(planet => (ids as readonly PlanetId[]).includes(planet.id))
+      return <section className="panel mobile-planet-list" key={id}>
+        <h2 id={`planet-group-${id}`} className="mobile-planet-group-title">{title}{note && <small>{note}</small>}</h2>
+        <div role="group" aria-labelledby={`planet-group-${id}`}>
+          {members.map(planet => <button key={planet.id} type="button" aria-pressed={planet.id === selected}
+            onClick={() => {
+              setSelected(planet.id)
+              details.current?.focus()
+            }}>
+            <span className="mobile-planet-art">{planetArt(planet.id)}</span>
+            <span className="mobile-planet-main">
+              <span className="mobile-planet-name">
+                <strong>{words.planets[planet.id]}</strong>
+                {planet.combust !== null && <span className="mobile-planet-pill" data-state={planet.combust ? 'asta' : 'udita'}>
+                  {planet.combust ? text.asta : text.udita}</span>}
+                {planet.retrograde && planet.combust !== null && <span className="mobile-planet-pill" data-state="vakri">{copy.retrograde}</span>}
+              </span>
+              <small>{words.nakshatras[planet.nakshatra]}</small>
+            </span>
+            <span className="mobile-planet-degree">
+              <span><strong>{words.signs[planet.sign]}</strong> {degrees(planet.longitude % 30)}</span>
+              <small>{copy.position} {degrees(planet.longitude)}</small>
+            </span>
+            <span className="mobile-planet-progress" aria-hidden="true"
+              style={{ '--progress': `${planet.longitude % 30 / 30 * 100}%` } as CSSProperties} />
+          </button>)}
+        </div>
+      </section>
+    })}
   </>
 }

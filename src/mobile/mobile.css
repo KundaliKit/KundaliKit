@@ -31,8 +31,8 @@
 .mobile-moon .calendar-moon { display: block; width: 100%; height: auto; }
 .mobile-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 3px; }
 .mobile-hero-heading .mobile-hero-meta span { display: inline; margin-top: 0; }
-.mobile-hero-heading .mobile-hero-meta .mobile-hero-vara { color: var(--feature-ink); font-weight: 650; }
-.mobile-hero-meta .mobile-hero-vara::after { content: "·"; margin-inline-start: 10px; color: var(--feature-muted); font-weight: 500; }
+.mobile-hero-heading .mobile-hero-meta :is(.mobile-hero-vara, .mobile-hero-date) { color: var(--feature-ink); font-weight: 650; }
+.mobile-hero-meta :is(.mobile-hero-vara, .mobile-hero-date)::after { content: "·"; margin-inline-start: 10px; color: var(--feature-muted); font-weight: 500; }
 .mobile-hero-meta .daily-location-compact { margin: -10px 0 -10px -6px; }
 .mobile-hero-meta .daily-location-link { min-height: 40px; color: var(--feature-accent); }
 .mobile-hero-heading .mobile-hero-meta .mobile-hero-place-name { display: inline-flex; gap: 6px; align-items: center; color: var(--feature-accent); font-size: .88rem; font-weight: 650; }
@@ -155,38 +155,85 @@
   border-radius: 999px; padding: 1px 6px; background: var(--period-color); color: var(--feature-surface); font-size: .7rem;
 }
 .mobile-solar-times dt, .mobile-planet-details dt { color: var(--muted); }
-.mobile-clock-card { display: grid; justify-items: center; gap: 12px; padding: 18px 14px 13px; }
-.mobile-clock-dial, .mobile-zodiac-wheel { position: relative; width: min(100%, 305px); aspect-ratio: 1; border-radius: 50%; }
-.mobile-clock-dial {
-  isolation: isolate; background: radial-gradient(circle closest-side, var(--feature-surface) 73%, transparent 74%),
-    conic-gradient(var(--feature-accent) 0 var(--dial-progress), var(--dial-track) var(--dial-progress));
-  color: var(--feature-ink); container-type: inline-size;
-}
-.mobile-clock-dial::before, .mobile-zodiac-wheel::before {
+.mobile-zodiac-wheel { position: relative; width: min(100%, 305px); aspect-ratio: 1; border-radius: 50%; }
+.mobile-zodiac-wheel::before {
   content: ""; position: absolute; border: 1px solid var(--feature-line); inset: 3%; border-radius: 50%; pointer-events: none;
 }
-.mobile-clock-dial::before { background: radial-gradient(circle closest-side, var(--feature-surface) 83%, transparent 84%),
-  repeating-conic-gradient(from -.5deg, var(--feature-line) 0 1deg, transparent 1deg 6deg); }
-.mobile-clock-tick, .mobile-zodiac-sign, .mobile-planet-marker, .mobile-clock-dot { position: absolute; transform: translate(-50%, -50%); }
-.mobile-clock-tick { font-size: .7rem; font-variant-numeric: tabular-nums; }
-.mobile-clock-tick[data-elapsed] { color: var(--feature-on-accent); font-weight: 650; }
-.mobile-clock-dot { width: 10px; height: 10px; border: 2px solid var(--feature-surface); border-radius: 50%; background: var(--feature-accent); box-shadow: 0 0 0 1px var(--feature-accent); }
-.mobile-clock-center {
-  position: absolute; inset: 20%; display: grid; place-content: center; gap: 3px; text-align: center;
-  border: 1px solid var(--feature-line); border-radius: 50%; padding-inline: 9%; color: var(--feature-muted);
+.mobile-zodiac-sign, .mobile-planet-marker { position: absolute; transform: translate(-50%, -50%); }
+.clock-reading h2 { margin-bottom: 4px; font-size: .95rem; font-weight: 500; color: var(--muted); }
+.clock-reading-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.clock-reading-value strong { color: var(--accent); font-family: var(--font-display); font-size: 2rem; line-height: 1.1; }
+.clock-reading-value small { color: var(--ink); font-size: .95rem; font-weight: 650; }
+.clock-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.clock-chips span { border-radius: 999px; padding: 4px 12px; background: var(--surface-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.clock-card {
+  --timeline-gold: light-dark(#946125, #edba79); --timeline-green: light-dark(#2d725e, #83c8b2); --timeline-purple: light-dark(#82598c, #cca9d4);
+  --clock-day: light-dark(#fff0cb, #5b4731); --clock-night: light-dark(#252a5c, #151938); display: grid; gap: 12px; padding: 12px 8px 14px; }
+.clock-dial { display: block; width: 100%; max-width: 420px; margin: 0 auto; overflow: visible; user-select: none; -webkit-tap-highlight-color: transparent; }
+.clock-scale { fill: none; stroke: var(--surface-muted); }
+.clock-tick { stroke: var(--control-line); stroke-width: 1; }
+.clock-tick[data-major] { stroke: var(--ink); stroke-width: 1.6; }
+.clock-scale-number { fill: var(--ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clock-day { fill: var(--clock-day); }
+.clock-night { fill: var(--clock-night); }
+.clock-horizon { stroke: var(--timeline-gold); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.clock-horizon-label { fill: var(--ink); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.clock-segment, .clock-period { cursor: pointer; outline: none; }
+.clock-segment path {
+  --tint: var(--segment-tint, var(--control-line)); stroke: var(--surface); stroke-width: 1.5;
+  fill: light-dark(color-mix(in srgb, var(--tint) 72%, var(--surface)), color-mix(in srgb, var(--tint) 28%, var(--surface)));
 }
-.mobile-clock-center span, .mobile-clock-center small { font-size: .73rem; }
-.mobile-clock-center strong { color: var(--feature-accent); font-family: var(--font-display); font-size: clamp(1rem, 12cqi, 2.5rem); line-height: 1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.mobile-clock-center .mobile-vedic-reading { font-size: clamp(1rem, 9cqi, 2rem); white-space: nowrap; }
-.mobile-clock-modes { width: min(100%, 305px); border-radius: 12px; }
-.mobile-clock-modes button { flex: 1; border-radius: 9px; min-height: var(--control-height); padding-inline: 3px; }
-.mobile-clock-card > p { text-align: center; }
-.mobile-clock-planets { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; font-size: .85rem; }
-.mobile-clock-planets .mobile-icon { width: 16px; height: 16px; }
+.clock-segment[data-tone='good'] { --segment-tint: var(--timeline-green); }
+.clock-segment[data-tone='avoid'] { --segment-tint: var(--destructive); }
+.clock-segment[data-tone='best'] { --segment-tint: var(--timeline-gold); }
+.clock-segment text { fill: var(--ink); font-size: 12px; font-weight: 650; pointer-events: none; }
+.clock-segment text[data-long] { font-size: 9.5px; }
+.clock-segment[data-current] path { stroke: var(--accent); stroke-width: 3; }
+.clock-segment[data-selected] path { stroke: var(--ink); stroke-width: 3; }
+.clock-segment:focus-visible path, .clock-period:focus-visible .clock-period-arc { stroke: var(--ink); stroke-width: 3.5; }
+.clock-period-hit { fill: none; stroke: transparent; stroke-width: 16; }
+.clock-period-arc { fill: none; stroke: var(--period-color); stroke-width: 5; stroke-linecap: round; }
+.clock-period[data-selected] .clock-period-arc { stroke-width: 8; }
+.clock-hand line { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.clock-halo { fill: color-mix(in srgb, var(--accent-fill) 32%, transparent); }
+.clock-sun { fill: #ffb21f; stroke: #fff; stroke-width: 1.5; }
+.clock-moon { fill: #f4f1e4; }
+.clock-moon-shadow { fill: var(--clock-night); }
+.clock-hub { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.clock-hub-label { fill: var(--ink); font-size: 9.5px; font-weight: 650; }
+.clock-hub-value { fill: var(--accent); font-family: var(--font-display); font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.clock-hub-name { fill: var(--ink); font-size: 12px; font-weight: 650; }
+.clock-hub-name[data-long] { font-size: 9.5px; }
+.clock-modes { border-radius: 12px; }
+.clock-modes button { flex: 1; min-width: 0; border-radius: 9px; min-height: var(--control-height); padding-inline: 2px; font-size: .84rem; }
+.clock-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0 6px; list-style: none; color: var(--ink); font-size: .8rem; }
+.clock-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.clock-legend li::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--control-line));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.clock-legend li[data-tone='good'] { --dot: var(--timeline-green); }
+.clock-legend li[data-tone='avoid'] { --dot: var(--destructive); }
+.clock-legend li[data-tone='best'] { --dot: var(--timeline-gold); }
+.clock-legend-line::before { width: 14px !important; height: 4px !important; border-radius: 2px !important; }
+.clock-detail { display: grid; gap: 3px; margin: 0 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.clock-detail p { margin: 0; color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+.clock-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.clock-detail-head strong { font-size: 1.05rem; }
+.clock-badge { border-radius: 999px; padding: 0 8px; background: var(--accent-soft); color: var(--accent); font-size: .7rem; font-weight: 700; line-height: 1.6; border: 1px solid var(--accent-outline); }
+.clock-badge[data-tone='good'] { background: color-mix(in srgb, var(--timeline-green) 18%, var(--surface)); color: var(--timeline-green); border-color: currentColor; }
+.clock-badge[data-tone='avoid'] { background: var(--danger-surface); color: var(--danger); border-color: currentColor; }
+.clock-badge[data-tone='best'] { background: color-mix(in srgb, var(--timeline-gold) 18%, var(--surface)); color: var(--timeline-gold); border-color: currentColor; }
+.clock-detail-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.clock-detail-links a, .clock-detail-links button {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; border: 0; padding: 0; background: none; color: var(--accent); font-size: .86rem; font-weight: 650;
+}
+.clock-detail-links .mobile-icon { width: 16px; height: 16px; }
 .mobile-wheel-panel { padding: 14px; }
 .mobile-zodiac-wheel {
-  margin: 0 auto 14px; isolation: isolate; background:
+  margin: 0 auto 8px; isolation: isolate; background:
     repeating-conic-gradient(from -.35deg, var(--feature-line) 0 .7deg, transparent .7deg 30deg),
+    repeating-conic-gradient(transparent 0 30deg, color-mix(in srgb, var(--feature-ink) 8%, transparent) 30deg 60deg),
     radial-gradient(circle at 70% 22%, var(--feature-glow), var(--feature-base) 68%); color: var(--feature-ink);
 }
 .mobile-zodiac-wheel::before { inset: 10%; }
@@ -207,16 +254,44 @@
 .mobile-planet-details h2 { font-size: 1rem; }
 .mobile-planet-details p { color: var(--muted); font-size: .86rem; }
 .mobile-planet-details dl { grid-column: 1 / -1; padding-top: 5px; }
+.mobile-planet-summary dl { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; }
+.mobile-planet-summary dl div { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.mobile-planet-summary dt { color: var(--muted); }
+.mobile-planet-summary dd { margin: 0; font-weight: 700; }
+.mobile-wheel-note { margin: 0 0 14px; color: var(--muted); font-size: .76rem; text-align: center; }
+.mobile-planet-vakri {
+  position: absolute; top: -7px; inset-inline-end: -4px; border-radius: 999px; padding: 1px 3px;
+  background: var(--feature-accent); color: var(--feature-on-accent); font-size: .6rem; font-weight: 800; line-height: 1;
+}
 .mobile-planet-list { overflow: hidden; }
+.mobile-planet-group-title {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); font-size: .95rem;
+}
+.mobile-planet-group-title small { color: var(--muted); font-size: .76rem; font-weight: 500; }
 .mobile-planet-list button {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 54px;
-  border: 0; padding: 8px 12px; text-align: start; color: var(--ink); background: transparent; font-size: .85rem;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 9px; width: 100%; min-height: 54px;
+  border: 0; padding: 8px 12px 10px; text-align: start; color: var(--ink); background: transparent; font-size: .85rem;
 }
 .mobile-planet-list button:focus-visible { outline-offset: -3px; }
 .mobile-planet-list button + button { border-top: 1px solid var(--line); }
 .mobile-planet-list button[aria-pressed='true'] { background: var(--accent-soft); }
 .mobile-planet-list button small { display: block; color: var(--muted); }
-.mobile-planet-degree { text-align: end; }
+.mobile-planet-list .mobile-planet-art { grid-row: 1; }
+.mobile-planet-main { display: grid; gap: 1px; min-width: 0; }
+.mobile-planet-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+.mobile-planet-pill {
+  border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; font-size: .66rem; font-weight: 700; line-height: 1.55;
+}
+.mobile-planet-pill[data-state='udita'] { color: var(--accent); }
+.mobile-planet-pill[data-state='asta'] { background: var(--danger-surface); color: var(--danger); }
+.mobile-planet-pill[data-state='vakri'] { border-color: transparent; background: var(--warning); color: #2a1a0c; }
+.mobile-planet-degree { text-align: end; font-variant-numeric: tabular-nums; }
+.mobile-planet-degree strong { color: var(--accent); }
+.mobile-planet-progress {
+  grid-column: 2 / -1; height: 5px; border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-fill) var(--progress), color-mix(in srgb, var(--ink) 12%, transparent) var(--progress));
+}
 .mobile-planet-art { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--accent-soft); color: var(--accent); font-size: 1.28rem; }
 .mobile-planet-art img { width: 100%; height: 100%; object-fit: cover; }
 .mobile-more-footer { display: grid; gap: 8px; }
@@ -263,11 +338,11 @@
   h3 { font-size: 1.16rem; }
   h4 { font-size: 1.06rem; }
   :is(h2, h3, h4, strong, th, label, .field-label, .button, .segments button, .mobile-live, .mobile-list-link,
-    .mobile-nav a, .mobile-hero-kicker, .mobile-hero-vara, .mobile-hero-place-name, .mobile-hero-events dd,
+    .mobile-nav a, .mobile-hero-kicker, .mobile-hero-vara, .mobile-hero-date, .mobile-hero-place-name, .mobile-hero-events dd,
     .mobile-hero-details summary, .mobile-hero-details h3, .daily-location-label, .daily-location-value,
     .daily-location-link, .facts dd, .calendar-horizon dd, .ghati-readings dd, .chart figcaption) { font-weight: 700; }
   :is(label small, .timezone-details summary small, .family-fields summary small, .accuracy-table small,
-    .daily-location-zone, .saved-place-coordinates, .mobile-hero-vara::after, .mobile-hero-details summary small,
+    .daily-location-zone, .saved-place-coordinates, .mobile-hero-vara::after, .mobile-hero-date::after, .mobile-hero-details summary small,
     .mobile-hero-details h3 small, .calendar-day-weekday) { font-weight: 600; }
   .mobile-section-title, .mobile-day-timeline h2 { font-size: 1.22rem; }
   .mobile-hero-details h3 { font-size: 1rem; }

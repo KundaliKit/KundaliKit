@@ -2,6 +2,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { Body, Illumination, Observer, SearchRiseSet } from 'astronomy-engine'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { civilDayWindows } from './civil-days.ts'
+import { isCombust } from './combustion.ts'
 import { calculatePlanetPositions, siderealLuminaryLongitudes } from './ephemeris.ts'
 import { ephemerisTime } from './ephemeris-time.ts'
 import { calculatePanchanga, locateZodiac } from './horoscope.ts'
@@ -29,7 +30,7 @@ export interface DailyPeriod {
 }
 
 // Eighth-of-the-day segment (1 = first after sunrise) for each weekday, Sunday first.
-const dailyPeriodSegments = {
+export const dailyPeriodSegments = {
   rahu: [8, 2, 7, 5, 6, 4, 3],
   yamaganda: [5, 4, 3, 2, 1, 7, 6],
   gulika: [7, 6, 5, 4, 3, 2, 1],
@@ -85,7 +86,10 @@ export function calculatePanchangaMoment(instant: Date, selection: AyanamsaSelec
   const lunarCalendar = calculateLunarCalendar(instant, selection)
   return {
     phase,
-    planets: planets.map(planet => ({ ...planet, ...locateZodiac(planet.longitude) })),
+    planets: planets.map(planet => ({
+      ...planet, ...locateZodiac(planet.longitude),
+      combust: isCombust(planet.id, planet.longitude, planets[0].longitude, planet.retrograde),
+    })),
     lunarCalendar,
     // Nirayana Sun in Makara through Mithuna is Uttarayana (0); Karka through Dhanus is Dakshinayana (1).
     ayana: (Math.floor(planets[0].longitude / 30) + 3) % 12 < 6 ? 0 : 1,

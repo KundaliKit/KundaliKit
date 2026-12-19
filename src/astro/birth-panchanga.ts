@@ -9,9 +9,9 @@ import { calculateUpagrahaInstants } from './upagraha.ts'
 const hourMilliseconds = 3_600_000
 const dayMilliseconds = 24 * hourMilliseconds
 
-const weekdayLords = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'] as const
-const horaLords = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'] as const
-const kaalaLords = ['sun', 'mars', 'jupiter', 'mercury', 'venus', 'saturn', 'moon', 'rahu'] as const
+export const weekdayLords = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'] as const
+export const horaLords = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'] as const
+export const kaalaLords = ['sun', 'mars', 'jupiter', 'mercury', 'venus', 'saturn', 'moon', 'rahu'] as const
 const dayHoraSigns = [10, 11, 7, 4, 6, 5, 4]
 const nightHoraSigns = [9, 8, 0, 3, 1, 2, 3]
 const nakshatraLords = ['ketu', 'venus', 'sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury'] as const
@@ -24,7 +24,7 @@ function hora(weekday: number, elapsedHoras: number, daytime: boolean) {
   return { lord: horaLords[index], sign: (firstSign + Math.floor(fraction(elapsedHoras) * 12)) % 12 }
 }
 
-function kaala(weekday: number, segment: number, daytime: boolean) {
+export function kaala(weekday: number, segment: number, daytime: boolean) {
   const first = kaalaLords.indexOf(weekdayLords[weekday]) + (daytime ? 0 : 4)
   return kaalaLords[(first + segment) % kaalaLords.length]
 }
@@ -44,18 +44,24 @@ interface BirthClock {
   timeZone: string
 }
 
+/** The Vedic day containing the instant: the latest geometric sunrise, the sunset after it, and the next sunrise. */
+export function calculateVedicDay(instant: Date, observer: Observer) {
+  // The reference report uses the geometric center of the Sun on the horizon.
+  const ghatiTiming = calculateGhatiTiming(instant, observer)
+  const sunrise = ghatiTiming?.sunrise ?? null
+  const afterSunrise = sunrise ? new Date(Math.max(instant.getTime(), sunrise.getTime() + 1000)) : instant
+  const nextSunrise = searchGeometricSunrise(afterSunrise, observer, 2)
+  const candidate = sunrise && SearchAltitude(Body.Sun, observer, -1, sunrise, 2, 0)?.date
+  const sunset = candidate && (!nextSunrise || candidate < nextSunrise) ? candidate : null
+  return { ghatiTiming, sunrise, sunset, nextSunrise }
+}
+
 export function calculateBirthTiming(birth: BirthClock) {
   const { instant, latitude, longitude, timeZone } = birth
   const epoch = instant.getTime()
   const toLocal = (date: Date) => Temporal.Instant.fromEpochMilliseconds(date.getTime()).toZonedDateTimeISO(timeZone)
   const observer = new Observer(latitude, longitude, 0)
-  // The reference report uses the geometric center of the Sun on the horizon.
-  const ghatiTiming = calculateGhatiTiming(instant, observer)
-  const sunrise = ghatiTiming?.sunrise ?? null
-  const afterSunrise = sunrise ? new Date(Math.max(epoch, sunrise.getTime() + 1000)) : instant
-  const nextSunrise = searchGeometricSunrise(afterSunrise, observer, 2)
-  const candidate = sunrise && SearchAltitude(Body.Sun, observer, -1, sunrise, 2, 0)?.date
-  const sunset = candidate && (!nextSunrise || candidate < nextSunrise) ? candidate : null
+  const { ghatiTiming, sunrise, sunset, nextSunrise } = calculateVedicDay(instant, observer)
   const vedicWeekday = sunrise ? toLocal(sunrise).dayOfWeek % 7 : null
   const janmaGhatis = ghatiTiming?.elapsedGhatis ?? null
 

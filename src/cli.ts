@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { Temporal } from '@js-temporal/polyfill'
 import { ayanamsaMethods, defaultAyanamsaMethod, isAyanamsaMethod, type AyanamsaSelection } from './astro/ayanamsa.ts'
 import { BirthInputError, maxBirthYear, minBirthYear, readCoordinates, resolveBirth, resolveTimeZone, type BirthInput } from './astro/birth.ts'
+import { calculateEclipses } from './astro/eclipses.ts'
 import { chartPositions, generateHoroscope } from './astro/horoscope.ts'
 import { calculatePanchangaMonth } from './astro/panchanga-calendar.ts'
 import { clockInputTime } from './shared/clockTime.ts'
@@ -17,6 +18,7 @@ const commandOptions = {
   horoscope: { ...locationOptions, ...momentOptions, ...methodOptions, name: textOption, place: textOption },
   panchanga: { ...locationOptions, ...momentOptions, ...methodOptions, place: textOption },
   calendar: { ...locationOptions, month: textOption },
+  eclipses: { ...locationOptions, ...methodOptions, year: textOption },
   sky: { ...locationOptions, ...momentOptions, ...methodOptions, view: textOption },
 }
 type Command = keyof typeof commandOptions
@@ -57,7 +59,7 @@ async function run(args: string[]) {
   const language = languages.find(([id]) => id === langArgument)?.[0] ?? 'en'
   const words = copy[language]
   const localized = messages[language]
-  const options = { ...commonOptions, ...commandOptions.horoscope, ...commandOptions.calendar, ...commandOptions.sky }
+  const options = { ...commonOptions, ...commandOptions.horoscope, ...commandOptions.calendar, ...commandOptions.eclipses, ...commandOptions.sky }
 
   function invalid(option: string): never {
     throw new Error(`${words.invalid} --${option}`)
@@ -78,6 +80,7 @@ async function run(args: string[]) {
   npm run --silent cli -- horoscope ${moment} ${location}
   npm run --silent cli -- panchanga ${moment} ${location}
   npm run --silent cli -- calendar --month YYYY-MM ${location}
+  npm run --silent cli -- eclipses --year YYYY ${location}
   npm run --silent cli -- sky ${moment} ${location}
 
 ${words.options}
@@ -89,6 +92,7 @@ ${words.options}
   --name NAME
   --place PLACE
   --view sky|zodiac|system (sky)
+  --year YYYY (eclipses)
   --lang en|kn|hi
   -h, --help
 `)
@@ -119,9 +123,6 @@ ${words.options}
       return
     }
 
-    const disambiguation = values.disambiguation
-    if (disambiguation !== undefined && disambiguation !== 'earlier' && disambiguation !== 'later') invalid('disambiguation')
-    const input: BirthInput = { ...point, timeZone, date: required('date'), time: parseTime(required('time')), disambiguation }
     const base = values.ayanamsa ?? defaultAyanamsaMethod
     if (!isAyanamsaMethod(base)) invalid('ayanamsa')
     const correction = values['correction-arcseconds']
@@ -132,6 +133,22 @@ ${words.options}
     }
     const method = correction === undefined ? base : { id: 'custom', name: 'custom', base, correctionArcseconds }
 
+    if (command === 'eclipses') {
+      const input = required('year')
+      const year = Number(input)
+      if (!/^\d{4}$/.test(input) || year < minBirthYear || year > maxBirthYear) invalid('year')
+      const location = { ...point, timeZone: resolveTimeZone(point, timeZone) }
+      const iso = (time: number) => new Date(time).toISOString()
+      const eclipses = calculateEclipses(year, location, method).map(eclipse => ({
+        ...eclipse, peak: iso(eclipse.peak), contacts: eclipse.contacts.map(contact => ({ ...contact, time: iso(contact.time) })),
+      }))
+      writeJson({ mode: command, year, location, eclipses })
+      return
+    }
+
+    const disambiguation = values.disambiguation
+    if (disambiguation !== undefined && disambiguation !== 'earlier' && disambiguation !== 'later') invalid('disambiguation')
+    const input: BirthInput = { ...point, timeZone, date: required('date'), time: parseTime(required('time')), disambiguation }
     if (command === 'sky') {
       const view = values.view ?? 'sky'
       if (view !== 'sky' && view !== 'zodiac' && view !== 'system') invalid('view')

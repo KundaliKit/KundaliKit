@@ -106,3 +106,23 @@ test('CLI calendar resolves the time zone and rejects an invalid month', () => {
   assert.equal(invalid.stdout, '')
   assert.match(invalid.stderr, /--month/)
 })
+
+test('CLI eclipses lists the year in the place’s time zone with local contacts as ISO times', () => {
+  const result = cli('eclipses', '--year', '2026', '--lat', '12.97', '--lon', '77.59', '--time-zone', 'Asia/Kolkata')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stderr, '')
+  const data = JSON.parse(result.stdout)
+  assert.equal(data.mode, 'eclipses')
+  assert.equal(data.year, 2026)
+  assert.deepEqual(data.location, { latitude: 12.97, longitude: 77.59, timeZone: 'Asia/Kolkata' })
+  assert.deepEqual(data.eclipses.map((eclipse: { body: string; type: string }) => `${eclipse.body} ${eclipse.type}`),
+    ['sun annular', 'moon total', 'sun total', 'moon partial'])
+  const march = data.eclipses[1]
+  assert.equal(march.peak.slice(0, 10), '2026-03-03')
+  assert.equal(march.visibility, 'partial')
+  assert.ok(march.contacts.every((contact: { time: string }) => /^\d{4}-\d\d-\d\dT.*Z$/.test(contact.time)))
+  assert.ok(cli('eclipses', '--year', '2026', '--lat', '12.97', '--lon', '77.59', '--help').stdout.includes('eclipses --year YYYY'))
+  const invalid = cli('eclipses', '--year', '26', '--lat', '12.97', '--lon', '77.59')
+  assert.equal(invalid.status, 1)
+  assert.match(invalid.stderr, /--year/)
+})

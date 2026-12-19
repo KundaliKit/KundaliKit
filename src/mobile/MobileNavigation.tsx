@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
+import { eclipseMessages } from '../eclipses/eclipseLanguage.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { Digits } from '../settings/settings.ts'
 import { messages, type Language } from '../shared/language.ts'
@@ -17,6 +18,7 @@ const paths = {
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
   ghati: 'M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9m10-18c0 5-5 6-5 9s5 4 5 9',
   convert: 'M7 3 3 7l4 4M3 7h14m0 6 4 4-4 4m4-4H7',
+  eclipse: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 3.3a6 6 0 0 0 0 11.4',
   planets: 'M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM3 15c-1-2 3-5 8-7s10-3 10-1-3 5-8 7-9 3-10 1Z',
   right: 'm9 6 6 6-6 6',
   down: 'm6 9 6 6 6-6',
@@ -42,7 +44,7 @@ export function SiteNavigation({ language, active, activeIsPage, mobile = false 
   { language: Language; active: string; activeIsPage: boolean; mobile?: boolean }) {
   const words = mobileMessages[language]
   const tabs = [
-    ['home', '#home', words.home], ['panchanga', '#panchang', words.panchanga], ['ghati', '#ghati', ghatiMessages[language].ghati],
+    ['home', '#home', words.home], ['panchanga', '#panchang', words.panchanga], ['eclipse', '#eclipses', eclipseMessages[language].title],
     ['horoscope', '#horoscope', messages[language].horoscope], ['more', '#more', words.more],
   ] as const
   return <nav className={mobile ? 'mobile-nav' : 'site-nav'} aria-label={words.navigation}>
@@ -72,6 +74,7 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
         <div className="panel mobile-link-list">
           <MobileLink href={withBackLink('#clock', '#more')} icon="clock">{words.clock}</MobileLink>
           <MobileLink href="#planets" icon="planets">{copy.positions}</MobileLink>
+          <MobileLink href={withBackLink('#ghati', '#more')} icon="ghati">{ghatiMessages[language].nav}</MobileLink>
         </div>
       </section>
       <section aria-labelledby="more-preferences">

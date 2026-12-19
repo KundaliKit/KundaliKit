@@ -1,0 +1,137 @@
+import { Temporal } from '@js-temporal/polyfill'
+import { useMemo, useState } from 'react'
+import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
+import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
+import { calculateEclipses, isObservable, type Eclipse, type EclipseContactId } from '../astro/eclipses.ts'
+import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
+import { MobileIcon } from '../mobile/MobileNavigation.tsx'
+import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
+import { readStoredValue, writeStoredValue } from '../settings/storage.ts'
+import { formatClockTime } from '../shared/clockTime.ts'
+import { formatDateParts } from '../shared/dateFormat.ts'
+import { messages, terms, type Language } from '../shared/language.ts'
+import AppPage from '../shared/AppPage.tsx'
+import { eclipseMessages } from './eclipseLanguage.ts'
+import './eclipses.css'
+
+interface Props {
+  dailyLocation: DailyLocationSelection
+  language: Language
+  digits: Digits
+  dateFormat: DateFormat
+  timeFormat: TimeFormat
+  method: AyanamsaSelection
+  /** The year from the address, such as 2027; the current year when missing or out of range. */
+  year?: string
+}
+
+const filterKey = 'eclipse-filter'
+
+export default function EclipsePage({ dailyLocation, language, digits, dateFormat, timeFormat, method, year }: Props) {
+  const copy = messages[language]
+  const { place, location } = dailyLocation
+  return <AppPage title={eclipseMessages[language].title} className="eclipse-page" id="eclipses">
+    <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+    {location
+      ? <EclipseYear key={JSON.stringify(location)} place={place.place} location={location} language={language} digits={digits}
+        dateFormat={dateFormat} timeFormat={timeFormat} method={method} year={year} />
+      : place.latitude && <p className="form-error">{copy.invalidPlace}</p>}
+  </AppPage>
+}
+
+function EclipseYear({ place, location, language, digits, dateFormat, timeFormat, method, year: requested }:
+  Omit<Props, 'dailyLocation'> & { place: string; location: NonNullable<DailyLocationSelection['location']> }) {
+  const copy = messages[language]
+  const words = eclipseMessages[language]
+  const lunar = terms[language]
+  const locale = `${language}-IN-u-nu-${digits}`
+  const number = new Intl.NumberFormat(locale, { useGrouping: false })
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
+  const zone = location.timeZone
+  const [now] = useState(() => Date.now())
+  const [showAll, setShowAll] = useState(() => readStoredValue(filterKey) === 'all')
+  const currentYear = Temporal.Instant.fromEpochMilliseconds(now).toZonedDateTimeISO(zone).year
+  const asked = /^\d{4}$/.test(requested ?? '') ? Number(requested) : NaN
+  const year = Math.min(maxBirthYear, Math.max(minBirthYear, asked >= minBirthYear && asked <= maxBirthYear ? asked : currentYear))
+  const methodKey = JSON.stringify(method)
+  const eclipses = useMemo(() => calculateEclipses(year, location, method), [year, location, methodKey])
+  const localAt = (epoch: number) => Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone)
+  const clock = (value: Temporal.ZonedDateTime) => formatClockTime(value.toPlainTime(), locale, timeFormat, 'short')
+  const observable = eclipses.filter(isObservable)
+  const shown = showAll ? eclipses : observable
+  const nextPeak = shown.find(eclipse => eclipse.peak > now)?.peak
+  const solarCount = eclipses.filter(eclipse => eclipse.body === 'sun').length
+  const visibility = { full: words.visible, partial: words.partlyVisible, none: words.notVisible }
+
+  function contactLabel(eclipse: Eclipse, id: EclipseContactId) {
+    const annular = (eclipse.localType ?? eclipse.type) === 'annular'
+    return words.contacts[annular && id === 'totalBegin' ? 'annularBegin' : annular && id === 'totalEnd' ? 'annularEnd' : id]
+  }
+
+  return <>
+    <div className="mobile-date-controls eclipse-years">
+      <a className="button" aria-label={words.previousYear} aria-disabled={year <= minBirthYear || undefined}
+        href={year <= minBirthYear ? undefined : `#eclipses/${year - 1}`}><MobileIcon name="left" /></a>
+      <h2 className="eclipse-year" aria-live="polite">{number.format(year)}</h2>
+      <a className="button" aria-label={words.nextYear} aria-disabled={year >= maxBirthYear || undefined}
+        href={year >= maxBirthYear ? undefined : `#eclipses/${year + 1}`}><MobileIcon name="right" /></a>
+      {year !== currentYear && <a className="button" href="#eclipses">{words.thisYear}</a>}
+    </div>
+    <p className="mobile-note eclipse-summary">
+      {words.summary(number.format(year), number.format(eclipses.length), number.format(solarCount), number.format(eclipses.length - solarCount), number.format(observable.length))}
+    </p>
+    <div className="segments eclipse-filter" role="group" aria-label={words.filterLabel}>
+      {([[false, words.visibleOnly, observable.length], [true, words.showAll, eclipses.length]] as const).map(([all, label, count]) =>
+        <button type="button" key={label} aria-pressed={showAll === all} onClick={() => {
+          setShowAll(all)
+          writeStoredValue(filterKey, all ? 'all' : 'visible')
+        }}>{label} ({number.format(count)})</button>)}
+    </div>
+    {shown.length === 0 && <p className="panel mobile-inset">{words.noneHere(place, number.format(year))}</p>}
+    <ol className="eclipse-list">
+      {shown.map(eclipse => {
+        const peak = localAt(eclipse.peak)
+        const title = `${words.types[eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
+        const headingId = `eclipse-${eclipse.peak}`
+        return <li key={eclipse.peak}>
+          <article className="panel eclipse-card" aria-labelledby={headingId} data-visibility={eclipse.visibility}>
+            <header>
+              <span className="eclipse-icon" data-body={eclipse.body} data-type={eclipse.localType ?? eclipse.type} aria-hidden="true" />
+              <div>
+                <h3 id={headingId}>{title}</h3>
+                <p>{peak.toPlainDate().toLocaleString(locale, { weekday: 'short' })}, {formatDateParts(peak, dateFormat, locale)} · {clock(peak)}</p>
+              </div>
+              <span className="eclipse-badges">
+                {eclipse.peak === nextPeak && <span className="eclipse-badge" data-kind="next">{words.next}</span>}
+                <span className="eclipse-badge" data-visibility={eclipse.visibility}>{visibility[eclipse.visibility]}</span>
+              </span>
+            </header>
+            <dl className="eclipse-facts">
+              <div><dt>{words.rashi}</dt><dd>{lunar.signs[eclipse.sign]}</dd></div>
+              <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[eclipse.nakshatra]} · {copy.pada} {number.format(eclipse.pada)}</dd></div>
+              {eclipse.localType && <div><dt>{words.seenAs}</dt><dd>{words.types[eclipse.localType]}</dd></div>}
+              {eclipse.obscuration !== null && <div>
+                <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(eclipse.obscuration)}</dd></div>}
+            </dl>
+            {eclipse.contacts.length > 0 && <details className="eclipse-timings">
+              <summary>{words.timings(place)}</summary>
+              <ol>
+                {eclipse.contacts.map(contact => {
+                  const time = localAt(contact.time)
+                  const otherDay = !time.toPlainDate().equals(peak.toPlainDate())
+                  return <li key={contact.id} data-peak={contact.id === 'peak' || undefined} data-below={contact.altitude <= 0 || undefined}>
+                    <span>{contactLabel(eclipse, contact.id)}</span>
+                    <span className="eclipse-time">{otherDay && `${formatDateParts(time, dateFormat, locale)} `}{clock(time)}
+                      {contact.altitude <= 0 && <small>{words.belowHorizon}</small>}</span>
+                  </li>
+                })}
+              </ol>
+            </details>}
+          </article>
+        </li>
+      })}
+    </ol>
+    {!showAll && eclipses.length > shown.length && <p className="mobile-note">{words.hidden(number.format(eclipses.length - shown.length))}</p>}
+    <p className="mobile-note">{words.note(zone)}</p>
+  </>
+}

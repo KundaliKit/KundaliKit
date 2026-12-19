@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { calculateDailyPanchanga, calculateDailyPeriods, calculatePanchangaMoment, panchangaDateSample } from '../src/astro/panchanga-moment.ts'
+import { isCombust } from '../src/astro/combustion.ts'
 import { calculateRiseSet } from '../src/astro/rise-set.ts'
 import { calculateTithiIntervals } from '../src/astro/tithi.ts'
 import { birthPanchangaWords } from '../src/shared/birthPanchangaLanguage.ts'
@@ -194,4 +195,32 @@ test('ayana changes at the Makara and Karka Sankrantis and ritu at the lunar mon
   assert.deepEqual(['2026-01-14', '2026-01-15', '2026-07-16', '2026-07-17'].map(date => sunrise(date).ayana), [1, 0, 0, 1])
   // Margashirsha (Hemanta) begins at the 9 December 2026 new moon, Magha (Shishira) on 7 February 2027.
   assert.deepEqual(['2026-12-08', '2026-12-09', '2027-02-06', '2027-02-07'].map(date => sunrise(date).ritu), [3, 4, 4, 5])
+})
+
+test('planetary positions on 17 December 2026 at 03:13 in Ujjain show only Mercury Asta and Jupiter vakri', () => {
+  // A published Panchanga for this moment lists Mercury Asta, the other four tara grahas Udita and Jupiter vakri.
+  const instant = new Date(Temporal.PlainDateTime.from('2026-12-17T03:13').toZonedDateTime('Asia/Kolkata').epochMilliseconds)
+  const { planets } = calculatePanchangaMoment(instant, 'true-lahiri', 4)
+  const state = Object.fromEntries(planets.map(planet => [planet.id, planet]))
+  assert.equal(state.sun.sign, 8)
+  assert.equal(state.moon.sign, 10)
+  assert.deepEqual(['mars', 'mercury', 'jupiter', 'venus', 'saturn'].filter(id => state[id].combust), ['mercury'])
+  assert.deepEqual(planets.filter(planet => planet.retrograde && planet.id !== 'rahu' && planet.id !== 'ketu').map(planet => planet.id), ['jupiter'])
+  for (const id of ['sun', 'moon', 'rahu', 'ketu']) assert.equal(state[id].combust, null, id)
+})
+
+test('combustion uses the classical limits, narrower for retrograde Mercury and Venus', () => {
+  assert.equal(isCombust('mercury', 113.9, 100, false), true)
+  assert.equal(isCombust('mercury', 114.1, 100, false), false)
+  assert.equal(isCombust('mercury', 111.9, 100, true), true)
+  assert.equal(isCombust('mercury', 112.1, 100, true), false)
+  assert.equal(isCombust('venus', 89.1, 99, false), true)
+  assert.equal(isCombust('venus', 91.1, 99, true), true)
+  assert.equal(isCombust('venus', 90.9, 99, true), false)
+  assert.equal(isCombust('venus', 90.9, 99, false), true)
+  // The separation is measured across the 0° boundary.
+  assert.equal(isCombust('mars', 355, 5, false), true)
+  assert.equal(isCombust('saturn', 10, 355, false), false)
+  assert.equal(isCombust('saturn', 9.9, 355, false), true)
+  assert.equal(isCombust('moon', 100, 100, false), null)
 })

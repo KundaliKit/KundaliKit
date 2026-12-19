@@ -5,9 +5,10 @@ import { calculateDailyPeriods, calculatePanchangaMoment } from '../astro/pancha
 import type { calculateRiseSet } from '../astro/rise-set.ts'
 import MoonDisc from '../calendar/MoonDisc.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
-import type { Digits, TimeFormat } from '../settings/settings.ts'
+import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
+import { formatDateParts } from '../shared/dateFormat.ts'
 import { dailyPanchangaRows } from '../shared/dailyPanchangaSummary.ts'
 import { formatHorizonTime, formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
@@ -30,6 +31,8 @@ interface Props {
   language: Language
   digits: Digits
   timeFormat: TimeFormat
+  // When given, the date is shown beside the weekday.
+  dateFormat?: DateFormat
   date: Temporal.PlainDate
   zone: string
   location: { latitude: number; longitude: number }
@@ -47,7 +50,7 @@ interface Props {
   className?: string
 }
 
-export default function DailyPanchangaCard({ language, digits, timeFormat, date, zone, location, method, moment, epoch, riseSet, now, place, open, className }: Props) {
+export default function DailyPanchangaCard({ language, digits, timeFormat, dateFormat, date, zone, location, method, moment, epoch, riseSet, now, place, open, className }: Props) {
   const [moonImage, setMoonImage] = useState<HTMLImageElement | null>(null)
   const words = mobileMessages[language]
   const copy = messages[language]
@@ -94,6 +97,7 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, date,
           <strong>{tithi}</strong><span>{words.monthYear(month, labels.years[lunarCalendar.year])}</span>
           <div className="mobile-hero-meta">
             {vara && <span className="mobile-hero-vara">{vara}</span>}
+            {dateFormat && <span className="mobile-hero-date">{formatDateParts(date, dateFormat, locale)}</span>}
             <span className="mobile-hero-sample">{words.atTime(clockTime(localAt(epoch)))}</span>
             {place}
           </div>

@@ -37,7 +37,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
     sections: {
       positions: {
         title: 'Planetary positions and ayanamsa',
-        detail: 'Sidereal charts use geometric geocentric longitudes from Astronomy Engine. The default True Lahiri (Chitrapaksha) ayanamsa places Spica at 0° Libra. You can also choose B. V. Raman or apply a custom correction. Rahu uses the mean lunar node, with Ketu 180° opposite.',
+        detail: 'Sidereal charts use geometric geocentric longitudes from Astronomy Engine. The default True Lahiri (Chitrapaksha) ayanamsa places Spica at 0° Libra. You can also choose B. V. Raman or apply a custom correction. Rahu uses the mean lunar node, with Ketu 180° opposite. The Planetary Positions page marks a planet vakri when its longitude is decreasing, and Asta when Mars, Mercury, Jupiter, Venus, or Saturn lies within the classical limit of the Sun: 17°, 14°, 11°, 10°, and 15°. Retrograde Mercury and Venus use 12° and 8°. Eclipses come from Astronomy Engine’s eclipse search. The Eclipses page gives the rashi and nakshatra of the Sun or Moon at greatest eclipse and counts an eclipse as visible only while that body is above the horizon at your place.',
       },
       timing: {
         title: 'Local time, sunrise, and birth timing',
@@ -81,7 +81,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
     sections: {
       positions: {
         title: 'ಗ್ರಹಸ್ಥಿತಿಗಳು ಮತ್ತು ಅಯನಾಂಶ',
-        detail: 'ನಿರಯಣ ಕುಂಡಲಿಗೆ Astronomy Engine ಮೂಲಕ ಲೆಕ್ಕ ಹಾಕಿದ ಭೂಕೇಂದ್ರಿತ ಜ್ಯಾಮಿತೀಯ ರೇಖಾಂಶಗಳನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಪೂರ್ವನಿಯೋಜಿತ ಟ್ರೂ ಲಾಹಿರಿ (ಚಿತ್ರಪಕ್ಷ) ಅಯನಾಂಶವು ಚಿತ್ರಾ ತಾರೆ ಸ್ಪೈಕಾವನ್ನು ತುಲಾ ರಾಶಿಯ 0° ನಲ್ಲಿ ಇರಿಸುತ್ತದೆ. ಬಿ. ವಿ. ರಾಮನ್ ಅಯನಾಂಶವನ್ನೂ ಆಯ್ಕೆ ಮಾಡಬಹುದು ಅಥವಾ ಸ್ವಂತ ತಿದ್ದುಪಡಿಯನ್ನು ಅನ್ವಯಿಸಬಹುದು. ರಾಹುವಿಗೆ ಚಂದ್ರನ ಸರಾಸರಿ ಆರೋಹಣ ನೋಡ್ ಅನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಕೇತು ಅದಕ್ಕೆ 180° ಎದುರಿರುತ್ತದೆ.',
+        detail: 'ನಿರಯಣ ಕುಂಡಲಿಗೆ Astronomy Engine ಮೂಲಕ ಲೆಕ್ಕ ಹಾಕಿದ ಭೂಕೇಂದ್ರಿತ ಜ್ಯಾಮಿತೀಯ ರೇಖಾಂಶಗಳನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಪೂರ್ವನಿಯೋಜಿತ ಟ್ರೂ ಲಾಹಿರಿ (ಚಿತ್ರಪಕ್ಷ) ಅಯನಾಂಶವು ಚಿತ್ರಾ ತಾರೆ ಸ್ಪೈಕಾವನ್ನು ತುಲಾ ರಾಶಿಯ 0° ನಲ್ಲಿ ಇರಿಸುತ್ತದೆ. ಬಿ. ವಿ. ರಾಮನ್ ಅಯನಾಂಶವನ್ನೂ ಆಯ್ಕೆ ಮಾಡಬಹುದು ಅಥವಾ ಸ್ವಂತ ತಿದ್ದುಪಡಿಯನ್ನು ಅನ್ವಯಿಸಬಹುದು. ರಾಹುವಿಗೆ ಚಂದ್ರನ ಸರಾಸರಿ ಆರೋಹಣ ನೋಡ್ ಅನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಕೇತು ಅದಕ್ಕೆ 180° ಎದುರಿರುತ್ತದೆ. ಗ್ರಹಸ್ಥಿತಿಗಳ ಪುಟವು ಗ್ರಹದ ರೇಖಾಂಶ ಕಡಿಮೆಯಾಗುತ್ತಿದ್ದರೆ ಅದನ್ನು ವಕ್ರ ಎಂದು ಮತ್ತು ಕುಜ, ಬುಧ, ಗುರು, ಶುಕ್ರ ಅಥವಾ ಶನಿಯು ಸೂರ್ಯನಿಂದ ಶಾಸ್ತ್ರೀಯ ಮಿತಿಯೊಳಗೆ ಇದ್ದರೆ ಅಸ್ತ ಎಂದು ತೋರಿಸುತ್ತದೆ: ಕ್ರಮವಾಗಿ 17°, 14°, 11°, 10° ಮತ್ತು 15°. ವಕ್ರ ಬುಧ ಮತ್ತು ಶುಕ್ರರಿಗೆ 12° ಮತ್ತು 8°. ಗ್ರಹಣಗಳನ್ನು Astronomy Engine ನ ಗ್ರಹಣ ಹುಡುಕಾಟದಿಂದ ಪಡೆಯಲಾಗುತ್ತದೆ. ಗ್ರಹಣ ಪುಟವು ಗರಿಷ್ಠ ಗ್ರಹಣದ ಸಮಯದಲ್ಲಿ ಸೂರ್ಯ ಅಥವಾ ಚಂದ್ರನ ರಾಶಿ ಮತ್ತು ನಕ್ಷತ್ರವನ್ನು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಆ ಗ್ರಹವು ನಿಮ್ಮ ಸ್ಥಳದಲ್ಲಿ ದಿಗಂತದ ಮೇಲೆ ಇರುವಾಗ ಮಾತ್ರ ಗ್ರಹಣ ಕಾಣಿಸುತ್ತದೆ ಎಂದು ಪರಿಗಣಿಸುತ್ತದೆ.',
       },
       timing: {
         title: 'ಸ್ಥಳೀಯ ಸಮಯ, ಸೂರ್ಯೋದಯ ಮತ್ತು ಜನ್ಮ ಸಮಯ',
@@ -125,7 +125,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
     sections: {
       positions: {
         title: 'ग्रह स्थिति और अयनांश',
-        detail: 'निरयन कुंडली के लिए Astronomy Engine से प्राप्त भूकेन्द्रीय ज्यामितीय देशांतर इस्तेमाल होते हैं। डिफ़ॉल्ट ट्रू लाहिरी (चित्रपक्ष) अयनांश चित्रा तारे स्पाइका को तुला के 0° पर रखता है। आप बी. वी. रामन अयनांश चुन सकते हैं या अपना संशोधन लगा सकते हैं। राहु के लिए चंद्रमा का माध्य आरोही पात लिया जाता है। केतु उससे 180° विपरीत होता है।',
+        detail: 'निरयन कुंडली के लिए Astronomy Engine से प्राप्त भूकेन्द्रीय ज्यामितीय देशांतर इस्तेमाल होते हैं। डिफ़ॉल्ट ट्रू लाहिरी (चित्रपक्ष) अयनांश चित्रा तारे स्पाइका को तुला के 0° पर रखता है। आप बी. वी. रामन अयनांश चुन सकते हैं या अपना संशोधन लगा सकते हैं। राहु के लिए चंद्रमा का माध्य आरोही पात लिया जाता है। केतु उससे 180° विपरीत होता है। ग्रह स्थिति पृष्ठ किसी ग्रह को तब वक्री दिखाता है जब उसका देशांतर घट रहा हो, और मंगल, बुध, गुरु, शुक्र या शनि को तब अस्त दिखाता है जब वह सूर्य से शास्त्रीय सीमा के भीतर हो: क्रमशः 17°, 14°, 11°, 10° और 15°। वक्री बुध और शुक्र के लिए 12° और 8° लिए जाते हैं। ग्रहण Astronomy Engine की ग्रहण खोज से लिए जाते हैं। ग्रहण पृष्ठ अधिकतम ग्रहण के समय सूर्य या चंद्रमा की राशि और नक्षत्र बताता है, और ग्रहण को तभी दिखाई देने वाला मानता है जब वह पिंड आपके स्थान पर क्षितिज के ऊपर हो।',
       },
       timing: {
         title: 'स्थानीय समय, सूर्योदय और जन्म समय',
