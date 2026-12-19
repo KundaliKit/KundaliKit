@@ -59,6 +59,7 @@
 .home-tools .mobile-shortcut > .mobile-icon { position: absolute; top: 20px; right: 14px; width: 15px; height: 15px; color: var(--accent); }
 .home-tools .home-create { background: var(--accent-soft); border-color: var(--accent-outline); }
 .home-tools .home-create:hover { background: var(--surface); }
+.home-tools .home-planets { grid-column: 1 / -1; min-height: 0; }
 :root[data-palette='saffron'] .home-clock {
   background: linear-gradient(120deg, #f77f00, #fcbf49); border-color: transparent; color: #291507;
 }
@@ -171,7 +172,7 @@
 .clock-chips span { border-radius: 999px; padding: 4px 12px; background: var(--surface-muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .clock-card {
   --timeline-gold: light-dark(#946125, #edba79); --timeline-green: light-dark(#2d725e, #83c8b2); --timeline-purple: light-dark(#82598c, #cca9d4);
-  --clock-day: light-dark(#fff0cb, #5b4731); --clock-night: light-dark(#252a5c, #151938); display: grid; gap: 12px; padding: 12px 8px 14px; }
+  --clock-day: light-dark(#fff0cb, #5b4731); --clock-night: light-dark(#8d95d1, #2e3574); --clock-moon-shade: light-dark(#252a5c, #151938); display: grid; gap: 12px; padding: 12px 8px 14px; }
 .clock-dial { display: block; width: 100%; max-width: 420px; margin: 0 auto; overflow: visible; user-select: none; -webkit-tap-highlight-color: transparent; }
 .clock-scale { fill: none; stroke: var(--surface-muted); }
 .clock-tick { stroke: var(--control-line); stroke-width: 1; }
@@ -199,7 +200,7 @@
 .clock-halo { fill: color-mix(in srgb, var(--accent-fill) 32%, transparent); }
 .clock-sun { fill: #ffb21f; stroke: #fff; stroke-width: 1.5; }
 .clock-moon { fill: #f4f1e4; }
-.clock-moon-shadow { fill: var(--clock-night); }
+.clock-moon-shadow { fill: var(--clock-moon-shade); }
 .clock-hub { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
 .clock-hub-label { fill: var(--ink); font-size: 9.5px; font-weight: 650; }
 .clock-hub-value { fill: var(--accent); font-family: var(--font-display); font-size: 27px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -363,6 +364,7 @@ a.more-github:hover { background: var(--surface-muted); }
   .home-tools .mobile-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .home-tools .mobile-shortcut { min-height: 146px; padding: 16px; }
   .home-tools .mobile-shortcut strong { font-size: .98rem; }
+  .home-tools .home-planets { grid-column: auto; min-height: 146px; }
   .more-page { max-width: 51rem; }
   .more-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .more-times dl > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 16px; }

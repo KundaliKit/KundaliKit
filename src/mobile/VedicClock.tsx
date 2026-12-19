@@ -146,8 +146,10 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   }), [items, horizon, picked, current?.key, mode, formatTime, text.tones, number])
 
   const [handX, handY] = point(angle, 96)
-  const [riseX, riseY] = point(15, 84)
-  const [setX, setY] = point(Math.max(15, sunsetAngle - 15), 84)
+  // Both labels sit just on the daytime side of their horizon line and end at it, so long names never run into the night half.
+  const labelGap = 6, labelOffset = 78
+  const riseX = centre - labelGap, riseY = centre + labelOffset
+  const [setX, setY] = point(Math.max(90, sunsetAngle - labelGap / labelOffset * 180 / Math.PI), labelOffset)
   const legend = mode === 'hora'
     ? [...new Set(items.map(item => item.lord!))].map(lord => ({ key: lord, name: lunar.planets[lord], color: colors[lord] }))
     : [{ key: 'best', name: `${text.tones.best} (${text.muhurtas[7]}, ${text.muhurtas[28]})`, tone: 'best' as const }]
@@ -201,8 +203,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
           <path className="clock-night" d={sector(sunsetAngle, 360, discRadius)} />
           <line className="clock-horizon" x1={centre} y1={centre} x2={centre} y2={centre + discRadius} />
           <line className="clock-horizon" x1={centre} y1={centre} x2={point(sunsetAngle, discRadius)[0]} y2={point(sunsetAngle, discRadius)[1]} />
-          <text className="clock-horizon-label" x={riseX} y={riseY} textAnchor="middle"><tspan x={riseX}>{copy.sunrise}</tspan><tspan x={riseX} dy="1.25em">{formatTime(clock.sunrise)}</tspan></text>
-          <text className="clock-horizon-label" x={setX} y={setY} textAnchor="middle"><tspan x={setX}>{copy.sunset}</tspan><tspan x={setX} dy="1.25em">{formatTime(clock.sunset)}</tspan></text>
+          <text className="clock-horizon-label" x={riseX} y={riseY} textAnchor="end"><tspan x={riseX}>{copy.sunrise}</tspan><tspan x={riseX} dy="1.25em">{formatTime(clock.sunrise)}</tspan></text>
+          <text className="clock-horizon-label" x={setX} y={setY} textAnchor="end"><tspan x={setX}>{copy.sunset}</tspan><tspan x={setX} dy="1.25em">{formatTime(clock.sunset)}</tspan></text>
         </g>
         {layer}
         {periods.map(period => <g key={period.key} className="clock-period" role="button" tabIndex={0} aria-pressed={period.key === picked}
@@ -249,6 +251,11 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
           style={'color' in entry ? { '--dot': entry.color } as CSSProperties : undefined}>{entry.name}</li>)}
         {periods.map(period => <li key={period.key} className="clock-legend-line" style={{ '--dot': periodColors[period.id!] } as CSSProperties}>{period.name}</li>)}
       </ul>
+
+      <p className="mobile-note clock-dial-note">
+        {text.scaleNote(number.format(0), number.format(5), number.format(10), number.format(60))}{' '}
+        {mode === 'muhurta' ? text.ringNote.muhurta(number.format(1), number.format(15)) : text.ringNote.hora(number.format(24))}
+      </p>
 
       {shown && <div className="clock-detail" aria-live="polite" data-tone={shown.tone}>
         <div className="clock-detail-head">

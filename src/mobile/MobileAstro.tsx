@@ -124,6 +124,8 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
       className={view === 'home' ? 'home-hero' : undefined} />
 
+  const moon = moment?.planets.find(planet => planet.id === 'moon')
+
   const dayRise = current ? timing?.sunrise : vedicClock && new Date(vedicClock.sunrise)
   const daySet = current ? timing?.sunset : vedicClock && new Date(vedicClock.sunset)
   const dateControls = location && (view === 'panchang' || view === 'clock') && <>
@@ -169,6 +171,11 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
           <a className="panel mobile-shortcut home-clock" href="#clock">
             <span className="mobile-list-icon"><MobileIcon name="clock" /></span><strong>{words.clock}</strong>
             <span className="mobile-shortcut-reading home-vedic-reading">{ghatiValue}</span><small>{ghatiUnits}</small>
+          </a>
+          <a className="panel mobile-shortcut home-planets" href="#planets">
+            <span className="mobile-list-icon"><MobileIcon name="planets" /></span><strong>{copy.positions}</strong>
+            {moon && <><span className="mobile-shortcut-reading">{terms[language].signs[moon.sign]}</span><small>{terms[language].planets.moon}</small></>}
+            <MobileIcon name="right" />
           </a>
         </div>
       </section>

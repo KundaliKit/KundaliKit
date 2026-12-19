@@ -13,6 +13,7 @@ interface EclipseCopy {
   partlyVisible: string
   notVisible: string
   next: string
+  completed: string
   filterLabel: string
   visibleOnly: string
   showAll: string
@@ -34,7 +35,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     title: 'Eclipses', previousYear: 'Previous Year', nextYear: 'Next Year', thisYear: 'This Year',
     solar: 'Solar Eclipse', lunar: 'Lunar Eclipse',
     types: { total: 'Total', annular: 'Annular', partial: 'Partial', penumbral: 'Penumbral' },
-    visible: 'Visible here', partlyVisible: 'Partly visible here', notVisible: 'Not visible here', next: 'Next',
+    visible: 'Visible here', partlyVisible: 'Partly visible here', notVisible: 'Not visible here', next: 'Next', completed: 'Completed',
     filterLabel: 'Eclipses to show', visibleOnly: 'Visible here', showAll: 'All eclipses',
     hidden: count => `${count} more not shown: not visible here, or only penumbral.`,
     noneHere: (place, year) => `No eclipse is visible from ${place} in ${year}.`,
@@ -53,7 +54,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     title: 'ग्रहण', previousYear: 'पिछला वर्ष', nextYear: 'अगला वर्ष', thisYear: 'इस वर्ष',
     solar: 'सूर्य ग्रहण', lunar: 'चंद्र ग्रहण',
     types: { total: 'पूर्ण', annular: 'वलयाकार', partial: 'आंशिक', penumbral: 'उपछाया' },
-    visible: 'यहाँ दिखाई देगा', partlyVisible: 'यहाँ आंशिक रूप से दिखाई देगा', notVisible: 'यहाँ दिखाई नहीं देगा', next: 'अगला',
+    visible: 'यहाँ दिखाई देगा', partlyVisible: 'यहाँ आंशिक रूप से दिखाई देगा', notVisible: 'यहाँ दिखाई नहीं देगा', next: 'अगला', completed: 'समाप्त',
     filterLabel: 'दिखाए जाने वाले ग्रहण', visibleOnly: 'यहाँ दिखाई देने वाले', showAll: 'सभी ग्रहण',
     hidden: count => `${count} और ग्रहण नहीं दिखाए गए: यहाँ दिखाई नहीं देते, या केवल उपछाया हैं।`,
     noneHere: (place, year) => `${year} में ${place} से कोई ग्रहण दिखाई नहीं देगा।`,
@@ -72,7 +73,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     title: 'ಗ್ರಹಣಗಳು', previousYear: 'ಹಿಂದಿನ ವರ್ಷ', nextYear: 'ಮುಂದಿನ ವರ್ಷ', thisYear: 'ಈ ವರ್ಷ',
     solar: 'ಸೂರ್ಯ ಗ್ರಹಣ', lunar: 'ಚಂದ್ರ ಗ್ರಹಣ',
     types: { total: 'ಪೂರ್ಣ', annular: 'ಕಂಕಣ', partial: 'ಭಾಗಶಃ', penumbral: 'ಉಪಛಾಯಾ' },
-    visible: 'ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ', partlyVisible: 'ಇಲ್ಲಿ ಭಾಗಶಃ ಕಾಣಿಸುತ್ತದೆ', notVisible: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ', next: 'ಮುಂದಿನದು',
+    visible: 'ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ', partlyVisible: 'ಇಲ್ಲಿ ಭಾಗಶಃ ಕಾಣಿಸುತ್ತದೆ', notVisible: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ', next: 'ಮುಂದಿನದು', completed: 'ಮುಗಿದಿದೆ',
     filterLabel: 'ತೋರಿಸಬೇಕಾದ ಗ್ರಹಣಗಳು', visibleOnly: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದು', showAll: 'ಎಲ್ಲಾ ಗ್ರಹಣಗಳು',
     hidden: count => `ಇನ್ನೂ ${count} ಗ್ರಹಣಗಳನ್ನು ತೋರಿಸಿಲ್ಲ: ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ ಅಥವಾ ಕೇವಲ ಉಪಛಾಯಾ.`,
     noneHere: (place, year) => `${year}ರಲ್ಲಿ ${place} ದಿಂದ ಯಾವುದೇ ಗ್ರಹಣ ಕಾಣಿಸುವುದಿಲ್ಲ.`,

@@ -93,6 +93,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
         const peak = localAt(eclipse.peak)
         // Name the eclipse by what is seen here: a globally total eclipse can be only partial from this place.
         const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
+        const completed = Math.max(eclipse.peak, ...eclipse.contacts.map(contact => contact.time)) < now
         const headingId = `eclipse-${eclipse.peak}`
         return <li key={eclipse.peak}>
           <article className="panel eclipse-card" aria-labelledby={headingId} data-visibility={eclipse.visibility}>
@@ -104,6 +105,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
               </div>
               <span className="eclipse-badges">
                 {eclipse.peak === nextPeak && <span className="eclipse-badge" data-kind="next">{words.next}</span>}
+                {completed && <span className="eclipse-badge" data-kind="completed">{words.completed}</span>}
                 <span className="eclipse-badge" data-visibility={eclipse.visibility}>{visibility[eclipse.visibility]}</span>
               </span>
             </header>

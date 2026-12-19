@@ -17,6 +17,7 @@
   border: 1px solid currentColor; border-radius: 999px; padding: 0 9px; color: var(--muted); font-size: .72rem; font-weight: 700; line-height: 1.7;
 }
 .eclipse-badge[data-kind='next'] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-outline); }
+.eclipse-badge[data-kind='completed'] { background: var(--surface-muted, var(--surface)); }
 .eclipse-badge[data-visibility='full'] { background: color-mix(in srgb, var(--timeline-green) 16%, var(--surface)); color: var(--timeline-green); }
 .eclipse-badge[data-visibility='partial'] { background: color-mix(in srgb, var(--timeline-gold) 16%, var(--surface)); color: var(--timeline-gold); }
 .eclipse-facts { display: grid; gap: 4px; margin: 0; }
