@@ -91,7 +91,8 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
     <ol className="eclipse-list">
       {shown.map(eclipse => {
         const peak = localAt(eclipse.peak)
-        const title = `${words.types[eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
+        // Name the eclipse by what is seen here: a globally total eclipse can be only partial from this place.
+        const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
         const headingId = `eclipse-${eclipse.peak}`
         return <li key={eclipse.peak}>
           <article className="panel eclipse-card" aria-labelledby={headingId} data-visibility={eclipse.visibility}>
@@ -109,7 +110,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
             <dl className="eclipse-facts">
               <div><dt>{words.rashi}</dt><dd>{lunar.signs[eclipse.sign]}</dd></div>
               <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[eclipse.nakshatra]} · {copy.pada} {number.format(eclipse.pada)}</dd></div>
-              {eclipse.localType && <div><dt>{words.seenAs}</dt><dd>{words.types[eclipse.localType]}</dd></div>}
+              {eclipse.localType && <div><dt>{words.worldwide}</dt><dd>{words.types[eclipse.type]}</dd></div>}
               {eclipse.obscuration !== null && <div>
                 <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(eclipse.obscuration)}</dd></div>}
             </dl>

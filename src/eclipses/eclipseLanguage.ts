@@ -22,7 +22,7 @@ interface EclipseCopy {
   rashi: string
   coverSun: string
   coverMoon: string
-  seenAs: string
+  worldwide: string
   timings: (place: string) => string
   belowHorizon: string
   note: (zone: string) => string
@@ -39,7 +39,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     hidden: count => `${count} more not shown: not visible here, or only penumbral.`,
     noneHere: (place, year) => `No eclipse is visible from ${place} in ${year}.`,
     summary: (year, total, solar, lunar, visible) => `${total} eclipses in ${year}: ${solar} solar · ${lunar} lunar · ${visible} visible here`,
-    rashi: 'Rashi', coverSun: 'Sun covered here', coverMoon: 'Moon inside the umbra', seenAs: 'Seen here as',
+    rashi: 'Rashi', coverSun: 'Sun covered here', coverMoon: 'Moon inside the umbra', worldwide: 'Worldwide',
     timings: place => `Timings at ${place}`, belowHorizon: 'below the horizon',
     note: zone => `Times are in ${zone}. Visible means the Sun or Moon stays above the horizon for the whole eclipse; Sparsha, Madhya and Moksha are the first contact, middle and last contact. Penumbral eclipses are too faint to see and are not counted as grahana.`,
     contacts: {
@@ -58,7 +58,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     hidden: count => `${count} और ग्रहण नहीं दिखाए गए: यहाँ दिखाई नहीं देते, या केवल उपछाया हैं।`,
     noneHere: (place, year) => `${year} में ${place} से कोई ग्रहण दिखाई नहीं देगा।`,
     summary: (year, total, solar, lunar, visible) => `${year} में ${total} ग्रहण: ${solar} सूर्य · ${lunar} चंद्र · ${visible} यहाँ दिखाई देंगे`,
-    rashi: 'राशि', coverSun: 'यहाँ ढका सूर्य', coverMoon: 'छाया में चंद्रमा', seenAs: 'यहाँ दिखेगा',
+    rashi: 'राशि', coverSun: 'यहाँ ढका सूर्य', coverMoon: 'छाया में चंद्रमा', worldwide: 'विश्वभर में',
     timings: place => `${place} में समय`, belowHorizon: 'क्षितिज के नीचे',
     note: zone => `समय ${zone} में हैं। दिखाई देने का अर्थ है कि पूरे ग्रहण में सूर्य या चंद्रमा क्षितिज के ऊपर रहे। स्पर्श, मध्य और मोक्ष पहला स्पर्श, मध्य और अंतिम स्पर्श हैं। उपछाया ग्रहण इतने हल्के होते हैं कि दिखाई नहीं देते और ग्रहण नहीं माने जाते।`,
     contacts: {
@@ -75,10 +75,10 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     visible: 'ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ', partlyVisible: 'ಇಲ್ಲಿ ಭಾಗಶಃ ಕಾಣಿಸುತ್ತದೆ', notVisible: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ', next: 'ಮುಂದಿನದು',
     filterLabel: 'ತೋರಿಸಬೇಕಾದ ಗ್ರಹಣಗಳು', visibleOnly: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದು', showAll: 'ಎಲ್ಲಾ ಗ್ರಹಣಗಳು',
     hidden: count => `ಇನ್ನೂ ${count} ಗ್ರಹಣಗಳನ್ನು ತೋರಿಸಿಲ್ಲ: ಇಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ ಅಥವಾ ಕೇವಲ ಉಪಛಾಯಾ.`,
-    noneHere: (place, year) => `${year}ರಲ್ಲಿ ${place}ದಿಂದ ಯಾವುದೇ ಗ್ರಹಣ ಕಾಣಿಸುವುದಿಲ್ಲ.`,
+    noneHere: (place, year) => `${year}ರಲ್ಲಿ ${place} ದಿಂದ ಯಾವುದೇ ಗ್ರಹಣ ಕಾಣಿಸುವುದಿಲ್ಲ.`,
     summary: (year, total, solar, lunar, visible) => `${year}ರಲ್ಲಿ ${total} ಗ್ರಹಣಗಳು: ${solar} ಸೂರ್ಯ · ${lunar} ಚಂದ್ರ · ${visible} ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ`,
-    rashi: 'ರಾಶಿ', coverSun: 'ಇಲ್ಲಿ ಆವರಿಸಿದ ಸೂರ್ಯ', coverMoon: 'ನೆರಳಿನಲ್ಲಿರುವ ಚಂದ್ರ', seenAs: 'ಇಲ್ಲಿ ಕಾಣಿಸುವುದು',
-    timings: place => `${place}ದಲ್ಲಿ ಸಮಯ`, belowHorizon: 'ದಿಗಂತದ ಕೆಳಗೆ',
+    rashi: 'ರಾಶಿ', coverSun: 'ಇಲ್ಲಿ ಆವರಿಸಿದ ಸೂರ್ಯ', coverMoon: 'ನೆರಳಿನಲ್ಲಿರುವ ಚಂದ್ರ', worldwide: 'ವಿಶ್ವದಾದ್ಯಂತ',
+    timings: place => `${place} ದಲ್ಲಿ ಸಮಯ`, belowHorizon: 'ದಿಗಂತದ ಕೆಳಗೆ',
     note: zone => `ಸಮಯಗಳು ${zone} ಪ್ರಕಾರ. ಕಾಣಿಸುತ್ತದೆ ಎಂದರೆ ಇಡೀ ಗ್ರಹಣದಲ್ಲಿ ಸೂರ್ಯ ಅಥವಾ ಚಂದ್ರ ದಿಗಂತದ ಮೇಲೆ ಇರುತ್ತಾರೆ. ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಮೋಕ್ಷ ಎಂದರೆ ಮೊದಲ ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಕೊನೆಯ ಸ್ಪರ್ಶ. ಉಪಛಾಯಾ ಗ್ರಹಣಗಳು ಕಣ್ಣಿಗೆ ಕಾಣುವುದಿಲ್ಲ ಮತ್ತು ಗ್ರಹಣವೆಂದು ಪರಿಗಣಿಸಲಾಗುವುದಿಲ್ಲ.`,
     contacts: {
       penumbralBegin: 'ಉಪಛಾಯಾ ಗ್ರಹಣ ಆರಂಭ', penumbralEnd: 'ಉಪಛಾಯಾ ಗ್ರಹಣ ಅಂತ್ಯ',
