@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type SubmitEvent } from 'react'
-import type { Appearance } from './settings/appearance.ts'
+import { saveAppearance, type Appearance } from './settings/appearance.ts'
 import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
 import ClockFields from './calculator/ClockFields.tsx'
@@ -60,6 +60,11 @@ export default function App({ appearance }: { appearance: Appearance }) {
   })
   const [dailyPlace, setDailyPlace] = useState(readDailyPlace)
   const mobile = useSyncExternalStore(subscribeMobileViewport, isMobileViewport)
+  const [look, setLook] = useState(appearance)
+  const changeLook = (next: Appearance) => {
+    setLook(next)
+    saveAppearance(next)
+  }
   const [error, setError] = useState<BirthErrorCode | 'calculation' | 'defaultPlace' | ''>('')
   const [generating, setGenerating] = useState(false)
   const [report, setReport] = useState<ReportData | null>(null)
@@ -323,7 +328,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   }}>{label}</button>)}
               </div>
             </div>
-            <AppearanceControls copy={copy} initial={appearance} />
+            {!mobile && <AppearanceControls copy={copy} appearance={look} onChange={changeLook} />}
             <a className="button github-link" href={repositoryUrl} target="_blank" rel="noopener noreferrer"
               aria-label={copy.githubLink} title={copy.githubLink}>
               <svg aria-hidden="true" width="19" height="19" viewBox="0 0 16 16" fill="currentColor">
@@ -354,7 +359,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
           language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat}
           method={resolveAyanamsa(defaultAyanamsa, customAyanamsas)} />
       </Suspense>}
-      {showMore && <MoreTools language={language} digits={digits} dailyLocation={locationSelection} repositoryUrl={repositoryUrl} />}
+      {showMore && <MoreTools appearance={look} onAppearanceChange={changeLook} language={language} digits={digits} dailyLocation={locationSelection} repositoryUrl={repositoryUrl} />}
       {showLocation && <Suspense fallback={loadingPage}>
         <LocationPage key={pageHash} title={mobileCopy.changeLocation} language={language} digits={digits}
           dailyLocation={{ ...locationSelection, onApply: place => {

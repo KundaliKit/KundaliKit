@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import { eclipseMessages } from '../eclipses/eclipseLanguage.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
+import type { Appearance } from '../settings/appearance.ts'
+import { AppearanceOptions } from '../settings/AppearanceControls.tsx'
 import type { Digits } from '../settings/settings.ts'
 import { messages, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
@@ -62,8 +64,8 @@ export function MobileLink({ href, icon, children }: { href: string; icon: Mobil
   </a>
 }
 
-export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
-  { language: Language; digits: Digits; dailyLocation: DailyLocationSelection; repositoryUrl: string }) {
+export function MoreTools({ language, digits, dailyLocation, repositoryUrl, appearance, onAppearanceChange }:
+  { language: Language; digits: Digits; dailyLocation: DailyLocationSelection; repositoryUrl: string; appearance: Appearance; onAppearanceChange: (appearance: Appearance) => void }) {
   const copy = messages[language]
   const words = mobileMessages[language]
   return <AppPage title={words.more} className="more-page">
@@ -82,6 +84,9 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl }:
         <div className="panel mobile-link-list">
           <MobileLink href="#settings" icon="settings">{copy.settings}</MobileLink>
           <MobileLink href="#calculations" icon="horoscope">{copy.calculationConventions}</MobileLink>
+        </div>
+        <div className="panel mobile-inset more-appearance">
+          <AppearanceOptions copy={copy} appearance={appearance} onChange={onAppearanceChange} labelled />
         </div>
       </section>
     </div>
