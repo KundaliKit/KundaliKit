@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { clockModes, segmentAt, type ClockMode, type InauspiciousPeriodId, type SegmentTone, type VedicDayClock } from '../astro/day-segments.ts'
+import { clockModes, segmentAt, type ClockMode, type InauspiciousPeriodId, type SegmentTone, type DayBoundaries, type VedicDayClock } from '../astro/day-segments.ts'
 import type { PlanetId } from '../astro/ephemeris.ts'
 import { millisecondsPerGhati, splitVedicTime } from '../astro/ghati-time.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
@@ -51,6 +51,8 @@ interface Props {
 
 // Angles run clockwise from the bottom, where the day starts at sunrise: 60 ghatis make the full circle.
 const angleOf = (clock: VedicDayClock, epoch: number) => Math.min(360, Math.max(0, (epoch - clock.sunrise) / millisecondsPerGhati * 6))
+// A ring that follows the apparent horizon (muhurtas and periods) spans the full circle between its own sunrises.
+const angleWithin = ({ sunrise, nextSunrise }: DayBoundaries, epoch: number) => Math.min(360, Math.max(0, (epoch - sunrise) / (nextSunrise - sunrise) * 360))
 
 function point(angle: number, radius: number) {
   const radians = angle * Math.PI / 180
@@ -108,20 +110,23 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
     }))
   }, [clock, mode, number, text, words.hora, lunar])
 
-  const current = now === null ? null : segmentAt(items, now)
+  // Muhurtas end at the apparent sunrise, a few minutes before the geometric one that ends the clock's day.
+  const horizon = mode === 'muhurta' ? clock.apparent : clock
+  const lastItem = items.at(-1)
+  const current = now === null ? null : segmentAt(items, now) ?? (lastItem && now >= lastItem.end ? lastItem : null)
   const choice = picked && [...items, ...periods].find(item => item.key === picked)
   const shown = choice || current
   const angle = angleOf(clock, now ?? clock.sunrise)
-  const night = now !== null && now >= clock.sunset
+  const night = now !== null && now >= horizon.sunset
   const elapsed = splitVedicTime((now ?? clock.sunrise) - clock.sunrise)
-  const sunsetAngle = angleOf(clock, clock.sunset)
+  const sunsetAngle = angleWithin(horizon, horizon.sunset)
   const dayLength = (clock.sunset - clock.sunrise) / millisecondsPerGhati
   const nightLength = (clock.nextSunrise - clock.sunset) / millisecondsPerGhati
   const ghatiLength = (value: number) => `${padded.format(Math.floor(value))}:${padded.format(Math.floor(value % 1 * 60))}`
 
   const layer = useMemo(() => items.map(item => {
-    const from = angleOf(clock, item.start)
-    const to = angleOf(clock, item.end)
+    const from = angleWithin(horizon, item.start)
+    const to = angleWithin(horizon, item.end)
     const [x, y] = point((from + to) / 2, labelRadius)
     const selected = item.key === picked
     const isCurrent = item.key === current?.key
@@ -138,7 +143,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
       <path d={band(from, to, ringOuter, ringInner)} />
       <text x={x} y={y} textAnchor="middle" dominantBaseline="central" data-long={item.label.length > 3 || undefined}>{item.label}</text>
     </g>
-  }), [items, clock, picked, current?.key, mode, formatTime, text.tones, number])
+  }), [items, horizon, picked, current?.key, mode, formatTime, text.tones, number])
 
   const [handX, handY] = point(angle, 96)
   const [riseX, riseY] = point(15, 84)
@@ -209,8 +214,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
             event.preventDefault()
             setPicked(period.key === picked ? null : period.key)
           }}>
-          <path className="clock-period-hit" d={arc(angleOf(clock, period.start), angleOf(clock, period.end), periodRadius)} />
-          <path className="clock-period-arc" d={arc(angleOf(clock, period.start), angleOf(clock, period.end), periodRadius)} />
+          <path className="clock-period-hit" d={arc(angleWithin(clock.apparent, period.start), angleWithin(clock.apparent, period.end), periodRadius)} />
+          <path className="clock-period-arc" d={arc(angleWithin(clock.apparent, period.start), angleWithin(clock.apparent, period.end), periodRadius)} />
         </g>)}
         {now !== null && <g aria-hidden="true" className="clock-hand">
           <line x1={point(angle, hubRadius)[0]} y1={point(angle, hubRadius)[1]} x2={point(angle, ringOuter + 2)[0]} y2={point(angle, ringOuter + 2)[1]} />
@@ -261,7 +266,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
 
       <div className="clock-schedule">
         {([false, true] as const).map(isNight => {
-          const group = items.filter(item => (item.start >= clock.sunset) === isNight)
+          const group = items.filter(item => !!item.night === isNight)
           return group.length > 0 && <section key={String(isNight)} aria-label={`${modeLabels[mode]} · ${isNight ? text.night : text.day}`}>
             <h3>{modeLabels[mode]} · {isNight ? text.night : text.day}</h3>
             <ul>{group.map(item => scheduleRow(item, isNight))}</ul>

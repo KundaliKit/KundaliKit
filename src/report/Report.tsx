@@ -266,7 +266,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         </div> : <>
         {dayDetails && <>
           <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={birth.timeZone}
-            location={dayDetails.location} method={input.method} moment={dayDetails.moment} epoch={birth.instant.getTime()}
+            location={dayDetails.location} moment={dayDetails.moment} epoch={birth.instant.getTime()}
             riseSet={report.riseSet} now={null} open className="report-day-card"
             place={input.place && <span className="mobile-hero-place-name"><MobileIcon name="pin" />{input.place}</span>} />
           <DailyPanchangaTimeline day={dayDetails.day} date={date} timeZone={birth.timeZone} language={language}

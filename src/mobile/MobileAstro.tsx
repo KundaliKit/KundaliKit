@@ -121,7 +121,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
   const card = (view === 'home' || view === 'panchang') && location && moment && riseSet && epoch !== undefined
     && <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} dateFormat={view === 'home' ? dateFormat : undefined} date={date} zone={zone} location={location}
-      method={method} moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
+      moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
       className={view === 'home' ? 'home-hero' : undefined} />
 
   const dayRise = current ? timing?.sunrise : vedicClock && new Date(vedicClock.sunrise)
@@ -160,8 +160,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
 
     {view === 'home' && <>
       {card}
-      <section className="home-tools" aria-labelledby="home-tools-title">
-        <h2 id="home-tools-title" className="mobile-section-title">{words.destinations}</h2>
+      <section className="home-tools" aria-label={words.destinations}>
         <div className="mobile-shortcuts">
           <a className="panel mobile-shortcut home-create" href="#horoscope">
             <span className="mobile-list-icon"><MobileIcon name="horoscope" /></span>

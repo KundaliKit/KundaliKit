@@ -1,8 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { Observer } from 'astronomy-engine'
+import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
 import { calculateVedicDay, horaLords, weekdayLords } from './birth-panchanga.ts'
 import type { PlanetId } from './ephemeris.ts'
 import { dailyPeriodSegments } from './panchanga-moment.ts'
+
+const hourMilliseconds = 3_600_000
 
 export const clockModes = ['muhurta', 'hora'] as const
 export type ClockMode = (typeof clockModes)[number]
@@ -34,19 +36,27 @@ export interface InauspiciousPeriod {
   end: number
 }
 
+export interface DayBoundaries {
+  sunrise: number
+  sunset: number
+  nextSunrise: number
+}
+
 export interface VedicDayClock {
   location: { latitude: number; longitude: number; timeZone: string }
   /** Vedic weekday of the day: 0 for Sunday. */
   weekday: number
-  /** Geometric sunrise, sunset and the following sunrise, in epoch milliseconds. */
+  /** Geometric sunrise, sunset and the following sunrise, in epoch milliseconds. The dial, Ghati and Hora count from these. */
   sunrise: number
   sunset: number
   nextSunrise: number
-  /** Thirty muhurtas: fifteen between sunrise and sunset, fifteen between sunset and the next sunrise. */
+  /** Apparent (upper limb, refracted) sunrise, sunset and the following sunrise, as almanacs and the daily Panchanga card use. */
+  apparent: DayBoundaries
+  /** Thirty muhurtas: fifteen between apparent sunrise and sunset, fifteen between sunset and the next sunrise. */
   muhurta: MuhurtaSegment[]
-  /** Twenty-four equal horas from sunrise to the next sunrise. */
+  /** Twenty-four equal horas from geometric sunrise to the next geometric sunrise. */
   hora: LordSegment[]
-  /** Rahu Kala, Yamaganda and Gulika Kala: one eighth of the day each, so they are the eighths of the daytime. */
+  /** Rahu Kala, Yamaganda and Gulika Kala: one eighth of the apparent daytime each. */
   periods: InauspiciousPeriod[]
 }
 
@@ -63,18 +73,19 @@ function halves(sunrise: number, sunset: number, nextSunrise: number, count: num
   return [...divide(sunrise, sunset, count), ...divide(sunset, nextSunrise, count, count, true)]
 }
 
-export function buildDaySegments(weekday: number, sunrise: number, sunset: number, nextSunrise: number) {
+/** Periods and muhurtas follow the apparent horizon; horas follow the geometric one. */
+export function buildDaySegments(weekday: number, geometric: DayBoundaries, apparent: DayBoundaries) {
   const firstHora = horaLords.indexOf(weekdayLords[weekday])
-  const dayEighths = divide(sunrise, sunset, 8)
+  const dayEighths = divide(apparent.sunrise, apparent.sunset, 8)
   return {
     periods: (['rahu', 'yamaganda', 'gulika'] as const).map(id => {
       const { start, end } = dayEighths[dailyPeriodSegments[id][weekday] - 1]
       return { id, start, end }
     }),
-    muhurta: halves(sunrise, sunset, nextSunrise, 15).map(segment => ({
+    muhurta: halves(apparent.sunrise, apparent.sunset, apparent.nextSunrise, 15).map(segment => ({
       ...segment, tone: bestMuhurtas.has(segment.index) ? 'best' as const : 'neutral' as const,
     })),
-    hora: divide(sunrise, nextSunrise, 24).map(segment => ({
+    hora: divide(geometric.sunrise, geometric.nextSunrise, 24).map(segment => ({
       ...segment, lord: horaLords[(firstHora + segment.index) % horaLords.length],
     })),
   }
@@ -86,8 +97,20 @@ export function calculateVedicDayClock(instant: Date, location: { latitude: numb
   const { sunrise, sunset, nextSunrise } = calculateVedicDay(instant, new Observer(latitude, longitude, 0))
   if (!sunrise || !sunset || !nextSunrise) return null
   const weekday = Temporal.Instant.fromEpochMilliseconds(sunrise.getTime()).toZonedDateTimeISO(timeZone).dayOfWeek % 7
-  const [rise, set, next] = [sunrise.getTime(), sunset.getTime(), nextSunrise.getTime()]
-  return { location, weekday, sunrise: rise, sunset: set, nextSunrise: next, ...buildDaySegments(weekday, rise, set, next) }
+  const geometric = { sunrise: sunrise.getTime(), sunset: sunset.getTime(), nextSunrise: nextSunrise.getTime() }
+  const observer = new Observer(latitude, longitude, 0)
+  // The apparent Sun rises a few minutes before its centre crosses the geometric horizon and sets a few minutes after.
+  // Near the polar edge the two can differ a lot, so an apparent event far from its geometric twin is not trusted.
+  const maxShift = 2 * hourMilliseconds
+  const near = (apparent: number | undefined, geometricTime: number) =>
+    apparent !== undefined && Math.abs(apparent - geometricTime) <= maxShift ? apparent : geometricTime
+  const apparentRise = (from: number) => near(SearchRiseSet(Body.Sun, observer, 1, new Date(from - maxShift), 1)?.date.getTime(), from)
+  const apparent = {
+    sunrise: apparentRise(geometric.sunrise),
+    sunset: near(SearchRiseSet(Body.Sun, observer, -1, new Date(geometric.sunset - maxShift), 1)?.date.getTime(), geometric.sunset),
+    nextSunrise: apparentRise(geometric.nextSunrise),
+  }
+  return { location, weekday, ...geometric, apparent, ...buildDaySegments(weekday, geometric, apparent) }
 }
 
 export function segmentAt<Segment extends Pick<Span, 'start' | 'end'>>(segments: Segment[], epoch: number) {

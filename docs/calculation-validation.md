@@ -61,7 +61,29 @@ The pre-dawn regression case uses 1983-03-31 at 01:28 UTC+05:30 at 74°50′23�
 
 - **Kali and Shaka years.** The Shalivahana Shaka year is the Gregorian year of the Chaitra new moon minus 78. The Kali year is that year plus 3101. Both are completed-year counts that advance with the lunar year at Ugadi, so Kali minus Shaka is always 3179. The IMD eras page lists Saka 1948 and Kali 5127 for December 2026. Some forwarded messages print one more for each. [IMD eras](https://packolkata.imd.gov.in/panchang/en/eras)
 - **Ayana and Ritu.** Ayana follows the sidereal Sun: Makara through Mithuna is Uttarayana and Karka through Dhanus is Dakshinayana, so it changes at the Sankrantis. Ritu follows the lunar month in pairs, from Vasanta (Chaitra and Vaishakha) to Shishira (Magha and Phalguna). Tests check the Ugadi year changes for 2025, 2027 and 2028, the January and July 2026 Sankrantis, and the December 2026 and February 2027 month boundaries.
-- **Daily periods.** Rahu Kala, Yamaganda and Gulika Kala are one eighth of the apparent sunrise-to-sunset day, chosen by weekday from the classical tables. Abhijit is the eighth of fifteen day muhurtas. Brahma Muhurta is the second-last fifteenth of the preceding night. The Bengaluru, Friday 18 December 2026 case agrees with [Drik Panchang](https://www.drikpanchang.com/panchang/day-panchang.html?date=18/12/2026&geoname-id=1277333) within a minute, and a weekday test checks all seven tables.
+- **Daily periods.** Rahu Kala, Yamaganda and Gulika Kala are one eighth of the apparent sunrise-to-sunset day, chosen by weekday from the classical tables. Abhijit is the eighth of fifteen day muhurtas. Brahma Muhurta is the second-last fifteenth of the preceding night. The Bengaluru, Friday 18 December 2026 case agrees with [Drik Panchang](https://www.drikpanchang.com/panchang/day-panchang.html?date=18/12/2026&geoname-id=1277333) within a minute, and a weekday test checks all seven tables. The Vedic Clock lists the same periods and muhurtas from the apparent horizon, so Rahu Kala, Yamaganda, Gulika and Abhijit match the card to the second; only its dial, Ghati and Horas count from geometric sunrise.
+
+## Which sunrise each feature uses
+
+Two horizons are in use. **Apparent** is the upper edge of the Sun or Moon meeting the horizon, with standard refraction (Astronomy Engine `SearchRiseSet`), as in printed almanacs. **Geometric** is the centre of the Sun crossing a level horizon (`SearchAltitude` at 0°), which the reference birth report uses. The geometric sunrise is about 3–4 minutes later than the apparent one at Indian latitudes, and the geometric sunset about as much earlier.
+
+| Feature | Horizon | Code |
+| --- | --- | --- |
+| Sunrise, sunset, moonrise and moonset shown on the card, calendar, birth facts and CLI | Apparent | `src/astro/rise-set.ts` |
+| Rahu Kala, Yamaganda, Gulika Kala, Abhijit and Brahma Muhurta on the Panchanga card, day timeline and report | Apparent | `dailyPeriodsFor` in `src/astro/panchanga-moment.ts` |
+| Vedic Clock muhurtas, Rahu Kala, Yamaganda and Gulika | Apparent | `apparent` in `src/astro/day-segments.ts` |
+| Vedic Clock dial, 24 Horas and the clock’s sunrise and sunset readings | Geometric | `src/astro/day-segments.ts` |
+| Ghati and Vighati, Janma Ghati and the Ghati converter | Geometric | `src/astro/geometric-sunrise.ts` |
+| Vedic weekday of a birth, birth Hora and birth Kaala (eight portions of the geometric day or night) | Geometric | `calculateBirthTiming` in `src/astro/birth-panchanga.ts` |
+| Mandi (midpoint of Saturn’s portion, which sets its ascendant and house) | Geometric | `src/astro/upagraha.ts` |
+| Birth Tithi and Karana “at sunrise” | Geometric | `calculateBirthPhaseTiming` in `src/astro/tithi.ts` |
+| Month calendar: the Tithi, Moon phase and illumination assigned to each day | Apparent sunrise, or noon of a day without one | `src/astro/panchanga-calendar.ts` |
+| Panchanga card facts (Tithi, Nakshatra, Yoga, Karana, Kali and Shaka years, Ayana, Ritu) | No sunrise: the shown moment, which is now for today and local noon for other dates | `calculatePanchangaMoment` |
+| Planetary positions, ascendant, houses and divisional charts | No sunrise: the birth instant, resolved from the local date, time and time zone | `generateHoroscope` in `src/astro/horoscope.ts` |
+| Mahakala Hora and Mahakala Kaala | Clocks, not sunrise: 06:00 local mean solar time and 06:00 civil time | `calculateBirthTiming` |
+| Eclipse visibility (Moon above the horizon) | Refracted altitude above 0° | `src/astro/eclipses.ts` |
+
+Known differences between the two: Mandi sits at the midpoint of Saturn’s portion, which is the same eighth as Gulika Kala, but Mandi counts from geometric sunrise and the displayed Gulika Kala from apparent sunrise, so the two midpoints are about 3 minutes apart. A birth between the apparent and geometric sunrise belongs to the previous Vedic weekday, while an almanac that starts the day at apparent sunrise would give it to the new one.
 
 ## Classical calculation references
 

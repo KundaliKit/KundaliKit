@@ -1,7 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
-import { calculateDailyPeriods, calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
+import { calculateDailyPeriods, type calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
 import type { calculateRiseSet } from '../astro/rise-set.ts'
 import MoonDisc from '../calendar/MoonDisc.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
@@ -13,7 +12,6 @@ import { dailyPanchangaRows } from '../shared/dailyPanchangaSummary.ts'
 import { formatHorizonTime, formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import DailyPanchangaSummary from './DailyPanchangaSummary.tsx'
-import { MobileIcon } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
 
 const horizonEvents = ['sunrise', 'sunset', 'moonrise', 'moonset'] as const
@@ -24,7 +22,7 @@ const periodColors = {
   brahma: 'var(--timeline-green)',
   abhijit: 'var(--timeline-gold)',
 } as const
-// The traditional daily Panchanga is read at sunrise, which also fixes the weekday.
+// Already shown in the heading above.
 const shownAbove = new Set<string>(['samvatsara', 'masa', 'paksha', 'tithi', 'vara'])
 
 interface Props {
@@ -36,7 +34,6 @@ interface Props {
   date: Temporal.PlainDate
   zone: string
   location: { latitude: number; longitude: number }
-  method: AyanamsaSelection
   moment: ReturnType<typeof calculatePanchangaMoment>
   // The instant the headline Tithi describes.
   epoch: number
@@ -50,7 +47,7 @@ interface Props {
   className?: string
 }
 
-export default function DailyPanchangaCard({ language, digits, timeFormat, dateFormat, date, zone, location, method, moment, epoch, riseSet, now, place, open, className }: Props) {
+export default function DailyPanchangaCard({ language, digits, timeFormat, dateFormat, date, zone, location, moment, epoch, riseSet, now, place, open, className }: Props) {
   const [moonImage, setMoonImage] = useState<HTMLImageElement | null>(null)
   const words = mobileMessages[language]
   const copy = messages[language]
@@ -81,12 +78,8 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, dateF
     end: formatHorizonTime(new Date(period.end), zone, locale, timeFormat),
     active: now !== null && period.start <= now && now < period.end,
   }))
-  const sunrise = riseSet.sunrise[0]
-  const sunriseMoment = useMemo(() => sunrise
-    ? calculatePanchangaMoment(sunrise, method, Temporal.PlainDate.from(dateKey).dayOfWeek % 7) : null, [dateKey, method, sunrise])
-  const summaryMoment = sunriseMoment ?? moment
-  const summaryTime = sunrise ?? new Date(epoch)
-  const rows = dailyPanchangaRows(summaryMoment, language, date.toLocaleString(locale, { weekday: 'long' }), number.format)
+  const rows = dailyPanchangaRows(moment, language, date.toLocaleString(locale, { weekday: 'long' }), number.format)
+  const events = horizonEvents.map(id => ({ id, label: copy[id], value: formatHorizonTimes(riseSet[id], zone, locale, timeFormat, copy.noRiseSet) }))
   const vara = rows.find(row => row.id === 'vara')?.value
 
   return <section className={`mobile-hero${className ? ' ' + className : ''}`}>
@@ -105,15 +98,8 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, dateF
         <div className="mobile-moon"><MoonDisc fraction={moment.illuminated} waxing={phase.paksha === 0} image={moonImage}
           label={`${phase.paksha === 0 ? calendar.waxing : calendar.waning} · ${new Intl.NumberFormat(locale, { style: 'percent' }).format(moment.illuminated)} ${calendar.illuminated}`} /></div>
       </div>
-      <dl className="mobile-hero-events">
-        {horizonEvents.map(key => <div key={key}>
-          <dt><MobileIcon name={key} />{copy[key]}</dt>
-          <dd>{formatHorizonTimes(riseSet[key], zone, locale, timeFormat, copy.noRiseSet)}</dd>
-        </div>)}
-      </dl>
     </div>
-    <DailyPanchangaSummary language={language} periods={periodItems} open={open}
-      rows={rows.filter(row => !shownAbove.has(row.id))}
-      heading={sunrise ? words.sunriseSummary : words.panchanga} time={clockTime(localAt(summaryTime.getTime()))} />
+    <DailyPanchangaSummary language={language} periods={periodItems} events={events} open={open}
+      rows={rows.filter(row => !shownAbove.has(row.id))} />
   </section>
 }

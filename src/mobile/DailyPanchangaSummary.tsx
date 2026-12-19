@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { DailyPanchangaRow } from '../shared/dailyPanchangaSummary.ts'
 import type { Language } from '../shared/language.ts'
 import { MobileIcon } from './MobileNavigation.tsx'
@@ -13,11 +13,16 @@ export interface DailyPeriodItem {
   active: boolean
 }
 
+export interface DailyEventItem {
+  id: 'sunrise' | 'sunset' | 'moonrise' | 'moonset'
+  label: string
+  value: string
+}
+
 interface Props {
   rows: readonly DailyPanchangaRow[]
+  events: readonly DailyEventItem[]
   periods: readonly DailyPeriodItem[]
-  heading: string
-  time: string
   language: Language
   open?: boolean
 }
@@ -31,18 +36,25 @@ function Rows({ rows }: { rows: readonly DailyPanchangaRow[] }) {
   </dl>
 }
 
-export default function DailyPanchangaSummary({ rows, periods, heading, time, language, open }: Props) {
+export default function DailyPanchangaSummary({ rows, events, periods, language, open }: Props): ReactNode {
   const words = mobileMessages[language]
-  return <details className="mobile-hero-details" open={open}>
-    <summary>
-      <span>{heading}<small>{time}</small></span>
-      <MobileIcon name="down" />
-    </summary>
-    <Rows rows={rows.filter(row => seasonIds.has(row.id))} />
-    <Rows rows={rows.filter(row => !seasonIds.has(row.id))} />
-    {!!periods.length && <>
-      <h3>{words.dailyPeriods}</h3>
-      <ol role="list">
+  return <>
+    <div className="mobile-hero-facts">
+      <Rows rows={rows.filter(row => seasonIds.has(row.id))} />
+      <Rows rows={rows.filter(row => !seasonIds.has(row.id))} />
+    </div>
+    <details className="mobile-hero-details" open={open}>
+      <summary>
+        <span>{words.dailyPeriods}</span>
+        <MobileIcon name="down" />
+      </summary>
+      <dl className="mobile-hero-events">
+        {events.map(event => <div key={event.id}>
+          <dt><MobileIcon name={event.id} />{event.label}</dt>
+          <dd>{event.value}</dd>
+        </div>)}
+      </dl>
+      {!!periods.length && <ol role="list">
         {periods.map(period => <li key={period.id} aria-current={period.active ? 'time' : undefined}
           style={{ '--period-color': period.color } as CSSProperties}>
           <div className="mobile-period-name">
@@ -51,7 +63,7 @@ export default function DailyPanchangaSummary({ rows, periods, heading, time, la
           </div>
           <span>{period.start}</span><span aria-hidden="true">–</span><span>{period.end}</span>
         </li>)}
-      </ol>
-    </>}
-  </details>
+      </ol>}
+    </details>
+  </>
 }

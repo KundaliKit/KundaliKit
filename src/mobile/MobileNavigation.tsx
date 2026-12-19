@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
+import { conventionMessages, conventionSources } from '../conventions/conventionLanguage.ts'
 import { eclipseMessages } from '../eclipses/eclipseLanguage.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { Appearance } from '../settings/appearance.ts'
@@ -30,6 +31,7 @@ const paths = {
   sunset: 'M3 18h18M4 14h2m12 0h2M7 15a5 5 0 0 1 10 0M12 3v5m-2-2 2 2 2-2',
   moonrise: 'M3 16h18M17 11.4A6 6 0 1 1 10.6 4.4a4.7 4.7 0 0 0 6.4 7ZM12 22v-4m-1.8 1.8L12 18l1.8 1.8',
   moonset: 'M3 16h18M17 11.4A6 6 0 1 1 10.6 4.4a4.7 4.7 0 0 0 6.4 7ZM12 18v4m-1.8-1.8L12 22l1.8-1.8',
+  github: 'M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65s-.22 1.23-.15 1.85v4M9 18c-4.51 2-5-2-7-2',
   settings: 'M9 4h6l1 3 3 1 2 4-2 4-3 1-1 3H9l-1-3-3-1-2-4 2-4 3-1zm3 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
 } as const
 
@@ -70,6 +72,11 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl, appe
   const words = mobileMessages[language]
   return <AppPage title={words.more} className="more-page">
     <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
+    <a className="panel more-github" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={`${words.sourceCode} — ${copy.githubLink}`}>
+      <span className="mobile-list-icon"><MobileIcon name="github" /></span>
+      <span><strong>{words.sourceCode}</strong><small>{words.sourceCodeNote}</small></span>
+      <MobileIcon name="right" />
+    </a>
     <div className="more-groups">
       <section aria-labelledby="more-tools">
         <h2 id="more-tools">{words.tools}</h2>
@@ -90,10 +97,17 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl, appe
         </div>
       </section>
     </div>
+    <section className="panel mobile-inset more-times" aria-labelledby="more-times">
+      <h2 id="more-times">{words.timesTitle}</h2>
+      <dl>
+        {words.times.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}
+      </dl>
+      <p className="more-times-source"><a href={conventionSources.validation} target="_blank" rel="noopener noreferrer">
+        {conventionMessages[language].sources.validation}<MobileIcon name="right" /></a></p>
+    </section>
     <footer className="mobile-note mobile-more-footer">
       <p>{copy.privacyLocalCalculations}</p>
-      <div><a href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={copy.githubLink}>GitHub</a>
-        <a href={`${import.meta.env.BASE_URL}LICENSE`}>{copy.license}</a></div>
+      <div><a href={`${repositoryUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">{copy.license}</a></div>
     </footer>
   </AppPage>
 }
