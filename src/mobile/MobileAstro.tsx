@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill'
-import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
 import { calculateBirthTiming } from '../astro/birth-panchanga.ts'
 import { calculateVedicDayClock } from '../astro/day-segments.ts'
@@ -25,7 +25,7 @@ import { MobileIcon, MobileLink } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
 import { parseMobileDate, withBackLink } from './mobileRoute.ts'
 
-const CalendarMonth = lazy(() => import('../calendar/CalendarMonth.tsx'))
+const CalendarMonth = memo(lazy(() => import('../calendar/CalendarMonth.tsx')))
 
 const firstDate = Temporal.PlainDate.from({ year: minBirthYear, month: 1, day: 1 })
 const lastDate = Temporal.PlainDate.from({ year: maxBirthYear, month: 12, day: 31 })
@@ -113,7 +113,10 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
     : current ? '#planets/clock' : `#planets/panchang/${dateKey}`
   const query = pageHash.split('?')[1]
   const dayHref = (day?: Temporal.PlainDate) => `#${view === 'clock' ? 'clock' : 'panchang'}${day ? `/${day}` : ''}${query ? `?${query}` : ''}`
-  const calendarDayHref = (isoDate: string) => dayHref(Temporal.PlainDate.from(isoDate))
+  // The live clock re-renders this page several times a second, so the calendar (costly to draw) gets stable props and
+  // is memoized: it only redraws when the day, view or place changes.
+  const calendarDate = useMemo(() => Temporal.PlainDate.from(dateKey), [dateKey])
+  const calendarDayHref = useCallback((isoDate: string) => `#${view === 'clock' ? 'clock' : 'panchang'}/${isoDate}${query ? `?${query}` : ''}`, [view, query])
   const title = view === 'home' ? words.todayPanchanga : view === 'panchang' ? words.panchanga : view === 'clock' ? words.clock : copy.positions
   const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
   const card = (view === 'home' || view === 'panchang') && location && moment && riseSet && epoch !== undefined
@@ -144,7 +147,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       }}>
       {calendarOpen && <Suspense fallback={<p className="panel mobile-inset" role="status">{copy.working}</p>}>
         <CalendarMonth language={language} digits={digits} timeFormat={timeFormat} location={location}
-          initialDate={date} selectedDate={dateKey} dayHref={calendarDayHref} />
+          initialDate={calendarDate} selectedDate={dateKey} dayHref={calendarDayHref} />
       </Suspense>}
     </div>
   </>
