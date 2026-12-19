@@ -40,7 +40,10 @@ interface Item {
 interface Props {
   language: Language
   clock: VedicDayClock
-  now: number
+  /** The current instant when the clock shows today, or null for another day, which has no hand or live reading. */
+  now: number | null
+  /** The shown date, in the hub of a day without a live reading. */
+  dateLabel: string
   locale: string
   timeFormat: TimeFormat
   planetHref: string
@@ -73,7 +76,7 @@ function arc(from: number, to: number, radius: number) {
   return `M${a}A${radius} ${radius} 0 ${to - from > 180 ? 1 : 0} 1 ${b}`
 }
 
-export default function VedicClock({ language, clock, now, locale, timeFormat, planetHref }: Props) {
+export default function VedicClock({ language, clock, now, dateLabel, locale, timeFormat, planetHref }: Props) {
   const [mode, setMode] = useState<ClockMode>('muhurta')
   const [picked, setPicked] = useState<string | null>(null)
   const words = mobileMessages[language]
@@ -86,7 +89,7 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
   const padded = useMemo(() => new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false }), [locale])
   const formatTime = useMemo(() => (epoch: number) => formatClockTime(
     Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'short'), [locale, timeFormat, zone])
-  const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora, kaala: words.kaala }
+  const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora }
 
   const periods = useMemo<Item[]>(() => clock.periods.map(period => ({
     key: `period:${period.id}`, id: period.id, label: words.periods[period.id], name: words.periods[period.id],
@@ -99,22 +102,18 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
       key: `muhurta:${index}`, label: number.format(index % 15 + 1), name: text.muhurtas[index], tone, night, start, end,
       detail: `${text.muhurta} · ${half(night, index, 15)}`,
     }))
-    if (mode === 'hora') return clock.hora.map(({ index, start, end, night, lord }) => ({
+    return clock.hora.map(({ index, start, end, night, lord }) => ({
       key: `hora:${index}`, label: lunar.planetShort[lord], name: `${lunar.planets[lord]} ${words.hora}`, lord, night, start, end,
       detail: `${words.hora} · ${number.format(index + 1)}`,
     }))
-    return clock.kaala.map(({ index, start, end, night, lord }) => ({
-      key: `kaala:${index}`, label: lunar.planetShort[lord], name: lunar.planets[lord], lord, night, start, end,
-      detail: `${words.kaala} · ${half(night, index, 8)}`,
-    }))
-  }, [clock, mode, number, text, words.hora, words.kaala, lunar])
+  }, [clock, mode, number, text, words.hora, lunar])
 
-  const current = segmentAt(items, now)
+  const current = now === null ? null : segmentAt(items, now)
   const choice = picked && [...items, ...periods].find(item => item.key === picked)
   const shown = choice || current
-  const angle = angleOf(clock, now)
-  const night = now >= clock.sunset
-  const elapsed = splitVedicTime(now - clock.sunrise)
+  const angle = angleOf(clock, now ?? clock.sunrise)
+  const night = now !== null && now >= clock.sunset
+  const elapsed = splitVedicTime((now ?? clock.sunrise) - clock.sunrise)
   const sunsetAngle = angleOf(clock, clock.sunset)
   const dayLength = (clock.sunset - clock.sunrise) / millisecondsPerGhati
   const nightLength = (clock.nextSunrise - clock.sunset) / millisecondsPerGhati
@@ -144,23 +143,39 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
   const [handX, handY] = point(angle, 96)
   const [riseX, riseY] = point(15, 84)
   const [setX, setY] = point(Math.max(15, sunsetAngle - 15), 84)
-  const legend = mode === 'hora' || mode === 'kaala'
+  const legend = mode === 'hora'
     ? [...new Set(items.map(item => item.lord!))].map(lord => ({ key: lord, name: lunar.planets[lord], color: colors[lord] }))
     : [{ key: 'best', name: `${text.tones.best} (${text.muhurtas[7]}, ${text.muhurtas[28]})`, tone: 'best' as const }]
+  const scheduleRow = (item: Item, isNight: boolean, color?: string) => {
+    const isCurrent = item.key === current?.key
+    const past = now !== null && item.end <= now
+    const tint = color ?? (item.lord ? colors[item.lord] : item.tone === 'best' ? 'var(--timeline-green)' : isNight ? 'var(--row-night)' : 'var(--row-day)')
+    return <li key={item.key}>
+      <button type="button" className="clock-row" aria-pressed={item.key === picked} aria-current={isCurrent ? 'time' : undefined}
+        data-tone={item.tone} data-lord={item.lord ? '' : undefined} data-past={past || undefined} data-period={color ? '' : undefined} style={{ '--row-color': tint } as CSSProperties}
+        onClick={() => setPicked(item.key === picked ? null : item.key)}>
+        <span className="clock-row-label" aria-hidden="true">{color ? '' : item.label}</span>
+        <span className="clock-row-name">{item.name}
+          {isCurrent && <span className="clock-badge" data-kind="now">{words.now}</span>}
+          {item.tone === 'best' && <span className="clock-badge" data-tone="best">{text.tones.best}</span>}</span>
+        <span className="clock-row-time">{formatTime(item.start)} – {formatTime(item.end)}</span>
+      </button>
+    </li>
+  }
   const shownDuration = shown && ghatiLength((shown.end - shown.start) / millisecondsPerGhati)
 
   return <>
     <section className="panel mobile-inset clock-reading">
-      <h2>{text.ishtaKaal}</h2>
-      <p className="clock-reading-value" aria-label={ghati.reading(number.format(elapsed.ghati), number.format(elapsed.vighati), number.format(elapsed.vipala))}>
+      <h2>{now === null ? text.dayOverview : text.ishtaKaal}</h2>
+      {now !== null && <p className="clock-reading-value" aria-label={ghati.reading(number.format(elapsed.ghati), number.format(elapsed.vighati), number.format(elapsed.vipala))}>
         {([['ghati', elapsed.ghati], ['vighati', elapsed.vighati], ['vipala', elapsed.vipala]] as const).map(([unit, value]) =>
           <span key={unit} aria-hidden="true"><strong>{number.format(value)}</strong> <small>{ghati[unit]}</small></span>)}
-      </p>
+      </p>}
       <p className="clock-chips">
         <span>{text.dayLength} {ghatiLength(dayLength)} {ghati.ghati}</span>
         <span>{text.nightLength} {ghatiLength(nightLength)} {ghati.ghati}</span>
       </p>
-      <p className="mobile-note">{ghati.units}</p>
+      <p className="mobile-note">{now === null ? text.dayNote : ghati.units}</p>
     </section>
 
     <section className="panel clock-card">
@@ -197,20 +212,25 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
           <path className="clock-period-hit" d={arc(angleOf(clock, period.start), angleOf(clock, period.end), periodRadius)} />
           <path className="clock-period-arc" d={arc(angleOf(clock, period.start), angleOf(clock, period.end), periodRadius)} />
         </g>)}
-        <g aria-hidden="true" className="clock-hand">
+        {now !== null && <g aria-hidden="true" className="clock-hand">
           <line x1={point(angle, hubRadius)[0]} y1={point(angle, hubRadius)[1]} x2={point(angle, ringOuter + 2)[0]} y2={point(angle, ringOuter + 2)[1]} />
           <g transform={`translate(${handX.toFixed(2)} ${handY.toFixed(2)})`}>
             <circle className="clock-halo" r="15" />
             <circle className={night ? 'clock-moon' : 'clock-sun'} r="9" />
             {night && <circle className="clock-moon-shadow" cx="4.5" cy="-3" r="8" />}
           </g>
-        </g>
+        </g>}
         <g aria-hidden="true">
           <circle className="clock-hub" cx={centre} cy={centre} r={hubRadius} />
-          <text className="clock-hub-label" x={centre} y={centre - 27} textAnchor="middle">{text.centerLabel}</text>
-          <text className="clock-hub-value" x={centre} y={centre + 2} textAnchor="middle" dominantBaseline="central">
-            {padded.format(elapsed.ghati)}:{padded.format(elapsed.vighati)}</text>
-          <text className="clock-hub-name" x={centre} y={centre + 28} textAnchor="middle" data-long={(current?.name.length ?? 0) > 9 || undefined}>{current?.name}</text>
+          {now === null ? <>
+            <text className="clock-hub-label" x={centre} y={centre - 12} textAnchor="middle">{dateLabel}</text>
+            <text className="clock-hub-name" x={centre} y={centre + 14} textAnchor="middle" data-long={(choice ? choice.name.length : 0) > 9 || undefined}>{choice ? choice.name : ''}</text>
+          </> : <>
+            <text className="clock-hub-label" x={centre} y={centre - 27} textAnchor="middle">{text.centerLabel}</text>
+            <text className="clock-hub-value" x={centre} y={centre + 2} textAnchor="middle" dominantBaseline="central">
+              {padded.format(elapsed.ghati)}:{padded.format(elapsed.vighati)}</text>
+            <text className="clock-hub-name" x={centre} y={centre + 28} textAnchor="middle" data-long={(current?.name.length ?? 0) > 9 || undefined}>{current?.name}</text>
+          </>}
         </g>
       </svg>
 
@@ -238,6 +258,20 @@ export default function VedicClock({ language, clock, now, locale, timeFormat, p
           {choice && shown !== current && <button type="button" onClick={() => setPicked(null)}>{words.now}</button>}
         </div>
       </div>}
+
+      <div className="clock-schedule">
+        {([false, true] as const).map(isNight => {
+          const group = items.filter(item => (item.start >= clock.sunset) === isNight)
+          return group.length > 0 && <section key={String(isNight)} aria-label={`${modeLabels[mode]} · ${isNight ? text.night : text.day}`}>
+            <h3>{modeLabels[mode]} · {isNight ? text.night : text.day}</h3>
+            <ul>{group.map(item => scheduleRow(item, isNight))}</ul>
+          </section>
+        })}
+        <section aria-label={text.periods}>
+          <h3>{text.periods}</h3>
+          <ul>{periods.map(period => scheduleRow(period, false, periodColors[period.id!]))}</ul>
+        </section>
+      </div>
     </section>
   </>
 }

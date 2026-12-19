@@ -3,6 +3,8 @@ import type { Language } from '../shared/language.ts'
 
 interface ClockCopy {
   ishtaKaal: string
+  dayOverview: string
+  dayNote: string
   dayLength: string
   nightLength: string
   muhurta: string
@@ -19,7 +21,8 @@ interface ClockCopy {
 
 export const clockMessages: Record<Language, ClockCopy> = {
   en: {
-    ishtaKaal: 'Since geometric sunrise (Ishta Kaal)', dayLength: 'Dinamana', nightLength: 'Ratrimana',
+    ishtaKaal: 'Since geometric sunrise (Ishta Kaal)', dayOverview: 'Day overview',
+    dayNote: 'The live Ishta Kaal and the hand show only for today. Choose a segment to see its times.', dayLength: 'Dinamana', nightLength: 'Ratrimana',
     muhurta: 'Muhurta', day: 'Day', night: 'Night', length: 'Length',
     dial: 'Vedic clock. Choose a segment for its details.', centerLabel: 'Ghati : Vighati', periods: 'Daily periods',
     tones: { neutral: 'Neutral', best: 'Best' },
@@ -27,7 +30,8 @@ export const clockMessages: Record<Language, ClockCopy> = {
       'Girisha', 'Ajapada', 'Ahirbudhnya', 'Pushya', 'Ashwini', 'Yama', 'Agni', 'Vidhatru', 'Chanda', 'Aditi', 'Jiva', 'Vishnu', 'Dyumadgadyuti', 'Brahma', 'Samudra'],
   },
   hi: {
-    ishtaKaal: 'ज्यामितीय सूर्योदय से (इष्टकाल)', dayLength: 'दिनमान', nightLength: 'रात्रिमान',
+    ishtaKaal: 'ज्यामितीय सूर्योदय से (इष्टकाल)', dayOverview: 'दिन का अवलोकन',
+    dayNote: 'लाइव इष्टकाल और सुई केवल आज के लिए दिखते हैं। समय देखने के लिए कोई खंड चुनें।', dayLength: 'दिनमान', nightLength: 'रात्रिमान',
     muhurta: 'मुहूर्त', day: 'दिन', night: 'रात', length: 'अवधि',
     dial: 'वैदिक घड़ी। विवरण के लिए कोई खंड चुनें।', centerLabel: 'घटी : विघटी', periods: 'दैनिक काल',
     tones: { neutral: 'सामान्य', best: 'सर्वोत्तम' },
@@ -35,7 +39,8 @@ export const clockMessages: Record<Language, ClockCopy> = {
       'गिरीश', 'अजपाद', 'अहिर्बुध्न्य', 'पुष्य', 'अश्विनी', 'यम', 'अग्नि', 'विधातृ', 'चण्ड', 'अदिति', 'जीव', 'विष्णु', 'द्युमद्गद्युति', 'ब्रह्म', 'समुद्र'],
   },
   kn: {
-    ishtaKaal: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ (ಇಷ್ಟಕಾಲ)', dayLength: 'ದಿನಮಾನ', nightLength: 'ರಾತ್ರಿಮಾನ',
+    ishtaKaal: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ (ಇಷ್ಟಕಾಲ)', dayOverview: 'ದಿನದ ಅವಲೋಕನ',
+    dayNote: 'ನೇರ ಇಷ್ಟಕಾಲ ಮತ್ತು ಮುಳ್ಳು ಇಂದಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ. ಸಮಯಗಳನ್ನು ನೋಡಲು ಒಂದು ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', dayLength: 'ದಿನಮಾನ', nightLength: 'ರಾತ್ರಿಮಾನ',
     muhurta: 'ಮುಹೂರ್ತ', day: 'ಹಗಲು', night: 'ರಾತ್ರಿ', length: 'ಅವಧಿ',
     dial: 'ವೈದಿಕ ಗಡಿಯಾರ. ವಿವರಕ್ಕಾಗಿ ಒಂದು ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', centerLabel: 'ಘಟಿ : ವಿಘಟಿ', periods: 'ದೈನಂದಿನ ಕಾಲ',
     tones: { neutral: 'ಸಾಮಾನ್ಯ', best: 'ಅತ್ಯುತ್ತಮ' },

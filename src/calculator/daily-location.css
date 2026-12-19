@@ -25,11 +25,13 @@
 .daily-location-form :is(.form-error, .daily-location-actions) { grid-column: 1 / -1; }
 .daily-location-compact { justify-self: start; min-width: 0; max-width: 100%; margin-block: -6px; }
 .daily-location-link {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0 6px;
+  /* Align the pin to the text baseline: centring on the line box puts it too low or high in fonts with different ascent and descent. */
+  display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; align-content: center;
+  column-gap: 6px; max-width: 100%; min-height: 44px; padding: 0 6px;
   border: 0; background: none; color: var(--accent); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer;
 }
 .daily-location-link span { min-width: 0; overflow-wrap: anywhere; text-align: start; }
-.daily-location-link svg { flex: none; }
+.daily-location-link svg { position: relative; top: .1em; }
 .daily-location-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .daily-location-dialog {
   width: min(36rem, calc(100vw - 24px)); max-height: min(90dvh, 44rem); margin: auto; padding: 0; overflow: auto;

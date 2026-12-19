@@ -84,14 +84,16 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
     ? calculateRiseSet(dateKey, location) : null, [dateKey, location, view])
   // Use whole-second samples for solar-event searches and the live instant for the clock reading.
   const timingSecond = Math.floor(now / 1000) * 1000
-  const timing = useMemo(() => location && (view === 'home' || view === 'clock')
-    ? calculateBirthTiming({ ...location, instant: new Date(timingSecond) }) : null, [location, timingSecond, view])
+  const timing = useMemo(() => location && (view === 'home' || (view === 'clock' && current))
+    ? calculateBirthTiming({ ...location, instant: new Date(timingSecond) }) : null, [location, timingSecond, view, current])
   const elapsed = timing?.sunrise ? Math.max(0, now - timing.sunrise.getTime()) : null
   const ticks = elapsed === null ? null : splitVedicTime(elapsed)
   // The segments belong to one Vedic day, so they only change when a new sunrise begins.
   const sunriseKey = timing?.sunrise?.getTime()
-  const vedicClock = useMemo(() => view === 'clock' && location && sunriseKey !== undefined
-    ? calculateVedicDayClock(new Date(timingSecond), { ...location, timeZone: zone }) : null, [location, sunriseKey, view, zone])
+  // Another day has no "now": its clock is the Vedic day around that date's noon, without a hand or live reading.
+  const clockKey = current ? sunriseKey : epoch
+  const vedicClock = useMemo(() => view === 'clock' && location && clockKey !== undefined
+    ? calculateVedicDayClock(new Date(current ? timingSecond : clockKey), { ...location, timeZone: zone }) : null, [location, clockKey, view, zone, current])
   const padded = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false })
   const ghatiValue = ticks ? [ticks.ghati, ticks.vighati, ticks.vipala].map(value => padded.format(value)).join(':') : '—'
   const ghatiUnits = [ghati.ghati, ghati.vighati, ghati.vipala].join(' · ')
@@ -107,9 +109,10 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const fullDate = date.toLocaleString(locale, { weekday: 'long', month: 'long', day: 'numeric' })
   const shortDate = formatDateParts(date, dateFormat, locale)
   const detailLink = (href: string) => withBackLink(href, pageHash)
-  const planetHref = view === 'panchang' ? `#planets/panchang${parsedDate ? `/${dateKey}` : ''}` : '#planets/clock'
+  const planetHref = view === 'panchang' ? `#planets/panchang${parsedDate ? `/${dateKey}` : ''}`
+    : current ? '#planets/clock' : `#planets/panchang/${dateKey}`
   const query = pageHash.split('?')[1]
-  const dayHref = (day?: Temporal.PlainDate) => `#panchang${day ? `/${day}` : ''}${query ? `?${query}` : ''}`
+  const dayHref = (day?: Temporal.PlainDate) => `#${view === 'clock' ? 'clock' : 'panchang'}${day ? `/${day}` : ''}${query ? `?${query}` : ''}`
   const calendarDayHref = (isoDate: string) => dayHref(Temporal.PlainDate.from(isoDate))
   const title = view === 'home' ? words.todayPanchanga : view === 'panchang' ? words.panchanga : view === 'clock' ? words.clock : copy.positions
   const locationPanel = <DailyLocationPanel {...dailyLocation} language={language} digits={digits} />
@@ -118,9 +121,37 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       method={method} moment={moment} epoch={epoch} riseSet={riseSet} now={current ? now : null} place={locationPanel}
       className={view === 'home' ? 'home-hero' : undefined} />
 
+  const dayRise = current ? timing?.sunrise : vedicClock && new Date(vedicClock.sunrise)
+  const daySet = current ? timing?.sunset : vedicClock && new Date(vedicClock.sunset)
+  const dateControls = location && (view === 'panchang' || view === 'clock') && <>
+    <div className="mobile-date-controls">
+      <a className="button" aria-label={words.previousDay} aria-disabled={date.equals(firstDate) || undefined}
+        href={date.equals(firstDate) ? undefined : dayHref(date.subtract({ days: 1 }))}><MobileIcon name="left" /></a>
+      <button type="button" className="button mobile-date-link" ref={calendarToggle} aria-expanded={calendarOpen} aria-controls={calendarId}
+        aria-label={`${calendar.title} · ${shortDate}`} onClick={() => setCalendarOpen(open => !open)}>
+        <MobileIcon name="calendar" />{shortDate}<MobileIcon name={calendarOpen ? 'up' : 'down'} /></button>
+      <a className="button" aria-label={words.nextDay} aria-disabled={date.equals(lastDate) || undefined}
+        href={date.equals(lastDate) ? undefined : dayHref(date.add({ days: 1 }))}><MobileIcon name="right" /></a>
+      {!current && <a className="button" href={dayHref()}>{calendar.today}</a>}
+    </div>
+    <div id={calendarId} className="calendar-disclosure" hidden={!calendarOpen}
+      // Choosing a day shows that day's Panchanga; modified clicks open it elsewhere and leave the calendar alone.
+      onClick={event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        if (!(event.target as Element).closest('.calendar-day a')) return
+        setCalendarOpen(false)
+        calendarToggle.current?.focus({ preventScroll: true })
+      }}>
+      {calendarOpen && <Suspense fallback={<p className="panel mobile-inset" role="status">{copy.working}</p>}>
+        <CalendarMonth language={language} digits={digits} timeFormat={timeFormat} location={location}
+          initialDate={date} selectedDate={dateKey} dayHref={calendarDayHref} />
+      </Suspense>}
+    </div>
+  </>
+
   return <AppPage key={view} title={title} className={view === 'home' ? 'home-page' : 'page-detail'} hideHeading={view === 'home'}
-    description={location && view !== 'home' && <>{fullDate}{(view === 'clock' || view === 'planets') && epoch !== undefined && ` · ${clockTime(localAt(view === 'clock' ? now : epoch), view === 'clock')}`}
-      {view === 'clock' && <> <span className="mobile-live">{words.live}</span></>}</>}>
+    description={location && view !== 'home' && <>{fullDate}{(view === 'clock' ? current : view === 'planets') && epoch !== undefined && ` · ${clockTime(localAt(view === 'clock' ? now : epoch), view === 'clock')}`}
+      {view === 'clock' && current && <> <span className="mobile-live">{words.live}</span></>}</>}>
     {!card && locationPanel}
     {!location && place.latitude && <p className="form-error">{copy.invalidPlace}</p>}
 
@@ -141,30 +172,8 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       </section>
     </>}
 
+    {dateControls}
     {view === 'panchang' && location && <>
-      <div className="mobile-date-controls">
-        <a className="button" aria-label={words.previousDay} aria-disabled={date.equals(firstDate) || undefined}
-          href={date.equals(firstDate) ? undefined : dayHref(date.subtract({ days: 1 }))}><MobileIcon name="left" /></a>
-        <button type="button" className="button mobile-date-link" ref={calendarToggle} aria-expanded={calendarOpen} aria-controls={calendarId}
-          aria-label={`${calendar.title} · ${shortDate}`} onClick={() => setCalendarOpen(open => !open)}>
-          <MobileIcon name="calendar" />{shortDate}<MobileIcon name={calendarOpen ? 'up' : 'down'} /></button>
-        <a className="button" aria-label={words.nextDay} aria-disabled={date.equals(lastDate) || undefined}
-          href={date.equals(lastDate) ? undefined : dayHref(date.add({ days: 1 }))}><MobileIcon name="right" /></a>
-        {!current && <a className="button" href={dayHref()}>{calendar.today}</a>}
-      </div>
-      <div id={calendarId} className="calendar-disclosure" hidden={!calendarOpen}
-        // Choosing a day shows that day's Panchanga; modified clicks open it elsewhere and leave the calendar alone.
-        onClick={event => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          if (!(event.target as Element).closest('.calendar-day a')) return
-          setCalendarOpen(false)
-          calendarToggle.current?.focus({ preventScroll: true })
-        }}>
-        {calendarOpen && <Suspense fallback={<p className="panel mobile-inset" role="status">{copy.working}</p>}>
-          <CalendarMonth language={language} digits={digits} timeFormat={timeFormat} location={location}
-            initialDate={date} selectedDate={dateKey} dayHref={calendarDayHref} />
-        </Suspense>}
-      </div>
       {card || <p className="panel mobile-inset">{calendar.skippedDate}</p>}
       {day && <DailyPanchangaTimeline day={day} date={date} timeZone={zone} language={language}
         locale={locale} timeFormat={timeFormat} now={current ? now : null} />}
@@ -173,16 +182,16 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
       </div>}
     </>}
 
-    {view === 'clock' && timing && <>
-      {vedicClock ? <VedicClock key={vedicClock.sunrise} language={language} clock={vedicClock} now={now} locale={locale} timeFormat={timeFormat}
-        planetHref={detailLink(planetHref)} /> : <p className="panel mobile-inset">{ghati.noSunrise}</p>}
+    {view === 'clock' && location && <>
+      {vedicClock ? <VedicClock key={vedicClock.sunrise} language={language} clock={vedicClock} now={current ? now : null} dateLabel={shortDate}
+        locale={locale} timeFormat={timeFormat} planetHref={detailLink(planetHref)} /> : <p className="panel mobile-inset">{ghati.noSunrise}</p>}
       <div className="panel mobile-link-list">
         <MobileLink href={detailLink(planetHref)} icon="planets">{copy.positions}</MobileLink>
       </div>
       <div className="panel mobile-inset mobile-solar-times">
         <dl>
-          <div><dt>{words.lastSunrise}</dt><dd>{timing.sunrise ? eventLabel(timing.sunrise) : labels.unavailable}</dd></div>
-          <div><dt>{words.geometricSunset}</dt><dd>{timing.sunset ? eventLabel(timing.sunset) : labels.unavailable}</dd></div>
+          <div><dt>{current ? words.lastSunrise : labels.geometricSunrise}</dt><dd>{dayRise ? eventLabel(dayRise) : labels.unavailable}</dd></div>
+          <div><dt>{words.geometricSunset}</dt><dd>{daySet ? eventLabel(daySet) : labels.unavailable}</dd></div>
         </dl>
       </div>
       <div className="panel mobile-link-list">

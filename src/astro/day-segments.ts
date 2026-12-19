@@ -1,10 +1,10 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
-import { calculateVedicDay, horaLords, kaala, weekdayLords } from './birth-panchanga.ts'
+import { calculateVedicDay, horaLords, weekdayLords } from './birth-panchanga.ts'
 import type { PlanetId } from './ephemeris.ts'
 import { dailyPeriodSegments } from './panchanga-moment.ts'
 
-export const clockModes = ['muhurta', 'hora', 'kaala'] as const
+export const clockModes = ['muhurta', 'hora'] as const
 export type ClockMode = (typeof clockModes)[number]
 export type SegmentTone = 'neutral' | 'best'
 
@@ -46,9 +46,7 @@ export interface VedicDayClock {
   muhurta: MuhurtaSegment[]
   /** Twenty-four equal horas from sunrise to the next sunrise. */
   hora: LordSegment[]
-  /** Eight daytime and eight nighttime kaalas. */
-  kaala: LordSegment[]
-  /** Rahu Kala, Yamaganda and Gulika Kala: one eighth of the day each, so they share the daytime kaala boundaries. */
+  /** Rahu Kala, Yamaganda and Gulika Kala: one eighth of the day each, so they are the eighths of the daytime. */
   periods: InauspiciousPeriod[]
 }
 
@@ -78,9 +76,6 @@ export function buildDaySegments(weekday: number, sunrise: number, sunset: numbe
     })),
     hora: divide(sunrise, nextSunrise, 24).map(segment => ({
       ...segment, lord: horaLords[(firstHora + segment.index) % horaLords.length],
-    })),
-    kaala: halves(sunrise, sunset, nextSunrise, 8).map(segment => ({
-      ...segment, lord: kaala(weekday, segment.index % 8, !segment.night),
     })),
   }
 }

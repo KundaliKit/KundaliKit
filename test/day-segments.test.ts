@@ -10,7 +10,7 @@ const at = (iso: string) => new Date(Temporal.PlainDateTime.from(iso).toZonedDat
 test('the clock covers sunrise to the next sunrise without gaps in every mode', () => {
   const clock = calculateVedicDayClock(at('2026-12-18T12:00'), bengaluru)!
   assert.ok(clock.sunrise < clock.sunset && clock.sunset < clock.nextSunrise)
-  const modes = [['muhurta', 30], ['hora', 24], ['kaala', 16]] as const
+  const modes = [['muhurta', 30], ['hora', 24]] as const
   for (const [mode, count] of modes) {
     const segments = clock[mode]
     assert.equal(segments.length, count, mode)
@@ -22,7 +22,7 @@ test('the clock covers sunrise to the next sunrise without gaps in every mode', 
       if (index) assert.equal(segment.start, segments[index - 1].end)
     })
   }
-  for (const mode of ['muhurta', 'kaala'] as const) {
+  for (const mode of ['muhurta'] as const) {
     assert.equal(clock[mode][clock[mode].length / 2 - 1].end, clock.sunset, mode)
     assert.deepEqual(clock[mode].map(segment => segment.night), clock[mode].map((_, index) => index >= clock[mode].length / 2))
   }
@@ -42,12 +42,11 @@ test('Abhijit is the middle daytime muhurta and Brahma is the second to last of 
   assert.ok(Math.abs(best[1].end - (nextSunrise - (nextSunrise - sunset) / 15)) <= 1)
 })
 
-test('hora and kaala lords agree with the birth timing at every moment of the day', () => {
+test('hora lords agree with the birth timing at every moment of the day', () => {
   const clock = calculateVedicDayClock(at('2026-12-18T12:00'), bengaluru)!
   for (let epoch = clock.sunrise + 60_000; epoch < clock.nextSunrise - 60_000; epoch += 37 * 60_000) {
     const timing = calculateBirthTiming({ ...bengaluru, instant: new Date(epoch) })
     assert.equal(segmentAt(clock.hora, epoch)?.lord, timing.hora?.lord, new Date(epoch).toISOString())
-    assert.equal(segmentAt(clock.kaala, epoch)?.lord, timing.kaala, new Date(epoch).toISOString())
   }
 })
 
@@ -56,12 +55,14 @@ test('there is no clock during the polar night', () => {
   assert.equal(calculateVedicDayClock(new Date('2026-12-21T12:00:00Z'), svalbard), null)
 })
 
-test('Rahu Kala, Yamaganda and Gulika share the daytime kaala boundaries of the dial', () => {
+test('Rahu Kala, Yamaganda and Gulika are eighths of the daytime', () => {
   const clock = calculateVedicDayClock(at('2026-12-18T12:00'), bengaluru)!
   assert.deepEqual(clock.periods.map(period => period.id), ['rahu', 'yamaganda', 'gulika'])
   // Friday: Rahu Kala is the 4th eighth of the day, Yamaganda the 7th and Gulika the 2nd; Drik Panchang lists 10:51, 15:07 and 08:00.
-  const slots = Object.fromEntries(clock.periods.map(period => [period.id, clock.kaala.findIndex(segment => segment.start === period.start && segment.end === period.end)]))
+  const eighth = (clock.sunset - clock.sunrise) / 8
+  const slots = Object.fromEntries(clock.periods.map(period => [period.id, Math.round((period.start - clock.sunrise) / eighth)]))
   assert.deepEqual(slots, { rahu: 3, yamaganda: 6, gulika: 1 })
+  assert.ok(clock.periods.every(period => Math.abs(period.end - period.start - eighth) <= 1))
   // The dial uses geometric sunrise and sunset, so allow a few minutes against the apparent-sunrise values.
   const istMinutes = (epoch: number) => {
     const time = Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO('Asia/Kolkata')
