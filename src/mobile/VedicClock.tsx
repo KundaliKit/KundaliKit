@@ -49,9 +49,7 @@ interface Props {
   planetHref: string
 }
 
-// Angles run clockwise from the bottom, where the day starts at sunrise: 60 ghatis make the full circle.
-const angleOf = (clock: VedicDayClock, epoch: number) => Math.min(360, Math.max(0, (epoch - clock.sunrise) / millisecondsPerGhati * 6))
-// A ring that follows the apparent horizon (muhurtas and periods) spans the full circle between its own sunrises.
+// Angles run clockwise from the bottom, where the day starts at sunrise, and a ring spans the full circle between its own sunrises.
 const angleWithin = ({ sunrise, nextSunrise }: DayBoundaries, epoch: number) => Math.min(360, Math.max(0, (epoch - sunrise) / (nextSunrise - sunrise) * 360))
 
 function point(angle: number, radius: number) {
@@ -116,7 +114,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   const current = now === null ? null : segmentAt(items, now) ?? (lastItem && now >= lastItem.end ? lastItem : null)
   const choice = picked && [...items, ...periods].find(item => item.key === picked)
   const shown = choice || current
-  const angle = angleOf(clock, now ?? clock.sunrise)
+  const angle = angleWithin(horizon, now ?? horizon.sunrise)
   const night = now !== null && now >= horizon.sunset
   const elapsed = splitVedicTime((now ?? clock.sunrise) - clock.sunrise)
   const sunsetAngle = angleWithin(horizon, horizon.sunset)
@@ -203,8 +201,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
           <path className="clock-night" d={sector(sunsetAngle, 360, discRadius)} />
           <line className="clock-horizon" x1={centre} y1={centre} x2={centre} y2={centre + discRadius} />
           <line className="clock-horizon" x1={centre} y1={centre} x2={point(sunsetAngle, discRadius)[0]} y2={point(sunsetAngle, discRadius)[1]} />
-          <text className="clock-horizon-label" x={riseX} y={riseY} textAnchor="end"><tspan x={riseX}>{copy.sunrise}</tspan><tspan x={riseX} dy="1.25em">{formatTime(clock.sunrise)}</tspan></text>
-          <text className="clock-horizon-label" x={setX} y={setY} textAnchor="end"><tspan x={setX}>{copy.sunset}</tspan><tspan x={setX} dy="1.25em">{formatTime(clock.sunset)}</tspan></text>
+          <text className="clock-horizon-label" x={riseX} y={riseY} textAnchor="end"><tspan x={riseX}>{copy.sunrise}</tspan><tspan x={riseX} dy="1.25em">{formatTime(horizon.sunrise)}</tspan></text>
+          <text className="clock-horizon-label" x={setX} y={setY} textAnchor="end"><tspan x={setX}>{copy.sunset}</tspan><tspan x={setX} dy="1.25em">{formatTime(horizon.sunset)}</tspan></text>
         </g>
         {layer}
         {periods.map(period => <g key={period.key} className="clock-period" role="button" tabIndex={0} aria-pressed={period.key === picked}
@@ -254,7 +252,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
 
       <p className="mobile-note clock-dial-note">
         {text.scaleNote(number.format(0), number.format(5), number.format(10), number.format(60))}{' '}
-        {mode === 'muhurta' ? text.ringNote.muhurta(number.format(1), number.format(15)) : text.ringNote.hora(number.format(24))}
+        {mode === 'muhurta' ? text.ringNote.muhurta(number.format(1), number.format(15)) : text.ringNote.hora(number.format(24))}{' '}
+        {text.horizonNote[mode]}
       </p>
 
       {shown && <div className="clock-detail" aria-live="polite" data-tone={shown.tone}>
