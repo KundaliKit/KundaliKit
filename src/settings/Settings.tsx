@@ -10,7 +10,7 @@ import type { CustomAyanamsa } from '../astro/ayanamsa.ts'
 import { languages, type Language, type MessageCopy } from '../shared/language.ts'
 import AyanamsaOptions from './AyanamsaOptions.tsx'
 import CustomAyanamsas from './CustomAyanamsas.tsx'
-import { formatDateParts } from '../shared/dateFormat.ts'
+import { dateFormatPattern } from '../shared/dateFormat.ts'
 import type { ChartStyle, DateFormat, Digits, TimeFormat } from './settings.ts'
 
 interface SettingsProps {
@@ -96,8 +96,7 @@ export default function Settings({ copy, language, defaultLanguage, onChangeDefa
           <div className="settings-field">
             <label htmlFor="date-format">{copy.dateFormat}</label>
             <select id="date-format" value={dateFormat} onChange={event => onChangeDateFormat(event.target.value === 'mdy' ? 'mdy' : 'dmy')}>
-              {(['dmy', 'mdy'] as const).map(format =>
-                <option key={format} value={format}>{formatDateParts({ year: 1990, month: 8, day: 15 }, format, `${language}-IN-u-nu-${digits}`)}</option>)}
+              <option value="dmy">{dateFormatPattern('dmy', language)}</option><option value="mdy">{dateFormatPattern('mdy', language)}</option>
             </select>
           </div>
           <div className="settings-field">

@@ -6,7 +6,7 @@ import DailyPanchangaCard from '../mobile/DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from '../mobile/DailyPanchangaTimeline.tsx'
 import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
-import { formatDateParts } from '../shared/dateFormat.ts'
+import { dateFormatPattern, formatDateParts } from '../shared/dateFormat.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
@@ -247,6 +247,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         <div>
           <h2>{title}</h2>
           {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {formatClockTime(localTime, locale, timeFormat, input.time.length > 5 ? 'medium' : 'short')}{input.place && ` · ${input.place}`}</p>}
+          <p className="report-date-format">{copy.dateFormat}: {dateFormatPattern(dateFormat, locale)}</p>
         </div>
         {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
       </div>

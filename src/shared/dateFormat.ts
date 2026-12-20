@@ -39,16 +39,23 @@ function monthLookup(locale: string) {
   return lookup
 }
 
-function monthName(month: number, locale: string) {
-  return locale.startsWith('en') ? englishMonths[month - 1] : monthNames(locale, 'short')[month - 1]
+const patterns: Record<string, Record<DateFormat, string>> = {
+  en: { dmy: 'DD/MM/YYYY', mdy: 'MM/DD/YYYY' },
+  hi: { dmy: 'दिन/माह/वर्ष', mdy: 'माह/दिन/वर्ष' },
+  kn: { dmy: 'ದಿನ/ತಿಂಗಳು/ವರ್ಷ', mdy: 'ತಿಂಗಳು/ದಿನ/ವರ್ಷ' },
 }
 
-// Months are written as names (15 Aug 1990 / Aug 15, 1990) so day and month can never be mistaken for each other.
+// The order a date is written in, such as DD/MM/YYYY, in the language of the locale.
+export function dateFormatPattern(format: DateFormat, locale: string) {
+  return (patterns[locale.slice(0, 2)] ?? patterns.en)[format]
+}
+
+// Numeric dates (15/08/1990 / 08/15/1990) in the selected numerals; month names are not used because they are hard to read in other languages.
 export function formatDateParts(date: { year: number; month: number; day: number }, format: DateFormat, locale: string) {
-  const day = new Intl.NumberFormat(locale, { useGrouping: false }).format(date.day)
-  const year = new Intl.NumberFormat(locale, { minimumIntegerDigits: 4, useGrouping: false }).format(date.year)
-  const month = monthName(date.month, locale)
-  return format === 'dmy' ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`
+  const two = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false })
+  const year = new Intl.NumberFormat(locale, { minimumIntegerDigits: 4, useGrouping: false })
+  const day = two.format(date.day), month = two.format(date.month)
+  return `${format === 'dmy' ? `${day}/${month}` : `${month}/${day}`}/${year.format(date.year)}`
 }
 
 function toAsciiDigits(value: string) {

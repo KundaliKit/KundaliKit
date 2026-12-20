@@ -10,7 +10,7 @@ import DateInput from '../calculator/DateInput.tsx'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { clockHourFields, clockInputTime, formatClockTime, type ClockDraft } from '../shared/clockTime.ts'
-import { formatDateParts } from '../shared/dateFormat.ts'
+import { dateFormatPattern, formatDateParts } from '../shared/dateFormat.ts'
 import { messages, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
 import { ghatiMessages } from './ghatiLanguage.ts'
@@ -168,7 +168,7 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
             </select>
           </div>
           <div>
-            <label htmlFor="ghati-date">{source === 'clock' ? copy.panchangaDate : words.sunriseDate}</label>
+            <label htmlFor="ghati-date">{source === 'clock' ? copy.panchangaDate : words.sunriseDate} <small>({dateFormatPattern(dateFormat, locale)})</small></label>
             <DateInput id="ghati-date" value={date} format={dateFormat} locale={locale} invalid={error === 'date'} onChange={value => {
               if (source === 'clock') setClockDate(value)
               else setSunriseDate(value)

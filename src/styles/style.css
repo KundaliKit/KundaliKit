@@ -203,6 +203,7 @@ input::-webkit-datetime-edit { padding: 0; }
 .report { --report-card-gap: 18px; scroll-margin-top: calc(var(--header-height) + 12px); }
 .report-heading { align-items: center; }
 .report-heading p { margin-top: 4px; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.report-heading .report-date-format { font-size: .78rem; }
 .report-nav {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 4px;
   padding: 8px var(--panel-padding); border-bottom: 1px solid var(--line); background: var(--surface-muted);

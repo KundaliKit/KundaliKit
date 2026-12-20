@@ -4,6 +4,7 @@ import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
 import ClockFields from './calculator/ClockFields.tsx'
 import DateInput from './calculator/DateInput.tsx'
+import { dateFormatPattern } from './shared/dateFormat.ts'
 import { readDailyLocation, type DailyLocationSelection } from './calculator/DailyLocationPanel.tsx'
 import { BirthInputError, currentLocalTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
 import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
@@ -392,7 +393,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
               </div>
 
               <div className="field-pair birth-when">
-                <div><label htmlFor="date">{copy.date}</label>
+                <div><label htmlFor="date">{copy.date} <small>({dateFormatPattern(dateFormat, `${language}`)})</small></label>
                   <DateInput value={birth.date} format={dateFormat} locale={`${language}-IN-u-nu-${digits}`} invalid={error === 'date'} onChange={value => updateBirth('date', value)} />
                 </div>
                 <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
