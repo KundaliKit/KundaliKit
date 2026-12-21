@@ -18,6 +18,19 @@ interface DashaPeriod extends Bhukti {
   subperiods: Bhukti[]
 }
 
+/** Pratyantardashas of one Bhukti, clipped to it (the Bhukti running at birth has already begun). */
+export function calculatePratyantars(major: DashaLord, bhukti: Bhukti): Bhukti[] {
+  const first = lords.indexOf(bhukti.lord)
+  const length = years[lords.indexOf(major)] * years[first] * bhuktiUnit
+  let end = bhukti.end.getTime() - length
+  return lords.flatMap((_, step) => {
+    const index = (first + step) % lords.length
+    const start = Math.max(end, bhukti.start.getTime())
+    end += length * years[index] / 120
+    return end <= start ? [] : [{ lord: lords[index], start: new Date(start), end: new Date(end) }]
+  })
+}
+
 export function calculateDashas(moon: number, birthInstant: Date): DashaPeriod[] {
   const position = nakshatraPosition(moon)
   const first = Math.floor(position) % lords.length

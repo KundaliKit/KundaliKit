@@ -41,7 +41,7 @@
     --chart-marker: #444;
   }
 
-  .skip-link, .site-header, .site-footer, .page-heading, .birth-form, .report-nav, .report-heading button, .report .sky-explorer, .screen-family, .screen-bhava-chart,
+  .skip-link, .site-header, .site-footer, .page-heading, .birth-form, .report-nav, .report-heading button, .report .sky-explorer, .report .report-outlook, .screen-family, .screen-bhava-chart,
   main.settings-page, main.shell[hidden], .report-charts :is([data-division='1'], [data-division='9']) { display: none; }
   main.shell, .workspace { display: block; width: auto; margin: 0; padding: 0; }
   #root { display: block; min-height: auto; }

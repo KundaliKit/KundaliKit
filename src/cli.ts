@@ -20,6 +20,7 @@ const commandOptions = {
   calendar: { ...locationOptions, month: textOption },
   eclipses: { ...locationOptions, ...methodOptions, year: textOption },
   sky: { ...locationOptions, ...momentOptions, ...methodOptions, view: textOption },
+  outlook: { ...locationOptions, ...momentOptions, ...methodOptions, from: textOption, months: textOption },
 }
 type Command = keyof typeof commandOptions
 const isCommand = (value: string): value is Command => Object.hasOwn(commandOptions, value)
@@ -59,7 +60,7 @@ async function run(args: string[]) {
   const language = languages.find(([id]) => id === langArgument)?.[0] ?? 'en'
   const words = copy[language]
   const localized = messages[language]
-  const options = { ...commonOptions, ...commandOptions.horoscope, ...commandOptions.calendar, ...commandOptions.eclipses, ...commandOptions.sky }
+  const options = { ...commonOptions, ...commandOptions.horoscope, ...commandOptions.calendar, ...commandOptions.eclipses, ...commandOptions.sky, ...commandOptions.outlook }
 
   function invalid(option: string): never {
     throw new Error(`${words.invalid} --${option}`)
@@ -82,6 +83,7 @@ async function run(args: string[]) {
   npm run --silent cli -- calendar --month YYYY-MM ${location}
   npm run --silent cli -- eclipses --year YYYY ${location}
   npm run --silent cli -- sky ${moment} ${location}
+  npm run --silent cli -- outlook ${moment} ${location} --from YYYY-MM
 
 ${words.options}
   --time HH:MM[:SS] | "H:MM[:SS] AM" | "H:MM[:SS] PM"
@@ -93,6 +95,7 @@ ${words.options}
   --place PLACE
   --view sky|zodiac|system (sky)
   --year YYYY (eclipses)
+  --from YYYY-MM, --months 1-24 (outlook)
   --lang en|kn|hi
   -h, --help
 `)
@@ -153,6 +156,21 @@ ${words.options}
       const view = values.view ?? 'sky'
       if (view !== 'sky' && view !== 'zodiac' && view !== 'system') invalid('view')
       await writeSky(input, method, view)
+      return
+    }
+    if (command === 'outlook') {
+      const from = required('from')
+      const year = Number(from.slice(0, 4))
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from) || year < minBirthYear || year > maxBirthYear) invalid('from')
+      const count = Number(values.months ?? 12)
+      if (!Number.isInteger(count) || count < 1 || count > 24) invalid('months')
+      const last = Temporal.PlainYearMonth.from(from).add({ months: count - 1 })
+      if (last.year > maxBirthYear) invalid('months')
+      const report = generateHoroscope({ ...input, method }, 'horoscope')
+      if (from < input.date.slice(0, 7)) invalid('from')
+      const { calculateOutlook, sampleSky } = await import('./astro/outlook.ts')
+      const sky = sampleSky(Temporal.PlainYearMonth.from(from), count, report.birth.timeZone, method)
+      writeJson({ mode: command, from, birth: report.birth, ...calculateOutlook(report, sky) })
       return
     }
     writeJson(generateHoroscope({ ...input, method, name: values.name, place: values.place }, command))

@@ -22,7 +22,8 @@ const northBoxes = [
   [342, 260, 54, 80], [238, 164, 124, 72], [342, 60, 54, 80], [250, 4, 100, 44],
 ] as const
 const SkyExplorer = lazy(() => import('../sky/SkyExplorer.tsx'))
-const sections = ['summary', 'charts', 'tables', 'strengths', 'periods', 'explorer'] as const
+const Outlook = lazy(() => import('../outlook/Outlook.tsx'))
+const sections = ['summary', 'charts', 'tables', 'strengths', 'periods', 'outlook', 'explorer'] as const
 type ReportSection = (typeof sections)[number]
 
 interface ChartProps {
@@ -283,7 +284,14 @@ export default function Report({ report, language, digits, dateFormat, timeForma
           <SkyExplorer report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat} />
         </Suspense>}
       </section>
-      {isHoroscope && <>
+      {report.mode === 'horoscope' && <>
+        <section className={`${active('outlook')} report-outlook`} {...panelProps('outlook')}>
+          {section === 'outlook' && <Suspense fallback={<p className="hint">{copy.working}</p>}>
+            <Outlook report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat}
+              renderChart={(title, placements) => <Chart title={title} placements={placements} labels={words.signs} shortLabels={words.signShort}
+                words={words} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />} />
+          </Suspense>}
+        </section>
         <section className={`${active('tables')} report-tables`} {...panelProps('tables')}>
           <div className="planetary-positions">
             <h3>{copy.positions}</h3>
