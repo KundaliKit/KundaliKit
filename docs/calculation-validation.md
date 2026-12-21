@@ -14,7 +14,7 @@ The evaluation reports the observed error, tolerance, and worst fixture for each
 
 The app accepts signed decimal coordinates and resolves the local date and time to UTC using the selected zone. Supported years are 1800–2199. Planetary longitudes wrap around 0°, and direction of motion is calculated across that boundary. A planet’s Bhava is assigned using the house boundaries, with the axes kept in order at polar latitudes.
 
-Vimshottari periods use a 365.25-day year, elapsed time from the birth instant, and the full-precision sidereal Moon longitude. Each end is the next period’s start. Transition times are displayed in the birth time zone. The schedule completes the first major period that passes 100 years after birth. Small differences in longitude or birth time can change a placement or Dasha date near a boundary.
+Vimshottari periods use a 365.25-day year, elapsed time from the birth instant, and the full-precision sidereal Moon longitude. Each end is the next period’s start. The balance at birth is the calendar difference between the birth and the end of the first period, in years, months and days, so adding it to the birth date gives the end date to within a day. Hand calculation with months of 30 days can differ by a few days. Transition times are displayed in the birth time zone. The schedule completes the first major period that passes 100 years after birth. Small differences in longitude or birth time can change a placement or Dasha date near a boundary.
 
 Panchanga values describe the entered moment, and its weekday uses the local civil date. A horoscope also shows the civil weekday and its lord. Birth Hora, Kaala, Mandi, and the CLI's `vedicWeekday` and `weekdayLord` fields use the sunrise-based convention described below.
 

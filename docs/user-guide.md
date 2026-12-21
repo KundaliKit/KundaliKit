@@ -45,6 +45,8 @@ Select a saved place or enter a name manually. Paste the coordinates as a latitu
 
 The coordinates suggest a time zone, and the date determines its UTC offset. Override the suggestion with an IANA zone or a recorded UTC offset when the place is near a zone boundary, the historical zone differs, or a clock change makes the local time ambiguous.
 
+**Indian births before 1906:** override the time zone. The automatic zone for India is `Asia/Kolkata`, whose history gives every Indian place Kolkata's local time (+05:53) before 1870 and Madras time (+05:21) from 1870 to 1905. Elsewhere in India the clocks usually followed another time. For local mean time, take 4 minutes for each degree of east longitude and enter it as the offset: Mumbai, at 72.88° E, is `+04:52`, about an hour behind the automatic value before 1870. Use the recorded time standard instead if you know it.
+
 The interface and reports use Unicode, with Noto Sans Kannada and Noto Sans Devanagari from Google Fonts. Use your device’s keyboard to enter names and places in the desired script.
 
 ## Sky Explorer
