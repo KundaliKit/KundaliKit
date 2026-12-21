@@ -129,7 +129,6 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
         {formatDateParts(date, dateFormat, locale)} · {clock(Temporal.PlainTime.from(input.time))}
         <small>{weekday}</small>
         {vedicWeekday && <small>{vedicWeekday}</small>}
-        {details.janmaGhatis !== null && <small>{formatGhatiTime(details.janmaGhatis, language, locale)}</small>}
       </>],
       [copy.panchangaPlace, <>
         {input.place || coordinates}
@@ -146,6 +145,8 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
         {clock(geometricSunrise.toPlainTime())}
         {!date.equals(geometricSunrise.toPlainDate()) && <small>{formatDateParts(geometricSunrise, dateFormat, locale)}</small>}
       </> : labels.unavailable],
+      [atBirth(labels.ghatiVighati), details.janmaGhatis === null
+        ? labels.unavailable : formatGhatiTime(details.janmaGhatis, language, locale)],
       [atBirth(copy.tithi), <>{phase(tithiName(panchanga.tithi), details.tithi, labels.nityas[details.tithi.nitya])}
         {phaseTiming(birthPhaseTiming.tithi, tithiName)}</>],
     ],
