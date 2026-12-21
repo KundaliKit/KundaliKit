@@ -6,10 +6,17 @@ import { normalizeDegrees } from '../src/astro/angles.ts'
 import { calculateAshtakavarga } from '../src/astro/ashtakavarga.ts'
 import { resolveBirth } from '../src/astro/birth.ts'
 import { calculateDashas } from '../src/astro/dasha.ts'
+import { calculateBirthSiderealTiming } from '../src/astro/nakshatra-timing.ts'
 import { ayanamsaAt, calculatePlanetPositions } from '../src/astro/ephemeris.ts'
 import {
   calculateBhavas, calculatePanchanga, calculateVargas, generateHoroscope, locateBhava, locateZodiac, type HoroscopeInput,
 } from '../src/astro/horoscope.ts'
+
+const { trueChitraTransitions }: { trueChitraTransitions: { utc: string; field: string; after: number; event: string }[] } =
+  JSON.parse(readFileSync(new URL('./fixtures/validation/swiss-ephemeris.json', import.meta.url), 'utf8'))
+
+const { windows: drikWindows }: { windows: { kind: 'visha' | 'amrita'; nakshatra: number; start: string }[] } =
+  JSON.parse(readFileSync(new URL('./fixtures/validation/drik-nakshatra-windows.json', import.meta.url), 'utf8'))
 
 interface HoroscopeFixture {
   input: HoroscopeInput
@@ -182,7 +189,8 @@ test('Mandi is unavailable when the polar day has no sunrise or sunset', () => {
   assert.equal(report.mandi, null)
   assert.deepEqual(report.upagrahas, [])
   assert.ok(report.charts.every(({ placements }) => placements.every(({ id }) => id !== 'mandi')))
-  for (const phase of Object.values(report.birthPhaseTiming)) {
+  const { nakshatra, yoga } = report.birthSiderealTiming
+  for (const phase of [...Object.values(report.birthPhaseTiming), nakshatra, yoga]) {
     assert.equal(phase.atSunrise, null)
     assert.ok(phase.change && phase.change.instant > report.birth.instant)
   }
@@ -379,4 +387,68 @@ test('the Sun stays direct when the Raman position crosses zero', () => {
     && getSun(new Date(instant.getTime() + 60 * minutes)).longitude < 0.1)
   assert.ok(beforeCrossing)
   assert.equal(getSun(beforeCrossing).retrograde, false)
+})
+
+test('birth nakshatra and yoga changes match the Swiss Ephemeris transitions', () => {
+  const fields = trueChitraTransitions.filter(({ field }) => field === 'nakshatra' || field === 'yoga')
+  assert.ok(fields.length >= 4)
+  for (const { utc, field, after, event } of fields) {
+    const later = new Date(Date.parse(utc) + 10 * 60_000).toISOString()
+    const { birthSiderealTiming: timing } = generateHoroscope({ date: later.slice(0, 10), time: later.slice(11, 16),
+      latitude: 0, longitude: 0, timeZone: 'UTC', method: 'true-lahiri' })
+    const change = timing[field as 'nakshatra' | 'yoga'].change
+    assert.ok(change, event)
+    assert.equal(change.value, after, event)
+    near(+change.instant, Date.parse(utc), event, 30_000)
+    if (field === 'nakshatra') {
+      assert.deepEqual(timing.nakshatraSpan.start, change.instant)
+      const hours = (+timing.nakshatraSpan.end - +timing.nakshatraSpan.start) / 3_600_000
+      assert.ok(hours > 19 && hours < 28, event)
+    }
+  }
+})
+
+test('a pre-dawn birth reports the nakshatra and yoga of the preceding sunrise', () => {
+  const report = generateHoroscope({ ...phaseBoundaryInput, time: '01:01', method: 'lahiri' })
+  const sunrise = report.birthPanchanga.sunrise!
+  assert.ok(sunrise < report.birth.instant && report.birthPanchanga.nextSunrise! > report.birth.instant)
+  const [sun, moon] = calculatePlanetPositions(sunrise, 'lahiri')
+  const { nakshatra, yoga } = calculatePanchanga(sun.longitude, moon.longitude, 0)
+  assert.equal(report.birthSiderealTiming.nakshatra.atSunrise, nakshatra)
+  assert.equal(report.birthSiderealTiming.yoga.atSunrise, yoga)
+})
+
+test('Visha and Amrita Ghati match Drik Panchang for every nakshatra in the fixture', () => {
+  assert.equal(new Set(drikWindows.filter(({ kind }) => kind === 'amrita').map(({ nakshatra }) => nakshatra)).size, 27)
+  for (const { kind, nakshatra, start } of drikWindows) {
+    const inside = new Date(Date.parse(start) + 10 * 60_000)
+    const timing = calculateBirthSiderealTiming(inside, null, null, 'lahiri')
+    const [window] = kind === 'visha' ? timing.vishaGhati : timing.amritaGhati
+    assert.ok(window, `${kind} ${start}`)
+    assert.equal(window.nakshatra, nakshatra, `${kind} ${start}`)
+    near(+window.start, Date.parse(start), `${kind} ${start}`, 90_000) // Drik prints whole minutes.
+  }
+})
+
+test('Visha and Amrita Ghati are listed for the sunrise-to-sunrise day of a birth', () => {
+  const { birthSiderealTiming: timing } = generateHoroscope({ date: '2026-12-01', time: '12:00', timeZone: 'Asia/Kolkata',
+    latitude: 12.9716, longitude: 77.5946, method: 'lahiri' })
+  // Drik Panchang prints the first Amrita and the Visha window for Bengaluru on this day.
+  near(+timing.amritaGhati[0].start, Date.parse('2026-12-01T06:40+05:30'), 'amrita', 90_000)
+  near(+timing.vishaGhati[0].start, Date.parse('2026-12-01T16:58+05:30'), 'visha', 90_000)
+  assert.equal(timing.vishaGhati.length, 1)
+  // The next nakshatra's Amrita starts after midnight and still belongs to this Vedic day.
+  assert.equal(timing.amritaGhati.length, 2)
+  assert.ok(+timing.amritaGhati[1].start > Date.parse('2026-12-02T00:00+05:30'))
+})
+
+test('birth timing keeps every change between sunrise and a birth late in the Vedic day', () => {
+  const report = generateHoroscope({ date: '2024-01-07', time: '05:00', timeZone: 'Asia/Kolkata', latitude: 14.6, longitude: 74.8, method: 'lahiri' })
+  const { atSunrise, change, changes } = report.birthPhaseTiming.karana
+  assert.equal(changes.length, 2)
+  assert.notEqual(changes[0].value, atSunrise)
+  assert.notEqual(changes[1].value, changes[0].value)
+  assert.equal(changes[1].value, report.panchanga.karana)
+  assert.deepEqual(change, changes[1])
+  assert.ok(changes.every(({ instant }) => instant <= report.birth.instant))
 })

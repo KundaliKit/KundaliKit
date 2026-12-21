@@ -252,15 +252,21 @@ input::-webkit-datetime-edit { padding: 0; }
 .facts dd small { display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 600; }
 .birth-basics > h3, .screen-family > h3 { margin-top: 0; }
 .birth-basics + .screen-family { margin-block-start: var(--report-card-gap); }
-.birth-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
-.birth-facts > div:last-child { grid-column: 1 / -1; }
-.sunrise-note { margin-block-start: 10px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
-.sunrise-note p + p { margin-block-start: 4px; }
-.sunrise-note strong { color: var(--ink); font-weight: 650; }
+.report-info { margin-block-start: var(--report-card-gap); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.report-info h3 { margin: 0 0 4px; color: var(--ink); font-size: .88rem; }
+.report-info p + p { margin-block-start: 4px; }
+.report-info strong { color: var(--ink); font-weight: 650; }
 .chart-note { margin-block-start: 6px; color: var(--muted); font-size: .77rem; line-height: 1.4; }
 .family-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .family-facts div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .facts + :is(.facts, .table-wrap) { margin-block-start: var(--report-card-gap); }
+.birth-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--report-card-gap); }
+.birth-facts > .facts { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; margin: 0; background: var(--surface-muted); }
+.birth-facts .facts > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: baseline; gap: 8px; padding-block: 7px; }
+.birth-facts .facts > div + div { border-top: 1px solid var(--line); }
+.birth-facts dt { margin: 0; }
+/* Phones put each label above its value, so long names and times get the full width. */
+@media screen and (max-width: 560px) { .birth-facts .facts > div { grid-template-columns: minmax(0, 1fr); gap: 1px; } }
 .sky-explorer > .hint { margin: 0; padding: var(--report-card-gap) var(--panel-padding); }
 .table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .87rem; font-variant-numeric: tabular-nums; }
@@ -288,6 +294,15 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
   .chart-sign-short { display: inline; }
 }
 
+/* Keep each graha and its degree on one line in narrow South Indian charts. Print sets its own sizes. */
+@media screen {
+  @container (max-width: 360px) {
+    .chart-cell { padding: 4px 3px; }
+    .chart-planets { column-gap: 3px; font-size: min(var(--chart-planet-size), 3.5cqw); }
+    .chart-planets abbr { white-space: nowrap; }
+  }
+}
+
 /* Desktop: use more of the screen for information. The phone layout sets its own spacing in mobile.css. */
 @media screen and (min-width: 701px) {
   :root { --content-width: 1680px; --gutter: clamp(10px, 1.6vw, 24px); --panel-padding: 16px; }
@@ -312,10 +327,6 @@ tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; 
   /* The report now spans the page; keep the overview's two charts a readable size. */
   .chart-preview > .chart { width: 100%; max-width: 460px; justify-self: center; }
   .report-charts .chart { width: 100%; max-width: 560px; margin-inline: auto; }
-  /* Let the last row of birth facts fill the width instead of leaving blank cells. */
-  .birth-facts { display: flex; flex-wrap: wrap; }
-  .birth-facts > div { flex: 1 1 170px; }
-  .birth-facts > div:last-child { flex-basis: 100%; }
 }
 
 @media screen and (min-width: 1150px) {

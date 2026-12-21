@@ -48,17 +48,24 @@
   .report { --report-card-gap: 8pt; border: 0; outline: none; }
   .report[data-digits='knda'] { page: kannada-digits; }
   .report[data-digits='deva'] { page: devanagari-digits; }
-  .report-heading { margin-bottom: 15px; padding: 0; border: 0; }
+  .report-heading { margin-bottom: 8px; padding: 0; border: 0; }
   .report-section { display: block; padding: 0; }
   .report-section + .report-section { margin-top: 24px; }
   .report-section h3 { margin-bottom: 7pt; }
   .birth-basics { break-inside: avoid; }
-  .birth-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .facts > div { padding: 4pt 6pt; }
-  .birth-facts > div { padding: 3pt 6pt; }
-  .birth-facts :is(dt, dd, small) { line-height: 1.25; }
-  .birth-facts dd { font-size: .85rem; }
-  .sunrise-note { margin-block-start: 6pt; font-size: 9pt; line-height: 1.4; break-inside: avoid; }
+  .birth-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6pt; }
+  .birth-facts .facts > div { gap: 5pt; padding: 2pt 6pt; }
+  .birth-facts :is(dt, dd, small) { line-height: 1.18; }
+  .birth-facts :is(dt, dd small) { font-size: 7.5pt; }
+  .birth-facts dd { font-size: 8.5pt; }
+  .birth-facts dd small { margin-top: 0; }
+  /* The heading and overview fill the first page, so the notes rest just above the footer however the name wraps. */
+  .report-first-page { display: flex; flex-direction: column; min-height: calc(100vh - 2px); }
+  .report-overview { display: flex; flex: 1; flex-direction: column; }
+  .report-info { margin-block-start: auto; padding: 3pt 6pt; border-radius: 0; font-size: 8pt; line-height: 1.25; break-inside: avoid; }
+  .report-info h3 { margin: 0 0 2pt; font-size: 9pt; }
+  .report-info p + p { margin-block-start: 2pt; }
   .print-family, .print-bhava-chart { display: block; }
   .print-family > h3, .report-bhavas > h3 { margin-top: 12pt; }
   .bhava-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 12pt; }
@@ -70,7 +77,7 @@
   .chart-preview .chart { --chart-planet-size: 8.25pt; display: flex; flex-direction: column; width: 100%; max-width: 228pt; margin-inline: auto; }
   .chart-preview .chart:has(.north-chart) { max-width: 200pt; }
   .chart-preview figcaption { margin-bottom: 4pt; }
-  .chart-preview .chart-grid { flex: 1; min-height: 188pt; grid-template-rows: repeat(4, minmax(40pt, auto)); }
+  .chart-preview .chart-grid { flex: 1; min-height: 172pt; grid-template-rows: repeat(4, minmax(36pt, auto)); }
   .chart-preview .chart-cell { padding: 3pt 4pt; }
   .chart-preview .chart-planets { line-height: 1.18; }
   .chart-note { margin-block-start: 4pt; font-size: 8pt; line-height: 1.25; }

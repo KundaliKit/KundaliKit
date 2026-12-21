@@ -3,7 +3,7 @@ import { ephemerisTime } from './ephemeris-time.ts'
 
 export const degreesPerTithi = 12
 const scanStep = 6 * 60 * 60 * 1000
-const phaseLookahead = 36 * 60 * 60 * 1000
+export const phaseLookahead = 36 * 60 * 60 * 1000
 
 export interface TithiChange {
   instant: Date
@@ -53,6 +53,16 @@ export function findTithiChanges(start: number, end: number): TithiChange[] {
   return findPhaseChanges(start, end, tithiAt).map(({ instant, phase }) => ({ instant, tithi: phase }))
 }
 
+/**
+ * Every change since sunrise up to birth, so that no value in between is skipped. When the sunrise value still holds
+ * at birth, its end. `change` is the latest of these.
+ */
+export function birthPhaseChanges(events: ReturnType<typeof findPhaseChanges>, birth: number, valueOf: (phase: number) => number) {
+  const past = events.filter(({ instant }) => instant.getTime() <= birth)
+  const changes = (past.length > 0 ? past : events.slice(0, 1)).map(({ instant, phase }) => ({ instant, value: valueOf(phase) }))
+  return { change: changes.at(-1) ?? null, changes }
+}
+
 export function calculateBirthPhaseTiming(instant: Date, sunrise: Date | null) {
   const birth = instant.getTime()
   const sunriseEpoch = sunrise?.getTime()
@@ -60,21 +70,15 @@ export function calculateBirthPhaseTiming(instant: Date, sunrise: Date | null) {
   const sunriseHalfTithi = sunriseEpoch === undefined ? null : halfTithiAt(sunriseEpoch)
   const changes = findPhaseChanges(Math.min(sunriseEpoch ?? birth, birth) + 1, birth + phaseLookahead, halfTithiAt)
 
-  function relevantChange(events: typeof changes, valueOf: (halfTithi: number) => number) {
-    // Prefer the start of the birth phase if it changed after sunrise. Otherwise show its end.
-    const event = events.findLast(({ instant }) => instant.getTime() <= birth) ?? events[0]
-    return event ? { instant: event.instant, value: valueOf(event.phase) } : null
-  }
-
   const toTithi = (halfTithi: number) => Math.floor(halfTithi / 2)
   return {
     tithi: {
       atSunrise: sunriseHalfTithi === null ? null : toTithi(sunriseHalfTithi),
-      change: relevantChange(changes.filter(({ phase }) => phase % 2 === 0), toTithi),
+      ...birthPhaseChanges(changes.filter(({ phase }) => phase % 2 === 0), birth, toTithi),
     },
     karana: {
       atSunrise: sunriseHalfTithi === null ? null : karanaFromHalfTithi(sunriseHalfTithi),
-      change: relevantChange(changes, karanaFromHalfTithi),
+      ...birthPhaseChanges(changes, birth, karanaFromHalfTithi),
     },
   }
 }

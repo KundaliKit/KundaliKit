@@ -163,10 +163,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   const date = Temporal.PlainDate.from(input.date)
   const localTime = Temporal.PlainTime.from(input.time)
   const atReportLocation = (value: Date) => Temporal.Instant.fromEpochMilliseconds(value.getTime()).toZonedDateTimeISO(birth.timeZone)
-  const sunriseNote = <div className="sunrise-note">
-    <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
-    <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
-  </div>
+  const dateFormatNote = `${copy.dateFormat}: ${dateFormatPattern(dateFormat, locale)}`
   const dayDetails = useMemo(() => {
     if (report.mode !== 'panchanga') return null
     const location = { latitude: report.birth.latitude, longitude: report.birth.longitude }
@@ -244,40 +241,49 @@ export default function Report({ report, language, digits, dateFormat, timeForma
 
   return (
     <article className="panel report" data-digits={digits} ref={reportRef} tabIndex={-1}>
-      <div className="report-heading">
-        <div>
-          <h2>{title}</h2>
-          {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {formatClockTime(localTime, locale, timeFormat, input.time.length > 5 ? 'medium' : 'short')}{input.place && ` · ${input.place}`}</p>}
-          <p className="report-date-format">{copy.dateFormat}: {dateFormatPattern(dateFormat, locale)}</p>
+      <div className={isHoroscope ? 'report-first-page' : undefined}>
+        <div className="report-heading">
+          <div>
+            <h2>{title}</h2>
+            {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {formatClockTime(localTime, locale, timeFormat, input.time.length > 5 ? 'medium' : 'short')}{input.place && ` · ${input.place}`}</p>}
+            {!isHoroscope && <p className="report-date-format">{dateFormatNote}</p>}
+          </div>
+          {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
         </div>
-        {section !== 'explorer' && <button className="button secondary" type="button" onClick={printReport}>{copy.print}</button>}
-      </div>
-      <div className="report-nav" role="tablist" aria-label={copy.yourReport} onKeyDown={navigateSections}>
-        {reportSections.map(key => (
-          <button type="button" role="tab" id={tabId(key)} key={key} aria-controls={`${reportId}-${key}`}
-            aria-selected={section === key} tabIndex={section === key ? 0 : -1}
-            onClick={() => setSection(key)}>{copy[key]}</button>
-        ))}
-      </div>
+        <div className="report-nav" role="tablist" aria-label={copy.yourReport} onKeyDown={navigateSections}>
+          {reportSections.map(key => (
+            <button type="button" role="tab" id={tabId(key)} key={key} aria-controls={`${reportId}-${key}`}
+              aria-selected={section === key} tabIndex={section === key ? 0 : -1}
+              onClick={() => setSection(key)}>{copy[key]}</button>
+          ))}
+        </div>
 
-      <section className={active('summary')} {...panelProps('summary')}>
-        {report.mode === 'horoscope' ? <div className="birth-basics">
-          <h3>{birthWords.title}</h3>
-          <Facts className="birth-facts" entries={birthFacts(report, language, locale, dateFormat, timeFormat)} />
-          {sunriseNote}
-        </div> : <>
-        {dayDetails && <>
-          <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={birth.timeZone}
-            location={dayDetails.location} moment={dayDetails.moment} epoch={birth.instant.getTime()}
-            riseSet={report.riseSet} now={null} open className="report-day-card"
-            place={input.place && <span className="mobile-hero-place-name"><MobileIcon name="pin" />{input.place}</span>} />
-          <DailyPanchangaTimeline day={dayDetails.day} date={date} timeZone={birth.timeZone} language={language}
-            locale={locale} timeFormat={timeFormat} now={null} />
-        </>}
-        </>}
-        {familyDetails && <div className="screen-family">{familyDetails}</div>}
-        {isHoroscope && <div className="charts chart-preview">{report.charts.filter(({ division }) => division === 1 || division === 9).map(vargaChart)}</div>}
-      </section>
+        <section className={`${active('summary')}${isHoroscope ? ' report-overview' : ''}`} {...panelProps('summary')}>
+          {report.mode === 'horoscope' ? <div className="birth-basics">
+            <h3>{birthWords.title}</h3>
+            <div className="birth-facts">{birthFacts(report, language, locale, dateFormat, timeFormat).map(entries =>
+              <Facts key={entries[0][0]} entries={entries} />)}
+            </div>
+          </div> : <>
+          {dayDetails && <>
+            <DailyPanchangaCard language={language} digits={digits} timeFormat={timeFormat} date={date} zone={birth.timeZone}
+              location={dayDetails.location} moment={dayDetails.moment} epoch={birth.instant.getTime()}
+              riseSet={report.riseSet} now={null} open className="report-day-card"
+              place={input.place && <span className="mobile-hero-place-name"><MobileIcon name="pin" />{input.place}</span>} />
+            <DailyPanchangaTimeline day={dayDetails.day} date={date} timeZone={birth.timeZone} language={language}
+              locale={locale} timeFormat={timeFormat} now={null} />
+          </>}
+          </>}
+          {familyDetails && <div className="screen-family">{familyDetails}</div>}
+          {isHoroscope && <div className="charts chart-preview">{report.charts.filter(({ division }) => division === 1 || division === 9).map(vargaChart)}</div>}
+          {isHoroscope && <aside className="report-info">
+            <h3>{birthWords.information}</h3>
+            <p>{dateFormatNote}</p>
+            <p><strong>{copy.sunrise}</strong> {sunriseCopy.apparent}</p>
+            <p><strong>{birthWords.geometricSunrise}</strong> {sunriseCopy.geometric} {sunriseCopy.zeroLead} <strong>{sunriseCopy.zero}</strong></p>
+          </aside>}
+        </section>
+      </div>
 
       <section className={section === 'explorer' ? 'sky-explorer' : 'sky-explorer inactive'} {...panelProps('explorer')}>
         {section === 'explorer' && <Suspense fallback={<p className="hint">{copy.working}</p>}>

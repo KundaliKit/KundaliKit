@@ -40,6 +40,13 @@ test('custom ayanamsas apply the signed correction to charts, Panchanga, and sub
   }
 })
 
+test('N. C. Lahiri stays within 5 arcseconds of the Swiss Ephemeris Lahiri ayanamsa', () => {
+  // Mean values from Swiss Ephemeris 2.10.03 in SIDM_LAHIRI mode, at 12:00 UT on 1 January.
+  for (const [year, degrees] of [[1900, 22.460549706], [1950, 23.158744262], [2000, 23.857092354], [2050, 24.555632229], [2100, 25.254287404]]) {
+    assert.ok(Math.abs(ayanamsaAt(new Date(`${year}-01-01T12:00:00Z`), 'lahiri') - degrees) * 3600 < 5, `${year}`)
+  }
+})
+
 test('N. C. Lahiri follows its mean polynomial from the 1900 epoch', () => {
   assert.ok(Math.abs(ayanamsaAt(new Date('1899-12-31T12:00:00Z'), 'lahiri') - 22.460148) < 1e-12)
   assert.ok(Math.abs(ayanamsaAt(new Date('2000-01-01T12:00:00Z'), 'lahiri') - 23.856498) < 1e-12)

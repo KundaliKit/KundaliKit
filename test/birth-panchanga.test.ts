@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
-import { calculateBirthTiming } from '../src/astro/birth-panchanga.ts'
+import { civilWeekdayLord, calculateBirthTiming } from '../src/astro/birth-panchanga.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
 import { calculateLunarCalendar } from '../src/astro/lunar-calendar.ts'
 import { birthPanchangaWords } from '../src/shared/birthPanchangaLanguage.ts'
@@ -102,4 +102,10 @@ test('daytime Kaala uses the available sunrise and sunset near polar night', () 
   // Thursday starts with Jupiter, and this instant falls in the seventh daylight segment.
   assert.equal(timing.kaala, 'sun')
   assert.equal(timing.hora, null)
+})
+
+test('every civil weekday has its lord, including Sunday', () => {
+  const lords = ['2024-01-07', '2024-01-08', '2024-01-09', '2024-01-10', '2024-01-11', '2024-01-12', '2024-01-13']
+    .map(date => civilWeekdayLord(generateHoroscope({ date, time: '10:00', latitude: 14.6236, longitude: 74.8386, method: 'lahiri' }, 'panchanga').panchanga.weekday))
+  assert.deepEqual(lords, ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'])
 })

@@ -1,16 +1,18 @@
 import { Temporal } from '@js-temporal/polyfill'
-import type { ReactNode } from 'react'
-import { weekdayLords } from '../astro/birth-panchanga.ts'
+import { Fragment, type ReactNode } from 'react'
+import { civilWeekdayLord } from '../astro/birth-panchanga.ts'
+import { elapsedVighatis, splitVighatis } from '../astro/ghati-time.ts'
 import type { HoroscopeReport } from '../astro/horoscope.ts'
 import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
+import { dailyPanchangaWords } from '../shared/dailyPanchangaSummary.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 
-export function birthFacts(report: HoroscopeReport, language: Language, locale: string, dateFormat: DateFormat, timeFormat: TimeFormat): [string, ReactNode][] {
+export function birthFacts(report: HoroscopeReport, language: Language, locale: string, dateFormat: DateFormat, timeFormat: TimeFormat): [string, ReactNode][][] {
   const { birth, birthPanchanga: details, input, panchanga, riseSet } = report
   const copy = messages[language]
   const words = terms[language]
@@ -34,22 +36,52 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   const geometricSunrise = details.sunrise && atBirthplace(details.sunrise)
   const { birthPhaseTiming, dashaBalance } = report
 
-  function eventTime(event: Date, showDate = false) {
-    const zoned = atBirthplace(event)
+  // A wall time that occurs twice when clocks go back carries its UTC offset.
+  function wallTime(zoned: Temporal.ZonedDateTime) {
     const wall = zoned.toPlainDateTime()
     const earlier = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'earlier' })
     const later = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'later' })
     const time = clock(wall.toPlainTime())
     const offset = earlier.offset !== later.offset ? ` (${zoned.offset})` : ''
-    return `${showDate || !date.equals(zoned.toPlainDate()) ? `${formatDateParts(zoned, dateFormat, locale)} · ` : ''}${time}${offset}`
+    return `${time}${offset}`
   }
 
-  function phaseTiming({ atSunrise, change }: typeof birthPhaseTiming.tithi, nameOf: (value: number) => string) {
+  function eventTime(event: Date, showDate = false) {
+    const zoned = atBirthplace(event)
+    return `${showDate || !date.equals(zoned.toPlainDate()) ? `${formatDateParts(zoned, dateFormat, locale)} · ` : ''}${wallTime(zoned)}`
+  }
+
+  // Ghati-vighati from the sunrise that starts the Vedic day, as a printed Panchanga states them.
+  const ghatis = (vighatis: number) => {
+    const { ghati, vighati } = splitVighatis(Math.round(vighatis))
+    return [integer.format(ghati), integer.format(vighati)] as const
+  }
+  // Only events of the birth's own Vedic day, from its sunrise to the next.
+  const afterSunrise = (event: Date) => details.sunrise && details.nextSunrise && event >= details.sunrise && event < details.nextSunrise
+    ? ` · ${labels.ghatiShort(...ghatis(elapsedVighatis(event, details.sunrise)))}` : ''
+  // The word joiner keeps a ghati-vighati pair on one line.
+  const ghatiPair = (vighatis: number) => ghatis(vighatis).join('-\u2060')
+
+  function ghatiWindows(windows: typeof report.birthSiderealTiming.vishaGhati) {
+    if (windows.length === 0) return details.sunrise && details.nextSunrise ? labels.noWindow : labels.unavailable
+    return windows.map(({ nakshatra, start, end }) => {
+      const sameDay = atBirthplace(start).toPlainDate().equals(atBirthplace(end).toPlainDate())
+      const until = sameDay ? wallTime(atBirthplace(end)) : eventTime(end, true)
+      const ghati = details.sunrise && start >= details.sunrise ? labels.ghatiShort(...ghatis(elapsedVighatis(start, details.sunrise))) : null
+      return <Fragment key={start.getTime()}>
+        {ghati && `${ghati} · `}{words.nakshatras[nakshatra]}
+        <small>{eventTime(start)} – {until}</small>
+        {start <= birth.instant && birth.instant < end && <small><strong>{labels.bornInWindow}</strong></small>}
+      </Fragment>
+    })
+  }
+
+  function phaseTiming({ atSunrise, changes }: typeof birthPhaseTiming.tithi, nameOf: (value: number) => string) {
     return <>
       <small>{labels.atGeometricSunrise} · {atSunrise === null ? labels.unavailable : nameOf(atSunrise)}</small>
-      {change && <small>{change.instant <= birth.instant
-        ? labels.phaseBegan(eventTime(change.instant))
-        : labels.phaseBegins(nameOf(change.value), eventTime(change.instant))}</small>}
+      {changes.map((change) => <small key={change.instant.getTime()}>{change.instant <= birth.instant
+        ? labels.phaseBegan(nameOf(change.value), eventTime(change.instant))
+        : labels.phaseBegins(nameOf(change.value), eventTime(change.instant))}{afterSunrise(change.instant)}</small>)}
     </>
   }
 
@@ -63,46 +95,82 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   </>
   const { directions } = labels
   const coordinates = `${dms(Math.abs(birth.latitude))} ${directions[birth.latitude < 0 ? 1 : 0]} · ${dms(Math.abs(birth.longitude))} ${directions[birth.longitude < 0 ? 3 : 2]}`
-  const { year, month, kind } = details.lunarCalendar
+  const { year, month, kind, kaliYear, shakaYear } = details.lunarCalendar
   const monthName = kind === 'regular' ? labels.months[month] : `${labels[kind]} ${labels.months[month]}`
   const tithiName = (tithi: number) => {
     const name = words.tithis[tithi === 29 ? 15 : tithi % 15]
     return tithi % 15 === 14 ? name : `${name} · ${words.pakshas[Math.floor(tithi / 15)]}`
   }
   const karanaName = (karana: number) => words.karanas[karana]
-  const days = dashaBalance.remainingDays
-  const balance = days >= 1 ? new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', maximumFractionDigits: 2 }).format(days)
-    : new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', maximumSignificantDigits: 3 }).format(days * 24)
+  const { birthSiderealTiming } = report
+  const { start, end } = birthSiderealTiming.nakshatraSpan
+  const nakshatraSpan = labels.nakshatraSpan(ghatiPair(elapsedVighatis(end, start)), ghatiPair(elapsedVighatis(end, birth.instant)))
+  const remaining = atBirthplace(birth.instant).toPlainDateTime()
+    .until(atBirthplace(dashaBalance.end).toPlainDateTime(), { largestUnit: 'year' })
+  const parts = ([['year', remaining.years], ['month', remaining.months], ['day', remaining.days]] as const)
+    .filter(([, value]) => value > 0)
+    .map(([unit, value]) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value))
+  const balance = parts.join(' ')
+    || new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', maximumSignificantDigits: 3 }).format(dashaBalance.remainingDays * 24)
+  const eras = dailyPanchangaWords[language].labels
+  const sun = report.positions.find(({ id }) => id === 'sun')!
+  const vedicWeekday = geometricSunrise && details.weekdayLord && details.vedicWeekday !== date.dayOfWeek % 7
+    ? `${labels.vedicWeekday}: ${geometricSunrise.toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
+    : null
 
+  const together = (...names: string[]) => names.join(' · ')
+  // The weekday lord runs from sunrise, so before dawn it belongs to the Vedic weekday alone.
+  const civilWeekday = date.toLocaleString(locale, { weekday: 'long' })
+  const weekday = vedicWeekday ? civilWeekday : together(civilWeekday, words.planets[civilWeekdayLord(date.dayOfWeek)])
+
+  // Related facts share a card, which keeps the overview and the first printed page short.
   return [
-    [copy.panchangaDate, formatDateParts(date, dateFormat, locale)],
-    [copy.panchangaTime, <>{clock(Temporal.PlainTime.from(input.time))}{details.janmaGhatis !== null && (
-      <small>{formatGhatiTime(details.janmaGhatis, language, locale)}</small>
-    )}</>],
-    [copy.timeZone, <>UTC{birth.offset}{/^[A-Za-z]+\//.test(birth.timeZone) && <small>{birth.timeZone}</small>}</>],
-    [copy.panchangaPlace, input.place ? <>{input.place}<small>{coordinates}</small></> : coordinates],
-    [copy.sunrise, riseSetTimes(riseSet.sunrise)],
-    [copy.sunset, riseSetTimes(riseSet.sunset)],
-    [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
-    [labels.weekday, `${date.toLocaleString(locale, { weekday: 'long' })} · ${words.planets[weekdayLords[panchanga.weekday]]}`],
-    [atBirth(copy.tithi), <>{phase(tithiName(panchanga.tithi), details.tithi, labels.nityas[details.tithi.nitya])}
-      {phaseTiming(birthPhaseTiming.tithi, tithiName)}</>],
-    [atBirth(copy.nakshatra), phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)],
-    [atBirth(copy.yoga), phase(words.yogas[panchanga.yoga], details.yoga)],
-    [atBirth(copy.karana), <>{phase(karanaName(panchanga.karana), details.karana)}
-      {phaseTiming(birthPhaseTiming.karana, karanaName)}</>],
-    [labels.hora, hora(details.hora)],
-    [labels.mahakalaHora, hora(details.mahakalaHora)],
-    [labels.kaala, <>{details.kaala ? words.planets[details.kaala] : labels.unavailable}
-      <small>{labels.mahakala} · {words.planets[details.mahakalaKaala]}</small></>],
-    [labels.geometricSunrise, geometricSunrise ? <>
-      {clock(geometricSunrise.toPlainTime())}
-      {!date.equals(geometricSunrise.toPlainDate()) && <small>{formatDateParts(geometricSunrise, dateFormat, locale)}</small>}
-    </> : labels.unavailable],
-    [copy.method, <>{dms(report.ayanamsa, 2)}<small>{ayanamsaLabel(copy, input.method)}</small></>],
-    [copy.moonSign, words.signs[panchanga.sign]],
-    [labels.dashaBalance, <>{words.planets[dashaBalance.lord]} · {balance}
-      <small>{labels.dashaEnds(eventTime(dashaBalance.end, true))} · {precision(2).format(dashaBalance.yearDays)} {copy.dashaDaysPerYear}</small>
-    </>],
+    [
+      [together(copy.panchangaDate, copy.panchangaTime, labels.weekday), <>
+        {formatDateParts(date, dateFormat, locale)} · {clock(Temporal.PlainTime.from(input.time))}
+        <small>{weekday}</small>
+        {vedicWeekday && <small>{vedicWeekday}</small>}
+        {details.janmaGhatis !== null && <small>{formatGhatiTime(details.janmaGhatis, language, locale)}</small>}
+      </>],
+      [copy.panchangaPlace, <>
+        {input.place || coordinates}
+        {input.place && <small>{coordinates}</small>}
+        <small>UTC{birth.offset}{/^[A-Za-z]+\//.test(birth.timeZone) && ` · ${birth.timeZone}`}</small>
+      </>],
+      [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
+      [together(eras.shaka, eras.kali), together(integer.format(shakaYear), integer.format(kaliYear))],
+    ],
+    [
+      [together(copy.sunrise, copy.sunset), <>{riseSetTimes(riseSet.sunrise)} · {riseSetTimes(riseSet.sunset)}</>],
+      [labels.geometricSunrise, geometricSunrise ? <>
+        {clock(geometricSunrise.toPlainTime())}
+        {!date.equals(geometricSunrise.toPlainDate()) && <small>{formatDateParts(geometricSunrise, dateFormat, locale)}</small>}
+      </> : labels.unavailable],
+      [atBirth(copy.tithi), <>{phase(tithiName(panchanga.tithi), details.tithi, labels.nityas[details.tithi.nitya])}
+        {phaseTiming(birthPhaseTiming.tithi, tithiName)}</>],
+    ],
+    [
+      [atBirth(copy.nakshatra), <>{phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)}
+        <small>{nakshatraSpan}</small>
+        {phaseTiming(birthSiderealTiming.nakshatra, value => words.nakshatras[value])}</>],
+      [atBirth(copy.yoga), <>{phase(words.yogas[panchanga.yoga], details.yoga)}
+        {phaseTiming(birthSiderealTiming.yoga, value => words.yogas[value])}</>],
+      [atBirth(copy.karana), <>{phase(karanaName(panchanga.karana), details.karana)}
+        {phaseTiming(birthPhaseTiming.karana, karanaName)}</>],
+      [copy.moonSign, words.signs[panchanga.sign]],
+      [labels.sunNakshatra, `${words.nakshatras[sun.nakshatra]} · ${copy.pada} ${integer.format(sun.pada)}`],
+    ],
+    [
+      [labels.hora, hora(details.hora)],
+      [labels.mahakalaHora, hora(details.mahakalaHora)],
+      [labels.kaala, <>{details.kaala ? words.planets[details.kaala] : labels.unavailable}
+        <small>{labels.mahakala} · {words.planets[details.mahakalaKaala]}</small></>],
+      [labels.dashaBalance, <>{words.planets[dashaBalance.lord]} · {balance}
+        <small>{labels.dashaEnds(eventTime(dashaBalance.end, true))} · {precision(2).format(dashaBalance.yearDays)} {copy.dashaDaysPerYear}</small>
+      </>],
+      [labels.vishaStarts, ghatiWindows(report.birthSiderealTiming.vishaGhati)],
+      [labels.amritaStarts, ghatiWindows(report.birthSiderealTiming.amritaGhati)],
+      [copy.method, <>{dms(report.ayanamsa, 2)}<small>{ayanamsaLabel(copy, input.method)}</small></>],
+    ],
   ]
 }

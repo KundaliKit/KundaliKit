@@ -9,6 +9,7 @@ import { calculateDashas, dashaYearDays } from './dasha.ts'
 import { ayanamsaAt, calculatePlanetPositions, type PlanetId, type PlanetPosition } from './ephemeris.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate } from './geometric-sunrise.ts'
 import { calculateRiseSet } from './rise-set.ts'
+import { calculateBirthSiderealTiming } from './nakshatra-timing.ts'
 import { calculateBirthPhaseTiming, degreesPerTithi, karanaFromHalfTithi } from './tithi.ts'
 import type { UpagrahaId } from './upagraha.ts'
 
@@ -92,6 +93,7 @@ interface HoroscopeReport extends ReportDetails {
   ashtakavarga: ReturnType<typeof calculateAshtakavarga>
   dashas: ReturnType<typeof calculateDashas>
   birthPhaseTiming: ReturnType<typeof calculateBirthPhaseTiming>
+  birthSiderealTiming: ReturnType<typeof calculateBirthSiderealTiming>
   dashaBalance: Pick<ReturnType<typeof calculateDashas>[number], 'lord' | 'end'> & { remainingDays: number; yearDays: number }
   navamsaTimeSensitivity: ReturnType<typeof navamsaTimeSensitivity>
 }
@@ -246,6 +248,7 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
   return {
     ...details, mode, birthPanchanga, bhavas, positions, upagrahas,
     birthPhaseTiming: calculateBirthPhaseTiming(birth.instant, birthPanchanga.sunrise),
+    birthSiderealTiming: calculateBirthSiderealTiming(birth.instant, birthPanchanga.sunrise, birthPanchanga.nextSunrise, method),
     dashaBalance: { lord, end, remainingDays: (end.getTime() - birth.instant.getTime()) / 86_400_000, yearDays: dashaYearDays },
     navamsaTimeSensitivity: navamsaTimeSensitivity(birth, method, bhavas.ascendant),
     // Keep the original field for CLI callers.

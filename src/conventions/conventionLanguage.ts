@@ -41,7 +41,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       timing: {
         title: 'Local time, sunrise, and birth timing',
-        detail: 'Kundali Kit resolves the entered local date and time to UTC using the chosen time zone or fixed offset. Civil sunrise and sunset use the Sun’s upper limb with standard refraction. The report shows the calendar weekday, which changes at midnight. Hora, Kaala, Mandi, and Janma Ghati count from the geometric center crossing, with the preceding sunrise for pre-dawn births. One ghati is 24 minutes and one vighati is 24 seconds. Mahakala Hora begins at 06:00 local mean solar time, and Mahakala Kaala begins at 06:00 civil time.',
+        detail: 'Kundali Kit resolves the entered local date and time to UTC using the chosen time zone or fixed offset. Civil sunrise and sunset use the Sun’s upper limb with standard refraction. The report shows the calendar weekday, which changes at midnight, and adds the Vedic weekday when the two differ. Hora, Kaala, Mandi, and Janma Ghati count from the geometric center crossing, with the preceding sunrise for pre-dawn births. One ghati is 24 minutes and one vighati is 24 seconds. Visha and Amrita Ghati start at a fixed point in each nakshatra and last four sixtieths of it. Mahakala Hora begins at 06:00 local mean solar time, and Mahakala Kaala begins at 06:00 civil time.',
       },
       panchanga: {
         title: 'Panchanga at sunrise and at birth',
@@ -85,7 +85,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       timing: {
         title: 'ಸ್ಥಳೀಯ ಸಮಯ, ಸೂರ್ಯೋದಯ ಮತ್ತು ಜನ್ಮ ಸಮಯ',
-        detail: 'ನಮೂದಿಸಿದ ಸ್ಥಳೀಯ ದಿನಾಂಕ ಮತ್ತು ಸಮಯವನ್ನು ಆಯ್ದ ಸಮಯ ವಲಯ ಅಥವಾ ನಿಗದಿತ ಸಮಯ ವ್ಯತ್ಯಾಸದ ಮೂಲಕ UTC ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ. ಸಾಮಾನ್ಯ ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತದ ಲೆಕ್ಕದಲ್ಲಿ ಸೂರ್ಯನ ಮೇಲಂಚು ಮತ್ತು ಪ್ರಮಾಣಿತ ವಕ್ರೀಭವನವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ವರದಿಯು ಕ್ಯಾಲೆಂಡರ್ ವಾರವನ್ನು ತೋರಿಸುತ್ತದೆ; ಅದು ಮಧ್ಯರಾತ್ರಿ ಬದಲಾಗುತ್ತದೆ. ಹೋರಾ, ಕಾಲ, ಮಾಂದಿ ಮತ್ತು ಜನ್ಮ ಘಟಿಯನ್ನು ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯಕೇಂದ್ರದ ದಿಗಂತ ದಾಟುವಿಕೆಯಿಂದ ಎಣಿಸಲಾಗುತ್ತದೆ. ಸೂರ್ಯೋದಯಕ್ಕೂ ಮುಂಚಿನ ಜನನಕ್ಕೆ ಹಿಂದಿನ ಸೂರ್ಯೋದಯವನ್ನು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ. ಒಂದು ಘಟಿಗೆ 24 ನಿಮಿಷ, ಒಂದು ವಿಘಟಿಗೆ 24 ಸೆಕೆಂಡ್. ಮಹಾಕಾಲ ಹೋರಾ ಸ್ಥಳೀಯ ಸರಾಸರಿ ಸೌರ ಸಮಯದ 06:00 ಕ್ಕೆ, ಮಹಾಕಾಲವು ಸ್ಥಳೀಯ ಗಡಿಯಾರದ 06:00 ಕ್ಕೆ ಆರಂಭವಾಗುತ್ತದೆ.',
+        detail: 'ನಮೂದಿಸಿದ ಸ್ಥಳೀಯ ದಿನಾಂಕ ಮತ್ತು ಸಮಯವನ್ನು ಆಯ್ದ ಸಮಯ ವಲಯ ಅಥವಾ ನಿಗದಿತ ಸಮಯ ವ್ಯತ್ಯಾಸದ ಮೂಲಕ UTC ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತದೆ. ಸಾಮಾನ್ಯ ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತದ ಲೆಕ್ಕದಲ್ಲಿ ಸೂರ್ಯನ ಮೇಲಂಚು ಮತ್ತು ಪ್ರಮಾಣಿತ ವಕ್ರೀಭವನವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ವರದಿಯು ಕ್ಯಾಲೆಂಡರ್ ವಾರವನ್ನು ತೋರಿಸುತ್ತದೆ; ಅದು ಮಧ್ಯರಾತ್ರಿ ಬದಲಾಗುತ್ತದೆ. ವೈದಿಕ ವಾರ ಬೇರೆಯಾಗಿದ್ದರೆ ಅದನ್ನೂ ತೋರಿಸುತ್ತದೆ. ಹೋರಾ, ಕಾಲ, ಮಾಂದಿ ಮತ್ತು ಜನ್ಮ ಘಟಿಯನ್ನು ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯಕೇಂದ್ರದ ದಿಗಂತ ದಾಟುವಿಕೆಯಿಂದ ಎಣಿಸಲಾಗುತ್ತದೆ. ಸೂರ್ಯೋದಯಕ್ಕೂ ಮುಂಚಿನ ಜನನಕ್ಕೆ ಹಿಂದಿನ ಸೂರ್ಯೋದಯವನ್ನು ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ. ಒಂದು ಘಟಿಗೆ 24 ನಿಮಿಷ, ಒಂದು ವಿಘಟಿಗೆ 24 ಸೆಕೆಂಡ್. ವಿಷ ಮತ್ತು ಅಮೃತ ಘಟಿಗಳು ಪ್ರತಿ ನಕ್ಷತ್ರದ ನಿಗದಿತ ಬಿಂದುವಿನಲ್ಲಿ ಆರಂಭವಾಗಿ ನಕ್ಷತ್ರದ ಅರವತ್ತರಲ್ಲಿ ನಾಲ್ಕು ಭಾಗದಷ್ಟು ಇರುತ್ತವೆ. ಮಹಾಕಾಲ ಹೋರಾ ಸ್ಥಳೀಯ ಸರಾಸರಿ ಸೌರ ಸಮಯದ 06:00 ಕ್ಕೆ, ಮಹಾಕಾಲವು ಸ್ಥಳೀಯ ಗಡಿಯಾರದ 06:00 ಕ್ಕೆ ಆರಂಭವಾಗುತ್ತದೆ.',
       },
       panchanga: {
         title: 'ಸೂರ್ಯೋದಯದ ಮತ್ತು ಜನ್ಮ ಸಮಯದ ಪಂಚಾಂಗ',
@@ -129,7 +129,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       timing: {
         title: 'स्थानीय समय, सूर्योदय और जन्म समय',
-        detail: 'दर्ज स्थानीय तिथि और समय को चुने हुए समय क्षेत्र या निश्चित समयांतर से UTC में बदला जाता है। सामान्य सूर्योदय और सूर्यास्त में सूर्य के ऊपरी किनारे और मानक वायुमंडलीय अपवर्तन का उपयोग होता है। रिपोर्ट में कैलेंडर का वार दिखता है, जो आधी रात को बदलता है। होरा, काल, मांदि और जन्म घटी की गिनती सूर्य के ज्यामितीय केंद्र के क्षितिज पार करने से होती है। सूर्योदय से पहले जन्म होने पर पिछला सूर्योदय लिया जाता है। एक घटी 24 मिनट और एक विघटी 24 सेकंड की है। महाकाल होरा स्थानीय माध्य सौर समय के 06:00 बजे और महाकाल स्थानीय घड़ी के 06:00 बजे शुरू होता है।',
+        detail: 'दर्ज स्थानीय तिथि और समय को चुने हुए समय क्षेत्र या निश्चित समयांतर से UTC में बदला जाता है। सामान्य सूर्योदय और सूर्यास्त में सूर्य के ऊपरी किनारे और मानक वायुमंडलीय अपवर्तन का उपयोग होता है। रिपोर्ट में कैलेंडर का वार दिखता है, जो आधी रात को बदलता है; वैदिक वार अलग होने पर वह भी दिखाया जाता है। होरा, काल, मांदि और जन्म घटी की गिनती सूर्य के ज्यामितीय केंद्र के क्षितिज पार करने से होती है। सूर्योदय से पहले जन्म होने पर पिछला सूर्योदय लिया जाता है। एक घटी 24 मिनट और एक विघटी 24 सेकंड की है। विष और अमृत घटी हर नक्षत्र में एक निश्चित बिंदु से शुरू होती हैं और नक्षत्र के साठ में से चार भाग तक रहती हैं। महाकाल होरा स्थानीय माध्य सौर समय के 06:00 बजे और महाकाल स्थानीय घड़ी के 06:00 बजे शुरू होता है।',
       },
       panchanga: {
         title: 'सूर्योदय और जन्म का पंचांग',

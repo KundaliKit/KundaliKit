@@ -12,6 +12,11 @@ const dayMilliseconds = 24 * hourMilliseconds
 export const weekdayLords = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'] as const
 export const horaLords = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'] as const
 export const kaalaLords = ['sun', 'mars', 'jupiter', 'mercury', 'venus', 'saturn', 'moon', 'rahu'] as const
+/** The lord of a civil weekday numbered as in ISO 8601 (Monday = 1, Sunday = 7). */
+export function civilWeekdayLord(isoWeekday: number) {
+  return weekdayLords[isoWeekday % weekdayLords.length]
+}
+
 const dayHoraSigns = [10, 11, 7, 4, 6, 5, 4]
 const nightHoraSigns = [9, 8, 0, 3, 1, 2, 3]
 const nakshatraLords = ['ketu', 'venus', 'sun', 'moon', 'mars', 'rahu', 'jupiter', 'saturn', 'mercury'] as const
@@ -71,7 +76,7 @@ export function calculateBirthTiming(birth: BirthClock) {
   const mahakalaHora = hora(meanClock.weekday, meanClock.hours, meanClock.daytime)
   const mahakalaKaala = kaala(civilClock.weekday, Math.floor((civilClock.hours % 12) / 1.5), civilClock.daytime)
   const weekdayLord = vedicWeekday === null ? null : weekdayLords[vedicWeekday]
-  const timing = { sunrise, sunset, vedicWeekday, weekdayLord, janmaGhatis, mahakalaHora, mahakalaKaala }
+  const timing = { sunrise, sunset, nextSunrise, vedicWeekday, weekdayLord, janmaGhatis, mahakalaHora, mahakalaKaala }
 
   if (!sunrise || !sunset || vedicWeekday === null) {
     return { ...timing, hora: null, kaala: null, upagrahaInstants: [] }

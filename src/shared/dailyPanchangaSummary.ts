@@ -11,7 +11,7 @@ export interface DailyPanchangaRow {
   value: string
 }
 
-const words = {
+export const dailyPanchangaWords = {
   en: {
     labels: {
       kali: 'Kaliyugabda', shaka: 'Shalivahana Shaka', samvatsara: 'Samvatsara', ayana: 'Ayana', ritu: 'Ritu', masa: 'Masa',
@@ -46,7 +46,7 @@ type Moment = Pick<ReturnType<typeof calculatePanchangaMoment>, 'phase' | 'lunar
 /** The twelve facts of a traditional daily Panchanga, in the order it is customarily recited. */
 export function dailyPanchangaRows(moment: Moment, language: Language, weekdayName: string,
   formatNumber: (value: number) => string): DailyPanchangaRow[] {
-  const copy = words[language]
+  const copy = dailyPanchangaWords[language]
   const lunar = terms[language]
   const birth = birthPanchangaWords[language]
   const { phase, lunarCalendar } = moment
