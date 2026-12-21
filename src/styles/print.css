@@ -16,6 +16,8 @@
     @bottom-left { content: "Kundali Kit"; font-size: 9pt; }
     @bottom-right { content: "https://kundalikit.github.io/"; font-size: 9pt; }
   }
+  /* The notes on page one sit directly on the footer rule. */
+  @page :first { padding-bottom: 0; }
   @page kannada-digits {
     @top-right { content: counter(page, kannada); }
   }
@@ -63,7 +65,7 @@
   /* The heading and overview fill the first page, so the notes rest just above the footer however the name wraps. */
   .report-first-page { display: flex; flex-direction: column; min-height: calc(100vh - 2px); }
   .report-overview { display: flex; flex: 1; flex-direction: column; }
-  .report-info { margin-block-start: auto; padding: 3pt 6pt; border-radius: 0; font-size: 8pt; line-height: 1.25; break-inside: avoid; }
+  .report-info { margin-block-start: auto; padding: 0; border: 0; font-size: 8pt; line-height: 1.25; break-inside: avoid; }
   .report-info h3 { margin: 0 0 2pt; font-size: 9pt; }
   .report-info p + p { margin-block-start: 2pt; }
   .print-family, .print-bhava-chart { display: block; }
