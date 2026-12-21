@@ -89,6 +89,16 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   const padded = useMemo(() => new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false }), [locale])
   const formatTime = useMemo(() => (epoch: number) => formatClockTime(
     Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'short'), [locale, timeFormat, zone])
+  const units = useMemo(() => (['hour', 'minute', 'second'] as const)
+    .map(unit => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' })), [locale])
+  // Hours, minutes and, when asked for, seconds, to set beside the same span in ghatis.
+  const standardDuration = (milliseconds: number, parts = 3) => {
+    const seconds = Math.floor(milliseconds / 1000)
+    return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .slice(0, parts).map((value, index) => units[index].format(value)).join(' ')
+  }
+  const preciseTime = (epoch: number) => formatClockTime(
+    Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'medium')
   const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora }
 
   const periods = useMemo<Item[]>(() => clock.periods.map(period => ({
@@ -176,9 +186,13 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
         {([['ghati', elapsed.ghati], ['vighati', elapsed.vighati], ['vipala', elapsed.vipala]] as const).map(([unit, value]) =>
           <span key={unit} aria-hidden="true"><strong>{number.format(value)}</strong> <small>{ghati[unit]}</small></span>)}
       </p>}
+      {now !== null && <p className="clock-reading-standard">
+        <span>{text.standardTime} <strong>{preciseTime(now)}</strong></span>
+        <span>{text.sinceSunrise(standardDuration(now - clock.sunrise), preciseTime(clock.sunrise))}</span>
+      </p>}
       <p className="clock-chips">
-        <span>{text.dayLength} {ghatiLength(dayLength)} {ghati.ghati}</span>
-        <span>{text.nightLength} {ghatiLength(nightLength)} {ghati.ghati}</span>
+        <span>{text.dayLength} {ghatiLength(dayLength)} {ghati.ghati} · {standardDuration(clock.sunset - clock.sunrise, 2)}</span>
+        <span>{text.nightLength} {ghatiLength(nightLength)} {ghati.ghati} · {standardDuration(clock.nextSunrise - clock.sunset, 2)}</span>
       </p>
       <p className="mobile-note">{now === null ? text.dayNote : ghati.units}</p>
     </section>

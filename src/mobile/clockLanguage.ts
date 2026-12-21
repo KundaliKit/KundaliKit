@@ -13,6 +13,9 @@ interface ClockCopy {
   length: string
   dial: string
   centerLabel: string
+  /** The civil clock reading, and the hours since geometric sunrise, to set beside the Ishta Kaal. */
+  standardTime: string
+  sinceSunrise: (duration: string, sunrise: string) => string
   /** Explains the outer ghati scale and the inner ring; the numbers arrive already written in the chosen digits. */
   scaleNote: (...marks: string[]) => string
   ringNote: Record<'muhurta' | 'hora', (...counts: string[]) => string>
@@ -30,6 +33,7 @@ export const clockMessages: Record<Language, ClockCopy> = {
     dayNote: 'The live Ishta Kaal and the hand show only for today. Choose a segment to see its times.', dayLength: 'Dinamana', nightLength: 'Ratrimana',
     muhurta: 'Muhurta', day: 'Day', night: 'Night', length: 'Length',
     dial: 'Vedic clock. Choose a segment for its details.', centerLabel: 'Ghati : Vighati', periods: 'Daily periods',
+    standardTime: 'Standard time', sinceSunrise: (duration, sunrise) => `${duration} since sunrise at ${sunrise}`,
     scaleNote: (zero, five, ten, sixty) => `Outer scale: ghatis since geometric sunrise, ${zero} to ${sixty} (${zero}, ${five}, ${ten} …).`,
     ringNote: {
       muhurta: (one, fifteen) => `Inner ring: the muhurtas, numbered ${one}–${fifteen} for the day and again ${one}–${fifteen} for the night.`,
@@ -48,6 +52,7 @@ export const clockMessages: Record<Language, ClockCopy> = {
     dayNote: 'लाइव इष्टकाल और सुई केवल आज के लिए दिखते हैं। समय देखने के लिए कोई खंड चुनें।', dayLength: 'दिनमान', nightLength: 'रात्रिमान',
     muhurta: 'मुहूर्त', day: 'दिन', night: 'रात', length: 'अवधि',
     dial: 'वैदिक घड़ी। विवरण के लिए कोई खंड चुनें।', centerLabel: 'घटी : विघटी', periods: 'दैनिक काल',
+    standardTime: 'मानक समय', sinceSunrise: (duration, sunrise) => `${sunrise} के सूर्योदय से ${duration}`,
     scaleNote: (zero, five, ten, sixty) => `बाहरी पैमाना: ज्यामितीय सूर्योदय से बीती घटियाँ, ${zero} से ${sixty} तक (${zero}, ${five}, ${ten} …)।`,
     ringNote: {
       muhurta: (one, fifteen) => `भीतरी वलय: मुहूर्त, दिन के लिए ${one}–${fifteen} और रात के लिए फिर ${one}–${fifteen}।`,
@@ -66,6 +71,7 @@ export const clockMessages: Record<Language, ClockCopy> = {
     dayNote: 'ನೇರ ಇಷ್ಟಕಾಲ ಮತ್ತು ಮುಳ್ಳು ಇಂದಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ. ಸಮಯಗಳನ್ನು ನೋಡಲು ಒಂದು ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', dayLength: 'ದಿನಮಾನ', nightLength: 'ರಾತ್ರಿಮಾನ',
     muhurta: 'ಮುಹೂರ್ತ', day: 'ಹಗಲು', night: 'ರಾತ್ರಿ', length: 'ಅವಧಿ',
     dial: 'ವೈದಿಕ ಗಡಿಯಾರ. ವಿವರಕ್ಕಾಗಿ ಒಂದು ಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.', centerLabel: 'ಘಟಿ : ವಿಘಟಿ', periods: 'ದೈನಂದಿನ ಕಾಲ',
+    standardTime: 'ಪ್ರಮಾಣಿತ ಸಮಯ', sinceSunrise: (duration, sunrise) => `${sunrise} ಸೂರ್ಯೋದಯದಿಂದ ${duration}`,
     scaleNote: (zero, five, ten, sixty) => `ಹೊರ ಮಾಪಕ: ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ಕಳೆದ ಘಟಿಗಳು, ${zero} ರಿಂದ ${sixty} ರವರೆಗೆ (${zero}, ${five}, ${ten} …).`,
     ringNote: {
       muhurta: (one, fifteen) => `ಒಳ ಉಂಗುರ: ಮುಹೂರ್ತಗಳು, ಹಗಲಿಗೆ ${one}–${fifteen} ಮತ್ತು ರಾತ್ರಿಗೆ ಮತ್ತೆ ${one}–${fifteen}.`,
