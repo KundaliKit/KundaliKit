@@ -239,6 +239,11 @@ export function natalPlanets(report: HoroscopeReport): Record<Graha, NatalPlanet
   })) as Record<Graha, NatalPlanet>
 }
 
+const conditionCodes = new Set<Reason['code']>(['placed', 'dignity', 'combust'])
+
+/** The reasons behind a planet's condition alone (placement, dignity, combustion), leaving out the lordship that only its quality counts. */
+export const conditionReasons = (planet: NatalPlanet) => planet.reasons.filter(reason => conditionCodes.has(reason.code))
+
 // Most houses are unfavourable for the slow planets, so a hard transit counts for less than a
 // helpful one. This keeps an ordinary month near the middle of the scale.
 const goodTransit = 0.7

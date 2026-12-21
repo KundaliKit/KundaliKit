@@ -157,6 +157,8 @@
   color: var(--feature-muted); font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .mobile-hero-details li[aria-current='time'] { background: color-mix(in srgb, var(--period-color) 20%, transparent); }
+.mobile-hero-events dd small { display: block; color: var(--feature-muted); font-size: .76rem; font-weight: 500; }
+.mobile-hero-details .mobile-period-ghati { grid-column: 1 / -1; font-size: .76rem; }
 .mobile-hero-details .mobile-period-name { display: flex; gap: 7px; align-items: baseline; min-width: 0; color: var(--feature-ink); font-size: .87rem; white-space: normal; }
 .mobile-hero-details .mobile-period-name span {
   border-radius: 999px; padding: 1px 6px; background: var(--period-color); color: var(--feature-surface); font-size: .7rem;
@@ -253,7 +255,8 @@
 .clock-row[data-lord] .clock-row-label { background: color-mix(in srgb, var(--row-color) 88%, #fff); color: #1f1a15; }
 .clock-row[data-lord] { background: color-mix(in srgb, var(--row-color) 20%, var(--surface)); }
 .clock-row-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
-.clock-row-time { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; }
+.clock-row-time { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; text-align: end; }
+.clock-row-time > span { white-space: nowrap; }
 .clock-row-time small { display: block; font-size: .76rem; }
 @media (max-width: 520px) {
   .clock-row { grid-template-columns: 2.2em minmax(0, 1fr); row-gap: 0; }

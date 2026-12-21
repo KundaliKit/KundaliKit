@@ -1,5 +1,5 @@
 import { signLords, signOfHouse } from '../astro/gochara.ts'
-import { areaRules, drivers, lifeAreas, type LifeArea, type Outlook, type OutlookMonth, type OutlookOptions } from '../astro/outlook.ts'
+import { areaRules, conditionReasons, drivers, lifeAreas, type LifeArea, type Outlook, type OutlookMonth, type OutlookOptions } from '../astro/outlook.ts'
 import { factorBand, scoreBand, type Words } from './format.ts'
 import { Pill, Reasons } from './Parts.tsx'
 
@@ -49,7 +49,8 @@ export default function WhyTree({ outlook, month, area, options, words, open }: 
                       <small>{copy.houseThemes[house - 1]}</small>
                       <Pill band={factorBand(outlook.natal[lord].condition)} words={words} />
                     </summary>
-                    <Reasons reasons={outlook.natal[lord].reasons} words={words} />
+                    {/* A house is judged by its lord's condition, so list only what feeds it: lordship (such as Yogakaraka) does not. */}
+                    <Reasons reasons={conditionReasons(outlook.natal[lord])} words={words} />
                   </details>
                 </li>
               })}

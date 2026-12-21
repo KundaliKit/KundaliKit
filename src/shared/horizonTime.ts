@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { TimeFormat } from '../settings/settings.ts'
 import { formatClockTime } from './clockTime.ts'
+import { localizeDigits } from './digits.ts'
 
 export function formatCivilTime(epoch: number, timeZone: string, locale: string, timeFormat: TimeFormat,
   beforeClockChange = false, precision: 'short' | 'medium' = 'medium') {
@@ -11,7 +12,7 @@ export function formatCivilTime(epoch: number, timeZone: string, locale: string,
   const earlierOffset = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' }).offset
   const laterOffset = local.toZonedDateTime(timeZone, { disambiguation: 'later' }).offset
   const time = formatClockTime(local.toPlainTime(), locale, timeFormat, precision)
-  return earlierOffset !== laterOffset || wall.offset !== reference.offset ? `${time} (${wall.offset})` : time
+  return earlierOffset !== laterOffset || wall.offset !== reference.offset ? `${time} (${localizeDigits(wall.offset, locale)})` : time
 }
 
 export function formatHorizonTime(event: Date, timeZone: string, locale: string, timeFormat: TimeFormat) {
@@ -23,7 +24,7 @@ export function formatHorizonTime(event: Date, timeZone: string, locale: string,
   const earlier = local.toZonedDateTime(timeZone, { disambiguation: 'earlier' })
   const later = local.toZonedDateTime(timeZone, { disambiguation: 'later' })
   const time = formatClockTime(local.toPlainTime(), locale, timeFormat)
-  return earlier.offset === later.offset ? time : `${time} (${wall.offset})`
+  return earlier.offset === later.offset ? time : `${time} (${localizeDigits(wall.offset, locale)})`
 }
 
 export function formatHorizonTimes(events: Date[], timeZone: string, locale: string, timeFormat: TimeFormat, noEvents: string) {

@@ -45,7 +45,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       panchanga: {
         title: 'Panchanga at sunrise and at birth',
-        detail: 'Tithi and karana follow the geometric Moon–Sun longitude difference in steps of 12° and 6°. Nakshatra uses the Moon’s sidereal longitude and yoga uses the sum of the Sun’s and Moon’s sidereal longitudes. The calendar uses the tithi at local sunrise, or at the start of the local date on days without sunrise. The birth report shows the birth values and gives the sunrise tithi and karana separately. Amanta lunar months begin at new moon.',
+        detail: 'Tithi and karana follow the geometric Moon–Sun longitude difference in steps of 12° and 6°. Nakshatra uses the Moon’s sidereal longitude and yoga uses the sum of the Sun’s and Moon’s sidereal longitudes. The calendar uses the tithi at local sunrise, or at the start of the local date on days without sunrise. The birth report shows the birth values and gives the tithi, nakshatra, yoga and karana at sunrise separately. Amanta lunar months begin at new moon.',
       },
       charts: {
         title: 'Bhavas and divisional charts',
@@ -89,7 +89,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       panchanga: {
         title: 'ಸೂರ್ಯೋದಯದ ಮತ್ತು ಜನ್ಮ ಸಮಯದ ಪಂಚಾಂಗ',
-        detail: 'ತಿಥಿ ಮತ್ತು ಕರಣವನ್ನು ಚಂದ್ರ ಮತ್ತು ಸೂರ್ಯನ ಜ್ಯಾಮಿತೀಯ ರೇಖಾಂಶದ ವ್ಯತ್ಯಾಸದಿಂದ ಅನುಕ್ರಮವಾಗಿ 12° ಮತ್ತು 6° ಹಂತಗಳಲ್ಲಿ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ನಕ್ಷತ್ರಕ್ಕೆ ಚಂದ್ರನ ನಿರಯಣ ರೇಖಾಂಶ ಮತ್ತು ಯೋಗಕ್ಕೆ ಸೂರ್ಯ ಹಾಗೂ ಚಂದ್ರನ ನಿರಯಣ ರೇಖಾಂಶಗಳ ಮೊತ್ತವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಸ್ಥಳೀಯ ಸೂರ್ಯೋದಯದ ತಿಥಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತದೆ. ಸೂರ್ಯೋದಯವಿಲ್ಲದ ದಿನ ಸ್ಥಳೀಯ ದಿನದ ಆರಂಭದ ತಿಥಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತದೆ. ಜನ್ಮ ವರದಿಯಲ್ಲಿ ಜನ್ಮ ಸಮಯದ ಮೌಲ್ಯಗಳ ಜೊತೆಗೆ ಸೂರ್ಯೋದಯದ ತಿಥಿ ಮತ್ತು ಕರಣವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ತೋರಿಸಲಾಗುತ್ತದೆ. ಅಮಾಂತ ಚಾಂದ್ರ ಮಾಸವು ಅಮಾವಾಸ್ಯೆಯ ಅಂತ್ಯದಲ್ಲಿ ಆರಂಭವಾಗುತ್ತದೆ.',
+        detail: 'ತಿಥಿ ಮತ್ತು ಕರಣವನ್ನು ಚಂದ್ರ ಮತ್ತು ಸೂರ್ಯನ ಜ್ಯಾಮಿತೀಯ ರೇಖಾಂಶದ ವ್ಯತ್ಯಾಸದಿಂದ ಅನುಕ್ರಮವಾಗಿ 12° ಮತ್ತು 6° ಹಂತಗಳಲ್ಲಿ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ನಕ್ಷತ್ರಕ್ಕೆ ಚಂದ್ರನ ನಿರಯಣ ರೇಖಾಂಶ ಮತ್ತು ಯೋಗಕ್ಕೆ ಸೂರ್ಯ ಹಾಗೂ ಚಂದ್ರನ ನಿರಯಣ ರೇಖಾಂಶಗಳ ಮೊತ್ತವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಸ್ಥಳೀಯ ಸೂರ್ಯೋದಯದ ತಿಥಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತದೆ. ಸೂರ್ಯೋದಯವಿಲ್ಲದ ದಿನ ಸ್ಥಳೀಯ ದಿನದ ಆರಂಭದ ತಿಥಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತದೆ. ಜನ್ಮ ವರದಿಯಲ್ಲಿ ಜನ್ಮ ಸಮಯದ ಮೌಲ್ಯಗಳ ಜೊತೆಗೆ ಸೂರ್ಯೋದಯದ ತಿಥಿ, ನಕ್ಷತ್ರ, ಯೋಗ ಮತ್ತು ಕರಣವನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ತೋರಿಸಲಾಗುತ್ತದೆ. ಅಮಾಂತ ಚಾಂದ್ರ ಮಾಸವು ಅಮಾವಾಸ್ಯೆಯ ಅಂತ್ಯದಲ್ಲಿ ಆರಂಭವಾಗುತ್ತದೆ.',
       },
       charts: {
         title: 'ಭಾವಗಳು ಮತ್ತು ವರ್ಗ ಕುಂಡಲಿಗಳು',
@@ -133,7 +133,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       panchanga: {
         title: 'सूर्योदय और जन्म का पंचांग',
-        detail: 'तिथि और करण के लिए चंद्रमा और सूर्य के ज्यामितीय देशांतर का अंतर क्रमशः 12° और 6° के चरणों में लिया जाता है। नक्षत्र चंद्रमा के निरयन देशांतर से और योग सूर्य तथा चंद्रमा के निरयन देशांतरों के योग से निकलता है। कैलेंडर स्थानीय सूर्योदय की तिथि दिखाता है। जिस दिन सूर्योदय न हो, उस दिन की शुरुआत की तिथि दिखाई जाती है। जन्म रिपोर्ट में जन्म के क्षण के मानों के साथ सूर्योदय की तिथि और करण अलग से दिखते हैं। अमांत चंद्र मास अमावस्या के अंत में शुरू होता है।',
+        detail: 'तिथि और करण के लिए चंद्रमा और सूर्य के ज्यामितीय देशांतर का अंतर क्रमशः 12° और 6° के चरणों में लिया जाता है। नक्षत्र चंद्रमा के निरयन देशांतर से और योग सूर्य तथा चंद्रमा के निरयन देशांतरों के योग से निकलता है। कैलेंडर स्थानीय सूर्योदय की तिथि दिखाता है। जिस दिन सूर्योदय न हो, उस दिन की शुरुआत की तिथि दिखाई जाती है। जन्म रिपोर्ट में जन्म के क्षण के मानों के साथ सूर्योदय की तिथि, नक्षत्र, योग और करण अलग से दिखते हैं। अमांत चंद्र मास अमावस्या के अंत में शुरू होता है।',
       },
       charts: {
         title: 'भाव और वर्ग कुंडलियाँ',

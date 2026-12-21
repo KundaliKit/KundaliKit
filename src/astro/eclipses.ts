@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill'
 import {
-  Body, Equator, Horizon, NextGlobalSolarEclipse, NextLunarEclipse, Observer, SearchGlobalSolarEclipse, SearchLocalSolarEclipse, SearchLunarEclipse,
+  AngleBetween, Body, Equator, Horizon, KM_PER_AU, NextGlobalSolarEclipse, NextLunarEclipse, Observer, SearchGlobalSolarEclipse, SearchLocalSolarEclipse,
+  SearchLunarEclipse,
 } from 'astronomy-engine'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { calculatePlanetPositions } from './ephemeris.ts'
@@ -28,7 +29,10 @@ export interface Eclipse {
   visibility: EclipseVisibility
   /** The type seen from the place when it differs from the global type, such as a partial phase of a total eclipse. */
   localType: EclipseType | null
-  /** Fraction of the Sun's disc covered at the place at greatest eclipse (null where unseen), or of the Moon's disc inside the umbra. */
+  /**
+   * Largest fraction of the Sun's disc covered at the place while the Sun is above the horizon (null where unseen),
+   * or the fraction of the Moon's disc inside the umbra at greatest eclipse.
+   */
   obscuration: number | null
   /** Contact times at the place; a solar eclipse that cannot be seen from the place has none. */
   contacts: EclipseContact[]
@@ -52,6 +56,60 @@ export function isObservable(eclipse: Pick<Eclipse, 'visibility' | 'type'>) {
 const minuteMilliseconds = 60_000
 // An eclipse's local peak is within hours of the global one; the next eclipse is at least a month away.
 const localMatchMilliseconds = 24 * 3_600_000
+// The Sun or Moon is checked this often between contacts, so that a rising or setting between them is not missed.
+const horizonStepMilliseconds = 5 * minuteMilliseconds
+const sunRadiusKm = 695_700
+const moonPolarRadiusKm = 1_736
+
+/** Degrees above the horizon, with refraction, of the centre of the Sun or Moon. */
+function altitude(body: Body.Sun | Body.Moon, time: number, observer: Observer) {
+  const date = new Date(time)
+  const equator = Equator(body, date, observer, true, true)
+  return Horizon(date, observer, equator.ra, equator.dec, 'normal').altitude
+}
+
+/** Fraction of the Sun's disc that the Moon covers for the observer at the time. */
+export function solarCoverage(time: number, observer: Observer) {
+  const sun = Equator(Body.Sun, new Date(time), observer, true, true)
+  const moon = Equator(Body.Moon, new Date(time), observer, true, true)
+  const a = Math.asin(sunRadiusKm / (sun.dist * KM_PER_AU))
+  const b = Math.asin(moonPolarRadiusKm / (moon.dist * KM_PER_AU))
+  const c = AngleBetween(sun.vec, moon.vec) * Math.PI / 180
+  if (c >= a + b) return 0
+  const x = (a * a - b * b + c * c) / (2 * c)
+  const radicand = a * a - x * x
+  // One disc lies inside the other.
+  if (c === 0 || radicand <= 0) return a <= b ? 1 : (b * b) / (a * a)
+  const y = Math.sqrt(radicand)
+  return (a * a * Math.acos(x / a) - x * y + b * b * Math.acos((c - x) / b) - (c - x) * y) / (Math.PI * a * a)
+}
+
+/** Instants between start and end, every few minutes and at both ends, and those at which the body crosses the horizon. */
+function horizonSamples(body: Body.Sun | Body.Moon, start: number, end: number, observer: Observer) {
+  const times = [start]
+  for (let time = start + horizonStepMilliseconds; time < end; time += horizonStepMilliseconds) times.push(time)
+  times.push(end)
+  const samples = times.map(time => ({ time, altitude: altitude(body, time, observer) }))
+  const crossings: number[] = []
+  samples.slice(1).forEach((sample, index) => {
+    let [low, high] = [samples[index], sample]
+    if ((low.altitude > 0) === (high.altitude > 0)) return
+    while (high.time - low.time > 1_000) {
+      const time = (low.time + high.time) / 2
+      const middle = { time, altitude: altitude(body, time, observer) }
+      if ((middle.altitude > 0) === (low.altitude > 0)) low = middle
+      else high = middle
+    }
+    crossings.push(Math.round((low.time + high.time) / 2))
+  })
+  return { samples, crossings }
+}
+
+/** Whether all, some or none of the time between the first and last contact has the body above the horizon. */
+function visibilityOf({ samples, crossings }: ReturnType<typeof horizonSamples>): EclipseVisibility {
+  if (crossings.length) return 'partial'
+  return samples[0].altitude > 0 ? 'full' : 'none'
+}
 
 function localSolar(peak: number, observer: Observer, type: EclipseType) {
   const local = SearchLocalSolarEclipse(new Date(peak - localMatchMilliseconds), observer)
@@ -61,24 +119,20 @@ function localSolar(peak: number, observer: Observer, type: EclipseType) {
     ['totalEnd', local.total_end], ['partialEnd', local.partial_end],
   ] as const
   const contacts = events.flatMap(([id, event]) => event ? [{ id, time: event.time.date.getTime(), altitude: event.altitude }] : [])
-  return { contacts, localType: local.kind === type ? null : local.kind, obscuration: local.obscuration }
-}
-
-function moonAltitude(time: number, observer: Observer) {
-  const date = new Date(time)
-  const equator = Equator(Body.Moon, date, observer, true, true)
-  return Horizon(date, observer, equator.ra, equator.dec, 'normal').altitude
-}
-
-function visibilityOf(contacts: EclipseContact[], outer: [EclipseContact, EclipseContact]): EclipseVisibility {
-  if (outer.every(contact => contact.altitude > 0)) return 'full'
-  return contacts.some(contact => contact.altitude > 0) ? 'partial' : 'none'
+  const [start, end] = [contacts[0].time, contacts.at(-1)!.time]
+  const horizon = horizonSamples(Body.Sun, start, end, observer)
+  // Coverage rises to the local peak and falls after it, so the most seen is at the peak or where the Sun rises or sets.
+  const seen = [...local.peak.altitude > 0 ? [local.obscuration] : [], ...horizon.crossings.map(time => solarCoverage(time, observer))]
+  return {
+    contacts, visibility: visibilityOf(horizon), localType: local.kind === type ? null : local.kind,
+    obscuration: seen.length ? Math.max(...seen) : null,
+  }
 }
 
 function lunarContacts(peak: number, observer: Observer, durations: { penumbral: number; partial: number; total: number }) {
   const at = (id: EclipseContactId, offsetMinutes: number): EclipseContact => {
     const time = Math.round(peak + offsetMinutes * minuteMilliseconds)
-    return { id, time, altitude: moonAltitude(time, observer) }
+    return { id, time, altitude: altitude(Body.Moon, time, observer) }
   }
   const { penumbral, partial, total } = durations
   return [
@@ -104,7 +158,7 @@ export function calculateEclipses(year: number, location: EclipseLocation, metho
     const peak = solar.peak.date.getTime()
     const type = solar.kind as EclipseType
     const found = localSolar(peak, observer, type)
-    const visibility = found ? visibilityOf(found.contacts, [found.contacts[0], found.contacts.at(-1)!]) : 'none'
+    const visibility = found?.visibility ?? 'none'
     // An eclipse that is wholly below the horizon is unseen, however the search describes it.
     const local = visibility === 'none' ? null : found
     eclipses.push({
@@ -116,12 +170,12 @@ export function calculateEclipses(year: number, location: EclipseLocation, metho
   for (let lunar = SearchLunarEclipse(new Date(start)); lunar.peak.date.getTime() < end; lunar = NextLunarEclipse(lunar.peak)) {
     const peak = lunar.peak.date.getTime()
     const contacts = lunarContacts(peak, observer, { penumbral: lunar.sd_penum, partial: lunar.sd_partial, total: lunar.sd_total })
-    // A shadow eclipse is watched between its first and last dark (umbral) contact, or the penumbral ones when there are none.
-    const outer = lunar.sd_partial > 0
-      ? [contacts.find(contact => contact.id === 'partialBegin')!, contacts.find(contact => contact.id === 'partialEnd')!] as [EclipseContact, EclipseContact]
-      : [contacts[0], contacts.at(-1)!] as [EclipseContact, EclipseContact]
+    // A shadow eclipse is watched between its first and last dark (umbral) contact, or the penumbral ones when there are none:
+    // the faint penumbral phase alone does not make an umbral eclipse visible.
+    const semiduration = (lunar.sd_partial > 0 ? lunar.sd_partial : lunar.sd_penum) * minuteMilliseconds
+    const visibility = visibilityOf(horizonSamples(Body.Moon, Math.round(peak - semiduration), Math.round(peak + semiduration), observer))
     eclipses.push({
-      body: 'moon', type: lunar.kind as EclipseType, peak, visibility: visibilityOf(contacts, outer), localType: null,
+      body: 'moon', type: lunar.kind as EclipseType, peak, visibility, localType: null,
       obscuration: lunar.sd_partial > 0 ? lunar.obscuration : null, contacts, ...zodiac(peak, 'moon'),
     })
   }

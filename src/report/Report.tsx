@@ -8,8 +8,11 @@ import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { dateFormatPattern, formatDateParts } from '../shared/dateFormat.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
-import { chartDegreeWithinSign, northChartHouses } from './northChart.ts'
+import { localizeDigits } from '../shared/digits.ts'
+import { formatCivilTime } from '../shared/horizonTime.ts'
+import { chartDegreeWithinSign, longitudeWithinSign, northChartHouses } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
+import { bhavaPlacementsBySign, houseInSignCell } from './bhavaChart.ts'
 import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
 import { messages, terms, type HoroscopeTerms, type Language } from '../shared/language.ts'
 import type { ChartStyle, DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
@@ -38,7 +41,8 @@ interface ChartProps {
   style: ChartStyle
   formatNumber: (value: number) => string
   houseLabel: string
-  houseBased?: boolean
+  /** Name each South Indian sign cell by its house from the Lagna, as in the Bhava Chalit chart. */
+  houseNumbers?: boolean
 }
 
 interface DataTableProps {
@@ -61,12 +65,12 @@ interface ReportProps {
 
 type Fact = [label: string, value: ReactNode]
 
-function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseBased = false }: ChartProps) {
+function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseNumbers = false }: ChartProps) {
   const ascendant = placements.find(({ id }) => id === 'ascendant')?.cell
   if (style === 'north' && ascendant !== undefined) {
-    const houses = northChartHouses(placements, houseBased)
+    const houses = northChartHouses(placements)
     const description = houses.map(({ house, cell, placements: points }) =>
-      `${houseLabel} ${formatNumber(house)}, ${labels[cell]}: ${points.map(({ id }) => `${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`).join(', ')}`).join('; ')
+      `${houseLabel} ${formatNumber(house)}${houseNumbers ? '' : `, ${labels[cell]}`}: ${points.map(({ id }) => `${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`).join(', ')}`).join('; ')
     return <figure className="chart" data-division={division}>
       {title && <figcaption>{title}</figcaption>}
       <div className="north-chart" role="img" aria-label={description}>
@@ -89,7 +93,7 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
           const fontSize = `min(var(--chart-planet-size), ${width / (4 * columns * lineWidthEm)}cqw, calc((${height / 4}cqw - var(--chart-sign-size)) / ${lines * 1.05}))`
           return <div key={house} className="north-house" aria-hidden="true"
             style={{ left: `${(x > 200 ? x - extraWidth : x) / 4}%`, top: `${(y + extraWidth) / 4}%`, width: `${width / 4}%`, height: `${height / 4}%` }}>
-            <span className="north-sign">{formatNumber(houseBased ? house : cell + 1)}</span>
+            <span className="north-sign">{formatNumber(cell + 1)}</span>
             <span className={`north-planets${stackedDegrees ? ' stacked-degrees' : ''}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, fontSize }}>
               {points.map(({ id }) => <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>
                 {words.planetShort[id]}{degrees?.[id] && <span>{stackedDegrees ? '' : ' '}{degrees[id]}</span>}
@@ -105,11 +109,14 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
     <figure className="chart" data-division={division}>
       {title && <figcaption>{title}</figcaption>}
       <div className="chart-grid">
-        {chartCells.map((cell, index) => cell !== null && (
+        {chartCells.map((cell, index) => {
+          if (cell === null) return null
+          const house = houseNumbers && ascendant !== undefined ? `${houseLabel} ${formatNumber(houseInSignCell(cell, ascendant))}` : null
+          return (
             <div key={cell} className={`chart-cell${cell === ascendant ? ' rising' : ''}`}
               style={{ gridRow: Math.floor(index / 4) + 1, gridColumn: index % 4 + 1 }}>
-              <span className="chart-sign" title={labels[cell]}>
-                {shortLabels ? <>
+              <span className="chart-sign" title={house ?? labels[cell]}>
+                {house ? house : shortLabels ? <>
                   <span className="chart-sign-full">{labels[cell]}</span>
                   <span className="chart-sign-short" aria-label={labels[cell]}>{shortLabels[cell]}</span>
                 </> : labels[cell]}
@@ -118,7 +125,8 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
                 <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`} aria-label={`${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>
               ))}</span>
             </div>
-        ))}
+          )
+        })}
         <span className="chart-center" aria-hidden="true"><span>✦</span></span>
       </div>
       {note && <p className="chart-note">{note}</p>}
@@ -173,10 +181,9 @@ export default function Report({ report, language, digits, dateFormat, timeForma
       location,
     }
   }, [report])
-  const dashaDate = (value: Date) => {
-    const local = atReportLocation(value)
-    return `${formatDateParts(local, dateFormat, locale)} ${formatClockTime(local.toPlainTime(), locale, timeFormat)}`
-  }
+  // A wall time that occurs twice when clocks go back carries its UTC offset.
+  const dashaDate = (value: Date) =>
+    `${formatDateParts(atReportLocation(value), dateFormat, locale)} ${formatCivilTime(value.getTime(), birth.timeZone, locale, timeFormat, false, 'short')}`
   const printDate = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
   const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
   const active = (key: ReportSection) => `report-section${section === key ? '' : ' inactive'}`
@@ -194,9 +201,10 @@ export default function Report({ report, language, digits, dateFormat, timeForma
 
   const placements = isHoroscope ? [...report.positions, ...report.upagrahas] : []
   const degrees = Object.fromEntries(placements.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))]))
-  const bhavaChart = isHoroscope && <Chart title={copy.chartBhava} placements={report.bhavaChart}
-    labels={report.bhavas.houses.map(({ number: house }) => `${copy.house} ${number.format(house)}`)}
-    words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} houseBased />
+  // Draw the Bhava chart on the signs like the other charts, with the first house in the Lagna sign.
+  const lagnaSign = placements.find(({ id }) => id === 'ascendant')?.sign ?? 0
+  const bhavaChart = isHoroscope && <Chart title={copy.chartBhava} placements={bhavaPlacementsBySign(report.bhavaChart, lagnaSign)}
+    labels={words.signs} words={words} degrees={degrees} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} houseNumbers note={copy.chartBhavaNote} />
 
   function vargaChart({ division, placements }: DivisionalChart) {
     const sensitivity = report.mode === 'horoscope' && division === 9 ? report.navamsaTimeSensitivity : null
@@ -303,7 +311,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
             <h3>{copy.positions}</h3>
             <DataTable title={copy.positions} numeric={[2, 4, 6]} headings={[copy.planet, copy.sign, copy.position, copy.nakshatra, copy.pada, copy.motion, copy.house]}
               rows={placements.map(({ id, sign, longitude, nakshatra, pada, retrograde, house }) => [
-                words.planets[id], words.signs[sign], angle(longitude), words.nakshatras[nakshatra], number.format(pada),
+                words.planets[id], words.signs[sign], angle(longitudeWithinSign(longitude)), words.nakshatras[nakshatra], number.format(pada),
                 id === 'ascendant' || retrograde === null ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
               ])} />
           </div>
@@ -346,7 +354,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
 
         <section className={active('periods') + ' report-periods'} {...panelProps('periods')}>
           <h3>{copy.dashaTitle}</h3>
-          <p className="hint dasha-convention">{number.format(dashaYearDays)} {copy.dashaDaysPerYear} · {copy.dashaTimeZone} {birth.timeZone}</p>
+          <p className="hint dasha-convention">{number.format(dashaYearDays)} {copy.dashaDaysPerYear} · {copy.dashaTimeZone} {/^[+-]\d{2}:\d{2}$/.test(birth.timeZone) ? localizeDigits(birth.timeZone, locale) : birth.timeZone}</p>
           <div className="dasha-list">
             {report.dashas.map(({ lord, start, end, subperiods }) => (
               <section className="dasha" key={lord}>

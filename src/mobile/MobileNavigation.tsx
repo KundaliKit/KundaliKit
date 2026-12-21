@@ -6,6 +6,7 @@ import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { Appearance } from '../settings/appearance.ts'
 import { AppearanceOptions } from '../settings/AppearanceControls.tsx'
 import type { Digits } from '../settings/settings.ts'
+import { localizeDigits } from '../shared/digits.ts'
 import { messages, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
@@ -100,7 +101,7 @@ export function MoreTools({ language, digits, dailyLocation, repositoryUrl, appe
     <section className="panel mobile-inset more-times" aria-labelledby="more-times">
       <h2 id="more-times">{words.timesTitle}</h2>
       <dl>
-        {words.times.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{how}</dd></div>)}
+        {words.times.map(([what, how]) => <div key={what}><dt>{what}</dt><dd>{localizeDigits(how, `${language}-IN-u-nu-${digits}`)}</dd></div>)}
       </dl>
       <p className="more-times-source"><a href={conventionSources.validation} target="_blank" rel="noopener noreferrer">
         {conventionMessages[language].sources.validation}<MobileIcon name="right" /></a></p>

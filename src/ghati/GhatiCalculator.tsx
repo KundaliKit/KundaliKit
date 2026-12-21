@@ -2,12 +2,13 @@ import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { BirthInputError, maxBirthYear, minBirthYear, resolveBirth } from '../astro/birth.ts'
-import { instantFromGhatis, splitVedicTime } from '../astro/ghati-time.ts'
+import { convertGhatiReading, splitVedicTime } from '../astro/ghati-time.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays, type SunriseLocation } from '../astro/geometric-sunrise.ts'
 import ClockFields from '../calculator/ClockFields.tsx'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import DateInput from '../calculator/DateInput.tsx'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
+import { localizeDigits } from '../shared/digits.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { clockHourFields, clockInputTime, formatClockTime, type ClockDraft } from '../shared/clockTime.ts'
 import { dateFormatPattern, formatDateParts } from '../shared/dateFormat.ts'
@@ -38,7 +39,7 @@ export default function GhatiCalculator({ dailyLocation, language, digits, dateF
 }
 
 type Conversion = 'clock' | 'ghati'
-type ConversionError = 'date' | 'time' | 'ambiguousTime' | 'invalidGhati' | 'noSunrise' | 'twoSunrises'
+type ConversionError = 'date' | 'time' | 'ambiguousTime' | 'invalidGhati' | 'afterNextSunrise' | 'noSunrise' | 'twoSunrises'
 
 function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
   Omit<Props, 'dailyLocation'> & { location: SunriseLocation }) {
@@ -68,6 +69,7 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
   const [vipala, setVipala] = useState('0')
   const [result, setResult] = useState<{ instant: Date; sunrise: Date } | null>(null)
   const [error, setError] = useState<ConversionError | ''>('')
+  const [dayLength, setDayLength] = useState(0)
   const local = localAt(now)
   const today = local.toPlainDate().toString()
 
@@ -111,9 +113,14 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
         if (!sunrise) setError('noSunrise')
         else if (anotherSunrise) setError('twoSunrises')
         else {
-          const instant = instantFromGhatis(sunrise, ghati, vighati, vipala)
-          if (instant) setResult({ instant, sunrise })
-          else setError('invalidGhati')
+          const observer = new Observer(location.latitude, location.longitude, 0)
+          const nextSunrise = searchGeometricSunrise(new Date(sunrise.getTime() + 1000), observer, sunriseLookbackDays)
+          const conversion = convertGhatiReading(sunrise, nextSunrise, ghati, vighati, vipala)
+          if ('instant' in conversion) setResult({ instant: conversion.instant, sunrise })
+          else {
+            setError(conversion.error)
+            if (conversion.error === 'afterNextSunrise') setDayLength(conversion.dayLength)
+          }
         }
       }
     } catch (error) {
@@ -127,12 +134,13 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
     }
   }
 
+  const readingInvalid = error === 'invalidGhati' || error === 'afterNextSunrise'
   const errorText = error === 'time' ? (timeFormat === '12h' ? copy.clock12Error : copy.error.time)
-    : error === 'date' ? words.invalidDate : error === 'ambiguousTime' ? words.invalidClock : error && words[error]
+    : error === 'date' ? words.invalidDate : error === 'ambiguousTime' ? words.invalidClock
+    : error === 'afterNextSunrise' ? words.afterNextSunrise(formatGhatis(dayLength)) : error && words[error]
   // The clock accepts whole seconds. Display the first second at or after
   // the converted instant so zero Ghati can be entered back as clock time.
   const resultLocal = result && localAt(new Date(Math.ceil(result.instant.getTime() / 1000) * 1000))
-  const localizeDigits = (text: string) => text.replace(/\d/g, value => integer.format(Number(value)))
 
   return <div className="ghati-tools">
     <section className="panel ghati-panel" aria-labelledby="ghati-current">
@@ -142,7 +150,7 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
           <dt>{words.clockTime}</dt>
           <dd>
             <time dateTime={local.toInstant().toString()}>{formatTime(local)}</time>
-            <small>{formatDateParts(local, dateFormat, locale)} · UTC{local.offset}</small>
+            <small>{formatDateParts(local, dateFormat, locale)} · {localizeDigits(`UTC${local.offset}`, locale)}</small>
           </dd>
         </div>
         <div>
@@ -183,29 +191,29 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
         </div> : <div className="ghati-fields">
           <div>
             <label htmlFor="ghati-value">{words.ghati}</label>
-            <input id="ghati-value" inputMode="numeric" value={ghati} aria-invalid={error === 'invalidGhati' || undefined}
+            <input id="ghati-value" inputMode="numeric" value={ghati} aria-invalid={readingInvalid || undefined} aria-describedby={readingInvalid ? 'ghati-error' : undefined}
               onChange={event => { setGhati(event.target.value); clearResult() }} />
           </div>
           <div>
             <label htmlFor="vighati-value">{words.vighati}</label>
-            <input id="vighati-value" inputMode="numeric" value={vighati} aria-invalid={error === 'invalidGhati' || undefined}
+            <input id="vighati-value" inputMode="numeric" value={vighati} aria-invalid={readingInvalid || undefined} aria-describedby={readingInvalid ? 'ghati-error' : undefined}
               onChange={event => { setVighati(event.target.value); clearResult() }} />
           </div>
           <div>
             <label htmlFor="vipala-value">{words.vipala}</label>
-            <input id="vipala-value" inputMode="numeric" value={vipala} aria-invalid={error === 'invalidGhati' || undefined}
+            <input id="vipala-value" inputMode="numeric" value={vipala} aria-invalid={readingInvalid || undefined} aria-describedby={readingInvalid ? 'ghati-error' : undefined}
               onChange={event => { setVipala(event.target.value); clearResult() }} />
           </div>
         </div>}
         <div className="ghati-actions">
           <button type="submit" className="button primary">{words.convert}</button>
-          <p className="hint">{localizeDigits(words.units)}</p>
+          <p className="hint">{localizeDigits(words.units, locale)}</p>
         </div>
-        {errorText && <p className="form-error" role="alert">{localizeDigits(errorText)}</p>}
+        {errorText && <p className="form-error" id="ghati-error" role="alert">{localizeDigits(errorText, locale)}</p>}
         {result && resultLocal && <output className="ghati-result">
           <strong>{source === 'clock'
             ? formatGhatis(result.instant.getTime() - result.sunrise.getTime())
-            : `${formatMoment(resultLocal)} · UTC${resultLocal.offset}`}</strong>
+            : `${formatMoment(resultLocal)} · ${localizeDigits(`UTC${resultLocal.offset}`, locale)}`}</strong>
           <small>{birthWords.geometricSunrise} · {formatMoment(localAt(result.sunrise))}</small>
         </output>}
       </form>

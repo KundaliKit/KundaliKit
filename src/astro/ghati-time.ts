@@ -29,3 +29,22 @@ export function instantFromGhatis(sunrise: Date, ghati: string, vighati: string,
   const instant = new Date(sunrise.getTime() + elapsed)
   return Number.isFinite(instant.getTime()) ? instant : null
 }
+
+/**
+ * Ghatis count from one sunrise to the next, so a reading at or past the next sunrise belongs to the following day.
+ * Without a next sunrise (the polar night begins), any well-formed reading is accepted.
+ */
+export type GhatiConversion =
+  | { instant: Date }
+  | { error: 'invalidGhati' }
+  | { error: 'afterNextSunrise', dayLength: number }
+
+export function convertGhatiReading(sunrise: Date, nextSunrise: Date | null, ghati: string, vighati: string,
+  vipala = '0'): GhatiConversion {
+  const instant = instantFromGhatis(sunrise, ghati, vighati, vipala)
+  if (!instant) return { error: 'invalidGhati' }
+  if (nextSunrise && instant >= nextSunrise) {
+    return { error: 'afterNextSunrise', dayLength: nextSunrise.getTime() - sunrise.getTime() }
+  }
+  return { instant }
+}

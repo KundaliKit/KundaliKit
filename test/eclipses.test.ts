@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { calculateEclipses, isObservable } from '../src/astro/eclipses.ts'
+import { displayedCoverage, headlinePeak } from '../src/eclipses/eclipseDisplay.ts'
 
 const bengaluru = { latitude: 12.9716, longitude: 77.5946, timeZone: 'Asia/Kolkata' }
 const sirsi = { latitude: 14.6197, longitude: 74.8354, timeZone: 'Asia/Kolkata' }
@@ -96,4 +97,67 @@ test('only eclipses above the horizon and not merely penumbral count as observab
   assert.deepEqual(observable(2026), ['2026-03-03 moon total'])
   // Three of 2027's five are penumbral or unseen; the partial phase of the August solar eclipse remains.
   assert.deepEqual(observable(2027), ['2027-08-02 sun total'])
+})
+
+const newYork = { latitude: 40.7128, longitude: -74.006, timeZone: 'America/New_York' }
+const sydney = { latitude: -33.8688, longitude: 151.2093, timeZone: 'Australia/Sydney' }
+const madrid = { latitude: 40.4168, longitude: -3.7038, timeZone: 'Europe/Madrid' }
+const findEclipse = (year: number, location: typeof bengaluru, date: string, body: 'sun' | 'moon') =>
+  calculateEclipses(year, location, 'true-lahiri').find(eclipse => eclipse.body === body && new Date(eclipse.peak).toISOString().startsWith(date))!
+
+test('a solar eclipse is headed by its local greatest eclipse, which falls between the local contacts', () => {
+  // New York saw the 11 August 1999 eclipse end soon after sunrise, well before the worldwide peak at 11:03 UTC.
+  for (const [year, location, date] of [[1999, newYork, '1999-08-11'], [2025, sydney, '2025-09-21']] as const) {
+    const eclipse = findEclipse(year, location, date, 'sun')
+    const last = eclipse.contacts.at(-1)!.time
+    if (date === '1999-08-11') assert.ok(eclipse.peak > last, 'the worldwide peak is after the last contact here')
+    const headline = headlinePeak(eclipse)
+    assert.equal(headline.worldwide, false)
+    // The Sun was still below the horizon at New York's greatest eclipse, which the headline says.
+    if (date === '1999-08-11') assert.equal(headline.belowHorizon, true)
+    assert.ok(headline.time >= eclipse.contacts[0].time && headline.time <= last, date)
+  }
+  // An unseen solar eclipse can only be named by the worldwide instant, and says so.
+  const unseen = findEclipse(2026, bengaluru, '2026-08-12', 'sun')
+  assert.deepEqual(headlinePeak(unseen), { time: unseen.peak, worldwide: true, belowHorizon: false })
+  // Bengaluru sees this one only after moonrise, so the Moon is still below the horizon at its greatest eclipse.
+  const lunar = findEclipse(2026, bengaluru, '2026-03-03', 'moon')
+  assert.deepEqual(headlinePeak(lunar), { time: lunar.peak, worldwide: false, belowHorizon: true })
+})
+
+test('the Sun covered here is the most seen above the horizon', () => {
+  // The local peak at New York was before sunrise (94% covered at -5°); about a third was covered as the Sun rose.
+  const newYorkEclipse = findEclipse(1999, newYork, '1999-08-11', 'sun')
+  assert.ok(newYorkEclipse.contacts.find(contact => contact.id === 'peak')!.altitude < 0)
+  assert.ok(newYorkEclipse.obscuration! > 0.25 && newYorkEclipse.obscuration! < 0.4, `${newYorkEclipse.obscuration}`)
+  // With the peak above the horizon the coverage is that at the peak, as at Bengaluru in August 2027.
+  assert.ok(Math.abs(findEclipse(2027, bengaluru, '2027-08-02', 'sun').obscuration! - 0.39) < 0.01)
+})
+
+test('an umbral lunar eclipse is visible only if its umbral phase is above the horizon', () => {
+  // Each of these has only a penumbral contact above the horizon.
+  for (const [year, location, date] of [[2025, { latitude: 64.1466, longitude: -21.9426, timeZone: 'Atlantic/Reykjavik' }, '2025-09-07'],
+    [1999, bengaluru, '1999-07-28'], [2028, madrid, '2028-07-06']] as const) {
+    const eclipse = findEclipse(year, location, date, 'moon')
+    assert.ok(eclipse.contacts.some(contact => contact.altitude > 0), date)
+    assert.equal(eclipse.visibility, 'none', date)
+    assert.equal(isObservable(eclipse), false, date)
+  }
+  // At 70° N, 60° W the Moon is below the horizon at both umbral contacts of the 16 May 2022 total eclipse but skims above it
+  // around totality: part of the eclipse is seen.
+  const skimming = findEclipse(2022, { latitude: 70, longitude: -60, timeZone: 'UTC' }, '2022-05-16', 'moon')
+  assert.ok(skimming.contacts.filter(contact => contact.id === 'partialBegin' || contact.id === 'partialEnd').every(contact => contact.altitude < 0))
+  assert.ok(skimming.contacts.find(contact => contact.id === 'totalBegin')!.altitude > 0)
+  assert.equal(skimming.visibility, 'partial')
+})
+
+test('only a total eclipse is shown as covering the whole disc', () => {
+  // Madrid lies just outside the path of totality on 12 August 2026: 99.97% of the Sun is covered.
+  const eclipse = findEclipse(2026, madrid, '2026-08-12', 'sun')
+  assert.equal(eclipse.localType, 'partial')
+  assert.ok(eclipse.obscuration! > 0.995)
+  const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 })
+  assert.equal(percent.format(displayedCoverage(eclipse, eclipse.obscuration!)), '99%')
+  assert.equal(percent.format(displayedCoverage({ type: 'total', localType: 'annular' }, 0.996)), '99%')
+  assert.equal(percent.format(displayedCoverage({ type: 'total', localType: null }, 1)), '100%')
 })

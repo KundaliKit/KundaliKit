@@ -24,6 +24,7 @@ interface EclipseCopy {
   coverSun: string
   coverMoon: string
   worldwide: string
+  worldwideTime: (time: string) => string
   timings: (place: string) => string
   belowHorizon: string
   note: (zone: string) => string
@@ -41,8 +42,9 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     noneHere: (place, year) => `No eclipse is visible from ${place} in ${year}.`,
     summary: (year, total, solar, lunar, visible) => `${total} eclipses in ${year}: ${solar} solar · ${lunar} lunar · ${visible} visible here`,
     rashi: 'Rashi', coverSun: 'Sun covered here', coverMoon: 'Moon inside the umbra', worldwide: 'Worldwide',
+    worldwideTime: time => `${time} (greatest eclipse worldwide)`,
     timings: place => `Timings at ${place}`, belowHorizon: 'below the horizon',
-    note: zone => `Times are in ${zone}. Visible means the Sun or Moon stays above the horizon for the whole eclipse; Sparsha, Madhya and Moksha are the first contact, middle and last contact. Penumbral eclipses are too faint to see and are not counted as grahana.`,
+    note: zone => `Times are in ${zone}. Sparsha, Madhya and Moksha are the first contact, middle and last contact. Visible means the Sun or Moon stays above the horizon from the first to the last contact; partly visible means it rises or sets in between. For a partial or total lunar eclipse only the dark umbral phase, from Sparsha to Moksha, counts, because the faint penumbral phase cannot be seen; penumbral eclipses are not counted as grahana. A solar eclipse shows the time of greatest eclipse here, and “Sun covered here” is the largest part of the Sun hidden while it is above the horizon.`,
     contacts: {
       penumbralBegin: 'Penumbral eclipse begins', penumbralEnd: 'Penumbral eclipse ends',
       partialBegin: 'Partial eclipse begins (Sparsha)', partialEnd: 'Partial eclipse ends (Moksha)',
@@ -60,8 +62,9 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     noneHere: (place, year) => `${year} में ${place} से कोई ग्रहण दिखाई नहीं देगा।`,
     summary: (year, total, solar, lunar, visible) => `${year} में ${total} ग्रहण: ${solar} सूर्य · ${lunar} चंद्र · ${visible} यहाँ दिखाई देंगे`,
     rashi: 'राशि', coverSun: 'यहाँ ढका सूर्य', coverMoon: 'छाया में चंद्रमा', worldwide: 'विश्वभर में',
+    worldwideTime: time => `${time} (विश्वभर में अधिकतम ग्रहण)`,
     timings: place => `${place} में समय`, belowHorizon: 'क्षितिज के नीचे',
-    note: zone => `समय ${zone} में हैं। दिखाई देने का अर्थ है कि पूरे ग्रहण में सूर्य या चंद्रमा क्षितिज के ऊपर रहे। स्पर्श, मध्य और मोक्ष पहला स्पर्श, मध्य और अंतिम स्पर्श हैं। उपछाया ग्रहण इतने हल्के होते हैं कि दिखाई नहीं देते और ग्रहण नहीं माने जाते।`,
+    note: zone => `समय ${zone} में हैं। स्पर्श, मध्य और मोक्ष पहला स्पर्श, मध्य और अंतिम स्पर्श हैं। दिखाई देने का अर्थ है कि पहले से अंतिम स्पर्श तक सूर्य या चंद्रमा क्षितिज के ऊपर रहे; आंशिक रूप से दिखाई देने का अर्थ है कि वह बीच में उदय या अस्त होता है। आंशिक या पूर्ण चंद्र ग्रहण में केवल स्पर्श से मोक्ष तक की गहरी छाया वाली अवस्था गिनी जाती है, क्योंकि हल्की उपछाया अवस्था दिखाई नहीं देती; उपछाया ग्रहण ग्रहण नहीं माने जाते। सूर्य ग्रहण में यहाँ के अधिकतम ग्रहण का समय दिखता है, और “यहाँ ढका सूर्य” क्षितिज के ऊपर रहते हुए सूर्य का सबसे अधिक ढका भाग है।`,
     contacts: {
       penumbralBegin: 'उपछाया ग्रहण आरंभ', penumbralEnd: 'उपछाया ग्रहण समाप्त',
       partialBegin: 'आंशिक ग्रहण आरंभ (स्पर्श)', partialEnd: 'आंशिक ग्रहण समाप्त (मोक्ष)',
@@ -79,8 +82,9 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     noneHere: (place, year) => `${year}ರಲ್ಲಿ ${place} ದಿಂದ ಯಾವುದೇ ಗ್ರಹಣ ಕಾಣಿಸುವುದಿಲ್ಲ.`,
     summary: (year, total, solar, lunar, visible) => `${year}ರಲ್ಲಿ ${total} ಗ್ರಹಣಗಳು: ${solar} ಸೂರ್ಯ · ${lunar} ಚಂದ್ರ · ${visible} ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ`,
     rashi: 'ರಾಶಿ', coverSun: 'ಇಲ್ಲಿ ಆವರಿಸಿದ ಸೂರ್ಯ', coverMoon: 'ನೆರಳಿನಲ್ಲಿರುವ ಚಂದ್ರ', worldwide: 'ವಿಶ್ವದಾದ್ಯಂತ',
+    worldwideTime: time => `${time} (ವಿಶ್ವದಾದ್ಯಂತ ಗರಿಷ್ಠ ಗ್ರಹಣ)`,
     timings: place => `${place} ದಲ್ಲಿ ಸಮಯ`, belowHorizon: 'ದಿಗಂತದ ಕೆಳಗೆ',
-    note: zone => `ಸಮಯಗಳು ${zone} ಪ್ರಕಾರ. ಕಾಣಿಸುತ್ತದೆ ಎಂದರೆ ಇಡೀ ಗ್ರಹಣದಲ್ಲಿ ಸೂರ್ಯ ಅಥವಾ ಚಂದ್ರ ದಿಗಂತದ ಮೇಲೆ ಇರುತ್ತಾರೆ. ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಮೋಕ್ಷ ಎಂದರೆ ಮೊದಲ ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಕೊನೆಯ ಸ್ಪರ್ಶ. ಉಪಛಾಯಾ ಗ್ರಹಣಗಳು ಕಣ್ಣಿಗೆ ಕಾಣುವುದಿಲ್ಲ ಮತ್ತು ಗ್ರಹಣವೆಂದು ಪರಿಗಣಿಸಲಾಗುವುದಿಲ್ಲ.`,
+    note: zone => `ಸಮಯಗಳು ${zone} ಪ್ರಕಾರ. ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಮೋಕ್ಷ ಎಂದರೆ ಮೊದಲ ಸ್ಪರ್ಶ, ಮಧ್ಯ ಮತ್ತು ಕೊನೆಯ ಸ್ಪರ್ಶ. ಕಾಣಿಸುತ್ತದೆ ಎಂದರೆ ಮೊದಲ ಸ್ಪರ್ಶದಿಂದ ಕೊನೆಯ ಸ್ಪರ್ಶದವರೆಗೆ ಸೂರ್ಯ ಅಥವಾ ಚಂದ್ರ ದಿಗಂತದ ಮೇಲೆ ಇರುತ್ತಾರೆ; ಭಾಗಶಃ ಕಾಣಿಸುತ್ತದೆ ಎಂದರೆ ಅವರು ನಡುವೆ ಉದಯಿಸುತ್ತಾರೆ ಅಥವಾ ಅಸ್ತಮಿಸುತ್ತಾರೆ. ಭಾಗಶಃ ಅಥವಾ ಪೂರ್ಣ ಚಂದ್ರ ಗ್ರಹಣದಲ್ಲಿ ಸ್ಪರ್ಶದಿಂದ ಮೋಕ್ಷದವರೆಗಿನ ಗಾಢ ನೆರಳಿನ ಹಂತವನ್ನು ಮಾತ್ರ ಪರಿಗಣಿಸಲಾಗುತ್ತದೆ, ಏಕೆಂದರೆ ಮಸುಕಾದ ಉಪಛಾಯಾ ಹಂತ ಕಣ್ಣಿಗೆ ಕಾಣುವುದಿಲ್ಲ; ಉಪಛಾಯಾ ಗ್ರಹಣಗಳನ್ನು ಗ್ರಹಣವೆಂದು ಪರಿಗಣಿಸಲಾಗುವುದಿಲ್ಲ. ಸೂರ್ಯ ಗ್ರಹಣಕ್ಕೆ ಇಲ್ಲಿನ ಗರಿಷ್ಠ ಗ್ರಹಣದ ಸಮಯವನ್ನು ತೋರಿಸಲಾಗುತ್ತದೆ; “ಇಲ್ಲಿ ಆವರಿಸಿದ ಸೂರ್ಯ” ಎಂದರೆ ಸೂರ್ಯ ದಿಗಂತದ ಮೇಲಿರುವಾಗ ಆವರಿಸಿದ ಅತಿ ಹೆಚ್ಚು ಭಾಗ.`,
     contacts: {
       penumbralBegin: 'ಉಪಛಾಯಾ ಗ್ರಹಣ ಆರಂಭ', penumbralEnd: 'ಉಪಛಾಯಾ ಗ್ರಹಣ ಅಂತ್ಯ',
       partialBegin: 'ಭಾಗಶಃ ಗ್ರಹಣ ಆರಂಭ (ಸ್ಪರ್ಶ)', partialEnd: 'ಭಾಗಶಃ ಗ್ರಹಣ ಅಂತ್ಯ (ಮೋಕ್ಷ)',

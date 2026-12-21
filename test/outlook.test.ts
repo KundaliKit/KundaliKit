@@ -5,7 +5,7 @@ import { calculateDashas, calculatePratyantars } from '../src/astro/dasha.ts'
 import { gocharaRules, isGocharaFavourable, lordshipValue, ownedHouses, signLords, vedhaBy, type Graha } from '../src/astro/gochara.ts'
 import { calculatePlanetPositions } from '../src/astro/ephemeris.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
-import { allLayers, areaFit, areaRules, calculateOutlook, chandrashtama, drivers, lifeAreas, sampleSky } from '../src/astro/outlook.ts'
+import { allLayers, areaFit, areaRules, calculateOutlook, chandrashtama, conditionReasons, drivers, lifeAreas, natalPlanets, sampleSky } from '../src/astro/outlook.ts'
 import { factorBand } from '../src/outlook/format.ts'
 
 const report = generateHoroscope({ date: '1990-05-17', time: '08:30', latitude: 12.9716, longitude: 77.5946, method: 'true-lahiri' })
@@ -137,4 +137,14 @@ test('a node answers for the houses its sign lord rules', () => {
 test('a sum that lands on a band edge stays on it', () => {
   assert.equal(factorBand(-0.55 + 0.1), -2)
   assert.equal(factorBand(0.7 - 0.1 * 2 - 0.05), 2)
+})
+
+test('a house lord is shown with only the reasons behind its condition', () => {
+  // From this Lagna Mars is a Yogakaraka, yet it is badly placed: its condition, which judges the houses it rules, is weak.
+  const mars = natalPlanets(generateHoroscope({ date: '2000-09-03', time: '06:00', latitude: 12.9716, longitude: 77.5946, method: 'true-lahiri' })).mars
+  assert.ok(mars.reasons.some(reason => reason.code === 'yogakaraka'))
+  assert.equal(factorBand(mars.condition), -2)
+  const shown = conditionReasons(mars)
+  assert.deepEqual(shown.map(reason => reason.code).filter(code => !['placed', 'dignity', 'combust'].includes(code)), [])
+  assert.ok(shown.every(reason => reason.effect <= 0))
 })

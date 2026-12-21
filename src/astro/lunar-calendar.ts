@@ -29,6 +29,8 @@ export function calculateLunarCalendar(instant: Date, selection: AyanamsaSelecti
   const previousMonth = monthAt(previous)
   const nextMonth = monthAt(next)
   const kind: 'adhika' | 'nija' | 'regular' = nextMonth === month ? 'adhika' : previousMonth === month ? 'nija' : 'regular'
+  // A lunation with two sankrantis keeps the name of its first and absorbs the next month, which is lost (kshaya).
+  const kshayaMonth = (nextMonth - month + 12) % 12 === 2 ? (month + 1) % 12 : null
 
   // Walk to Chaitra, or the first surviving month if a solar ingress skipped Chaitra.
   let yearStart = start
@@ -43,5 +45,5 @@ export function calculateLunarCalendar(instant: Date, selection: AyanamsaSelecti
   }
   const gregorianYear = yearStart.date.getUTCFullYear()
   const year = ((gregorianYear - 1987) % 60 + 60) % 60
-  return { year, month, kind, kaliYear: gregorianYear + kaliYearOffset, shakaYear: gregorianYear - shakaYearOffset }
+  return { year, month, kind, kshayaMonth, kaliYear: gregorianYear + kaliYearOffset, shakaYear: gregorianYear - shakaYearOffset }
 }

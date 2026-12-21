@@ -1,5 +1,5 @@
 import type { calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
-import { birthPanchangaWords } from './birthPanchangaLanguage.ts'
+import { birthPanchangaWords, lunarMonthName } from './birthPanchangaLanguage.ts'
 import { terms, type Language } from './language.ts'
 
 export type DailyPanchangaRowId = 'kali' | 'shaka' | 'samvatsara' | 'ayana' | 'ritu' | 'masa' | 'paksha'
@@ -50,7 +50,7 @@ export function dailyPanchangaRows(moment: Moment, language: Language, weekdayNa
   const lunar = terms[language]
   const birth = birthPanchangaWords[language]
   const { phase, lunarCalendar } = moment
-  const month = `${lunarCalendar.kind === 'regular' ? '' : `${birth[lunarCalendar.kind]} `}${birth.months[lunarCalendar.month]}`
+  const month = lunarMonthName(lunarCalendar, language)
   const values: Record<DailyPanchangaRowId, string> = {
     kali: formatNumber(lunarCalendar.kaliYear),
     shaka: formatNumber(lunarCalendar.shakaYear),

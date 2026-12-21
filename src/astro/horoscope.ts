@@ -89,6 +89,7 @@ interface HoroscopeReport extends ReportDetails {
   upagrahas: UpagrahaPosition[]
   mandi: UpagrahaPosition | null
   charts: DivisionalChart[]
+  /** Here a cell is the Bhava (house) number minus one, not a sign; the report draws house h in the sign h - 1 after the Lagna. */
   bhavaChart: ChartPlacement[]
   ashtakavarga: ReturnType<typeof calculateAshtakavarga>
   dashas: ReturnType<typeof calculateDashas>

@@ -11,6 +11,7 @@ import { formatClockTime } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
+import { displayedCoverage, headlinePeak } from './eclipseDisplay.ts'
 import { eclipseMessages } from './eclipseLanguage.ts'
 import './eclipses.css'
 
@@ -90,7 +91,8 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
     {shown.length === 0 && <p className="panel mobile-inset">{words.noneHere(place, number.format(year))}</p>}
     <ol className="eclipse-list">
       {shown.map(eclipse => {
-        const peak = localAt(eclipse.peak)
+        const headline = headlinePeak(eclipse)
+        const peak = localAt(headline.time)
         // Name the eclipse by what is seen here: a globally total eclipse can be only partial from this place.
         const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
         const completed = Math.max(eclipse.peak, ...eclipse.contacts.map(contact => contact.time)) < now
@@ -101,7 +103,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
               <span className="eclipse-icon" data-body={eclipse.body} data-type={eclipse.localType ?? eclipse.type} aria-hidden="true" />
               <div>
                 <h3 id={headingId}>{title}</h3>
-                <p>{peak.toPlainDate().toLocaleString(locale, { weekday: 'short' })}, {formatDateParts(peak, dateFormat, locale)} · {clock(peak)}</p>
+                <p>{peak.toPlainDate().toLocaleString(locale, { weekday: 'short' })}, {formatDateParts(peak, dateFormat, locale)} · {headline.worldwide ? words.worldwideTime(clock(peak)) : clock(peak)}{headline.belowHorizon && ` (${words.belowHorizon})`}</p>
               </div>
               <span className="eclipse-badges">
                 {eclipse.peak === nextPeak && <span className="eclipse-badge" data-kind="next">{words.next}</span>}
@@ -114,7 +116,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
               <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[eclipse.nakshatra]} · {copy.pada} {number.format(eclipse.pada)}</dd></div>
               {eclipse.localType && <div><dt>{words.worldwide}</dt><dd>{words.types[eclipse.type]}</dd></div>}
               {eclipse.obscuration !== null && <div>
-                <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(eclipse.obscuration)}</dd></div>}
+                <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(displayedCoverage(eclipse, eclipse.obscuration))}</dd></div>}
             </dl>
             {eclipse.contacts.length > 0 && <details className="eclipse-timings">
               <summary>{words.timings(place)}</summary>

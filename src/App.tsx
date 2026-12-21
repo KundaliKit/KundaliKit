@@ -320,7 +320,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
       <header className="site-header" ref={headerRef}>
         <div className="shell header-content">
           <div className="header-identity">
-            {astroView !== 'home' && <a className="app-back" href={backHref} onClick={interceptBack} aria-label={mobileCopy.back} title={mobileCopy.back}>
+            {mobile && astroView !== 'home' && <a className="app-back" href={backHref} onClick={interceptBack} aria-label={mobileCopy.back} title={mobileCopy.back}>
               <MobileIcon name="left" />
             </a>}
             <a className="brand" href="#home"><img className="brand-mark" src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" width="36" height="36" /><span className="brand-name">{copy.brand}</span></a>
@@ -469,7 +469,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
                   </div>
                 </details>
                 {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href={withBackLink('#settings', pageHash)}>{copy.settings}</a></>
-                  : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
+                  : error === 'timeZone' ? copy.error[error] // The offset is typed with ASCII digits, so the example stays in them.
+                  : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
                 <button className="button primary" type="submit" disabled={generating}>
                   {generating ? copy.working : copy.generate}
                   <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"

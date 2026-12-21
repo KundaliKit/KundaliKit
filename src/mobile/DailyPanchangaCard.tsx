@@ -1,13 +1,15 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { calculateDailyPeriods, type calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
-import type { calculateRiseSet } from '../astro/rise-set.ts'
+import { splitVedicTime } from '../astro/ghati-time.ts'
+import { calculateRiseSet } from '../astro/rise-set.ts'
 import MoonDisc from '../calendar/MoonDisc.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
-import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
+import { birthPanchangaWords, lunarMonthParts } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
+import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import { dailyPanchangaRows } from '../shared/dailyPanchangaSummary.ts'
 import { formatHorizonTime, formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
@@ -69,17 +71,38 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, dateF
 
   const { phase, lunarCalendar } = moment
   const tithi = lunar.tithis[phase.tithi === 29 ? 15 : phase.tithi % 15]
-  const month = `${lunarCalendar.kind === 'regular' ? '' : labels[lunarCalendar.kind] + ' '}${labels.months[lunarCalendar.month]}`
+  const month = lunarMonthParts(lunarCalendar, language)
   const periods = useMemo(() => calculateDailyPeriods(Temporal.PlainDate.from(dateKey), zone, location),
     [dateKey, location.latitude, location.longitude, zone])
+  // Ghatis count from the apparent sunrise that starts the period's own Vedic day, so a pre-dawn period such as Brahma Muhurta
+  // belongs to the day before.
+  const sunrise = riseSet.sunrise[0]?.getTime()
+  const previousSunrise = useMemo(() => calculateRiseSet(date.subtract({ days: 1 }).toString(), { ...location, timeZone: zone }).sunrise.at(-1)?.getTime(),
+    [dateKey, location.latitude, location.longitude, zone])
+  const padded = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false })
+  const ghatiAt = (elapsed: number) => {
+    const { ghati, vighati } = splitVedicTime(elapsed)
+    return `${padded.format(ghati)}:${padded.format(vighati)}`
+  }
+  const ghatiRange = (start: number, end: number) => {
+    const origin = sunrise === undefined || start >= sunrise ? sunrise : previousSunrise
+    return origin === undefined ? undefined : `${ghatiAt(start - origin)} – ${ghatiAt(end - origin)} ${ghatiMessages[language].ghati}`
+  }
   const periodItems = periods.map(period => ({
-    id: period.id, name: words.periods[period.id], color: periodColors[period.id],
+    id: period.id, name: words.periods[period.id], color: periodColors[period.id], ghati: ghatiRange(period.start, period.end),
     start: formatHorizonTime(new Date(period.start), zone, locale, timeFormat),
     end: formatHorizonTime(new Date(period.end), zone, locale, timeFormat),
     active: now !== null && period.start <= now && now < period.end,
   }))
   const rows = dailyPanchangaRows(moment, language, date.toLocaleString(locale, { weekday: 'long' }), number.format)
-  const events = horizonEvents.map(id => ({ id, label: copy[id], value: formatHorizonTimes(riseSet[id], zone, locale, timeFormat, copy.noRiseSet) }))
+  // The sunset that follows the sunrise: near the poles, the first one on the civil date can belong to the day before.
+  const sunset = sunrise === undefined ? undefined : riseSet.sunset.find(event => event.getTime() > sunrise)?.getTime()
+  const events = horizonEvents.map(id => ({
+    id, label: copy[id], value: formatHorizonTimes(riseSet[id], zone, locale, timeFormat, copy.noRiseSet),
+    // The sunset, in ghatis since sunrise, is the Dinamana.
+    detail: id === 'sunset' && sunrise !== undefined && sunset !== undefined
+      ? `${ghatiAt(sunset - sunrise)} ${ghatiMessages[language].ghati}` : undefined,
+  }))
   const vara = rows.find(row => row.id === 'vara')?.value
 
   return <section className={`mobile-hero${className ? ' ' + className : ''}`}>
@@ -87,7 +110,7 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, dateF
       <div className="mobile-hero-heading">
         <div>
           <span className="mobile-hero-kicker">{lunar.pakshas[phase.paksha]}</span>
-          <strong>{tithi}</strong><span>{words.monthYear(month, labels.years[lunarCalendar.year])}</span>
+          <strong>{tithi}</strong><span>{words.monthYear(month.name, labels.years[lunarCalendar.year], month.lost)}</span>
           <div className="mobile-hero-meta">
             {vara && <span className="mobile-hero-vara">{vara}</span>}
             {dateFormat && <span className="mobile-hero-date">{formatDateParts(date, dateFormat, locale)}</span>}

@@ -10,6 +10,8 @@ export interface DailyPeriodItem {
   color: string
   start: string
   end: string
+  // The span in ghatis and vighatis since sunrise.
+  ghati?: string
   active: boolean
 }
 
@@ -17,6 +19,7 @@ export interface DailyEventItem {
   id: 'sunrise' | 'sunset' | 'moonrise' | 'moonset'
   label: string
   value: string
+  detail?: string
 }
 
 interface Props {
@@ -51,7 +54,7 @@ export default function DailyPanchangaSummary({ rows, events, periods, language,
       <dl className="mobile-hero-events">
         {events.map(event => <div key={event.id}>
           <dt><MobileIcon name={event.id} />{event.label}</dt>
-          <dd>{event.value}</dd>
+          <dd>{event.value}{event.detail && <small>{event.detail}</small>}</dd>
         </div>)}
       </dl>
       {!!periods.length && <ol role="list">
@@ -62,6 +65,7 @@ export default function DailyPanchangaSummary({ rows, events, periods, language,
             {period.active && <span>{words.now}</span>}
           </div>
           <span>{period.start}</span><span aria-hidden="true">–</span><span>{period.end}</span>
+          {period.ghati && <small className="mobile-period-ghati">{period.ghati}</small>}
         </li>)}
       </ol>}
     </details>

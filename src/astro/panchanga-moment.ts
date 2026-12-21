@@ -7,7 +7,7 @@ import { calculatePlanetPositions, siderealLuminaryLongitudes } from './ephemeri
 import { ephemerisTime } from './ephemeris-time.ts'
 import { calculatePanchanga, locateZodiac } from './horoscope.ts'
 import { calculateLunarCalendar } from './lunar-calendar.ts'
-import { calculateRiseSetInWindows } from './rise-set.ts'
+import { calculateRiseSetInWindows, settleSunEvent } from './rise-set.ts'
 import { findPhaseChanges, karanaFromHalfTithi } from './tithi.ts'
 
 export interface PanchangaInterval {
@@ -54,9 +54,15 @@ function dailyPeriodsFor(windows: readonly { start: number, end: number }[], wee
   const observer = new Observer(latitude, longitude, 0)
   const riseSet = calculateRiseSetInWindows(windows, observer)
   const sunrise = riseSet.sunrise[0]
-  const sunset = riseSet.sunset.find(event => sunrise !== undefined && event > sunrise)
-  const previousSunset = sunrise ? SearchRiseSet(Body.Sun, observer, -1, sunrise, -1.1)?.date : undefined
-  if (sunrise === undefined || sunset === undefined || !previousSunset) return []
+  if (sunrise === undefined) return []
+  // The sunset that ends this day can fall after civil midnight in high-latitude summers, so it is not limited to the date.
+  // Both searches start a second away from sunrise, beyond the engine's root tolerance, so they cannot return sunrise itself.
+  const nextSunrise = SearchRiseSet(Body.Sun, observer, 1, new Date(sunrise.getTime() + 1000), 2)?.date
+  const sunsetEvent = SearchRiseSet(Body.Sun, observer, -1, new Date(sunrise.getTime() + 1000), 2)?.date
+  const sunset = sunsetEvent && (!nextSunrise || sunsetEvent < nextSunrise) ? settleSunEvent(observer, -1, sunsetEvent) : undefined
+  const previousSunsetEvent = SearchRiseSet(Body.Sun, observer, -1, new Date(sunrise.getTime() - 1000), -1.1)?.date
+  const previousSunset = previousSunsetEvent && settleSunEvent(observer, -1, previousSunsetEvent)
+  if (sunset === undefined || !previousSunset) return []
   const sunriseTime = sunrise.getTime()
   const dayDuration = sunset.getTime() - sunriseTime
   const nightMuhurta = (sunriseTime - previousSunset.getTime()) / 15
@@ -65,10 +71,11 @@ function dailyPeriodsFor(windows: readonly { start: number, end: number }[], wee
     for (const interval of clampToDay(Math.round(start), Math.round(end), windows)) periods.push({ id, ...interval })
   }
   for (const id of ['rahu', 'yamaganda', 'gulika'] as const) {
-    const start = sunriseTime + (dailyPeriodSegments[id][weekday] - 1) * dayDuration / 8
-    addSegment(id, start, start + dayDuration / 8)
+    const segment = dailyPeriodSegments[id][weekday]
+    // Each boundary is computed from sunrise, as the Vedic Clock divides the day, so both round to the same millisecond.
+    addSegment(id, sunriseTime + dayDuration * (segment - 1) / 8, sunriseTime + dayDuration * segment / 8)
   }
-  addSegment('abhijit', sunriseTime + 7 * dayDuration / 15, sunriseTime + 8 * dayDuration / 15)
+  addSegment('abhijit', sunriseTime + dayDuration * 7 / 15, sunriseTime + dayDuration * 8 / 15)
   addSegment('brahma', sunriseTime - 2 * nightMuhurta, sunriseTime - nightMuhurta)
   return periods.sort((left, right) => left.start - right.start || left.end - right.end)
 }
@@ -78,6 +85,16 @@ export function panchangaDateSample(date: Temporal.PlainDate, timeZone: string) 
   if (noon.toPlainDate().equals(date)) return new Date(noon.epochMilliseconds)
   const [windows] = civilDayWindows(date, 1, timeZone)
   return windows.length ? new Date(windows[0].start) : null
+}
+
+/** Nirayana Sun in Makara through Mithuna is Uttarayana (0); Karka through Dhanus is Dakshinayana (1). */
+export function ayanaOf(sunLongitude: number) {
+  return (Math.floor(sunLongitude / 30) + 3) % 12 < 6 ? 0 : 1
+}
+
+/** Lunar months pair into six ritus: Vasanta, Grishma, Varsha, Sharad, Hemanta, Shishira. */
+export function rituOf(lunarMonth: number) {
+  return Math.floor(lunarMonth / 2)
 }
 
 export function calculatePanchangaMoment(instant: Date, selection: AyanamsaSelection, weekday: number) {
@@ -91,10 +108,8 @@ export function calculatePanchangaMoment(instant: Date, selection: AyanamsaSelec
       combust: isCombust(planet.id, planet.longitude, planets[0].longitude, planet.retrograde),
     })),
     lunarCalendar,
-    // Nirayana Sun in Makara through Mithuna is Uttarayana (0); Karka through Dhanus is Dakshinayana (1).
-    ayana: (Math.floor(planets[0].longitude / 30) + 3) % 12 < 6 ? 0 : 1,
-    // Lunar months pair into six ritus: Vasanta, Grishma, Varsha, Sharad, Hemanta, Shishira.
-    ritu: Math.floor(lunarCalendar.month / 2),
+    ayana: ayanaOf(planets[0].longitude),
+    ritu: rituOf(lunarCalendar.month),
     illuminated: Illumination(Body.Moon, ephemerisTime(instant)).phase_fraction,
   }
 }

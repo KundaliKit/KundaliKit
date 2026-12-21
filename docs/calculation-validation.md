@@ -79,11 +79,11 @@ Two horizons are in use. **Apparent** is the upper edge of the Sun or Moon meeti
 | Vedic weekday used for a birth, birth Hora and birth Kaala (eight portions of the geometric day or night) | Geometric | `calculateBirthTiming` in `src/astro/birth-panchanga.ts` |
 | Mandi (midpoint of Saturn’s portion, which sets its ascendant and house) | Geometric | `src/astro/upagraha.ts` |
 | Birth Tithi, Nakshatra, Yoga, and Karana “at sunrise” and their change times | Geometric | `calculateBirthPhaseTiming` in `src/astro/tithi.ts` and `calculateBirthSiderealTiming` in `src/astro/nakshatra-timing.ts` |
-| Month calendar: the Tithi, Moon phase and illumination assigned to each day | Apparent sunrise, or noon of a day without one | `src/astro/panchanga-calendar.ts` |
+| Month calendar: the Tithi, Moon phase and illumination assigned to each day | Apparent sunrise, or the start of the civil day (usually local midnight) for a day without one | `src/astro/panchanga-calendar.ts` |
 | Panchanga card facts (Tithi, Nakshatra, Yoga, Karana, Kali and Shaka years, Ayana, Ritu) | No sunrise: the shown moment, which is now for today and local noon for other dates | `calculatePanchangaMoment` |
 | Planetary positions, ascendant, houses and divisional charts | No sunrise: the birth instant, resolved from the local date, time and time zone | `generateHoroscope` in `src/astro/horoscope.ts` |
 | Mahakala Hora and Mahakala Kaala | Clocks, not sunrise: 06:00 local mean solar time and 06:00 civil time | `calculateBirthTiming` |
-| Eclipse visibility (Moon above the horizon) | Refracted altitude above 0° | `src/astro/eclipses.ts` |
+| Eclipse visibility (Sun or Moon above the horizon from the first to the last contact, checked every 5 minutes and at each rising or setting between them; the umbral contacts for a partial or total lunar eclipse) and “Sun covered here” (the largest coverage while the Sun is up) | Refracted altitude of the centre above 0° | `src/astro/eclipses.ts` |
 
 Known differences between the two: Mandi sits at the midpoint of Saturn’s portion, which is the same eighth as Gulika Kala, but Mandi counts from geometric sunrise and the displayed Gulika Kala from apparent sunrise, so the two midpoints are about 3 minutes apart. A birth between the apparent and geometric sunrise belongs to the previous Vedic weekday, while an almanac that starts the day at apparent sunrise would give it to the new one.
 

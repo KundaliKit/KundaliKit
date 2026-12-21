@@ -10,6 +10,18 @@ function findHorizonCrossing(body: Body, observer: Observer, direction: 1 | -1, 
   return event && event.date.getTime() < end ? event.date : null
 }
 
+/**
+ * The engine stops its rise and set search within 0.1 s of the root, so the result depends a little on where the
+ * search starts. Searching again from the local mean noon before the event gives the same instant whichever search
+ * found it first, so the Panchanga card and the Vedic Clock share their apparent sunrise and sunset to the millisecond.
+ */
+export function settleSunEvent(observer: Observer, direction: 1 | -1, approximate: Date) {
+  const noonOffset = (0.5 - observer.longitude / 360) * millisecondsPerDay
+  const anchor = Math.floor((approximate.getTime() - noonOffset) / millisecondsPerDay) * millisecondsPerDay + noonOffset
+  const event = SearchRiseSet(Body.Sun, observer, direction, new Date(anchor), 1)?.date
+  return event && Math.abs(event.getTime() - approximate.getTime()) < 60_000 ? event : approximate
+}
+
 export function calculateRiseSet(date: string, location: { latitude: number; longitude: number; timeZone: string }) {
   const day = Temporal.PlainDate.from(date)
   const [windows] = civilDayWindows(day, 1, location.timeZone)
@@ -25,7 +37,8 @@ export function calculateRiseSetInWindows(windows: readonly CivilWindow[], obser
       while (cursor < end) {
         const event = findHorizonCrossing(body, observer, direction, cursor, end)
         if (!event) break
-        events.push(event)
+        const settled = body === Body.Sun ? settleSunEvent(observer, direction, event) : event
+        events.push(settled.getTime() >= start && settled.getTime() < end ? settled : event)
         // Advance past the engine's 0.1-second root tolerance before looking for another crossing.
         cursor = event.getTime() + 1000
       }

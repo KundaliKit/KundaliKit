@@ -1,4 +1,4 @@
-import { splitVighatis, vighatisPerGhati } from '../astro/ghati-time.ts'
+import { millisecondsPerGhati, splitVedicTime } from '../astro/ghati-time.ts'
 import type { Language } from './language.ts'
 
 export const birthPanchangaWords = {
@@ -24,7 +24,7 @@ export const birthPanchangaWords = {
     },
     ghatiVighati: 'Ghati and Vighati',
     ghatiTime: (ghati: string, vighati: string) => `${ghati} ghati ${vighati} vighati from geometric sunrise`,
-    adhika: 'Adhika', nija: 'Nija', directions: ['N', 'S', 'E', 'W'],
+    adhika: 'Adhika', nija: 'Nija', kshaya: 'Kshaya', directions: ['N', 'S', 'E', 'W'],
     months: ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashvina', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'],
     nityas: ['Kameshwari', 'Bhaga Malini', 'Nitya Klinna', 'Bherunda', 'Vahnivasini', 'Mahavajreshwari', 'Shiva Duti', 'Tvarita', 'Kula Sundari', 'Nitya', 'Nila Pataka', 'Vijaya', 'Sarvamangala', 'Jvala Malini', 'Chitra'],
     years: [
@@ -58,11 +58,11 @@ export const birthPanchangaWords = {
     },
     ghatiVighati: 'घटी और विघटी',
     ghatiTime: (ghati: string, vighati: string) => `ज्यामितीय सूर्योदय से ${ghati} घटी ${vighati} विघटी`,
-    adhika: 'अधिक', nija: 'निज', directions: ['उ', 'द', 'पू', 'प'],
+    adhika: 'अधिक', nija: 'निज', kshaya: 'क्षय', directions: ['उ', 'द', 'पू', 'प'],
     months: ['चैत्र', 'वैशाख', 'ज्येष्ठ', 'आषाढ़', 'श्रावण', 'भाद्रपद', 'आश्विन', 'कार्तिक', 'मार्गशीर्ष', 'पौष', 'माघ', 'फाल्गुन'],
     nityas: ['कामेश्वरी', 'भगमालिनी', 'नित्य क्लिन्ना', 'भेरुण्डा', 'वह्निवासिनी', 'महावज्रेश्वरी', 'शिवदूती', 'त्वरिता', 'कुलसुन्दरी', 'नित्या', 'नीलपताका', 'विजया', 'सर्वमंगला', 'ज्वालामालिनी', 'चित्रा'],
     years: [
-      'प्रभव', 'विभव', 'शुक्ल', 'प्रमोद', 'प्रजोत्पत्ति', 'आंगिरस', 'श्रीमुख', 'भाव', 'युव', 'धाता',
+      'प्रभव', 'विभव', 'शुक्ल', 'प्रमोद', 'प्रजोत्पत्ति', 'आंगिरस', 'श्रीमुख', 'भव', 'युव', 'धाता',
       'ईश्वर', 'बहुधान्य', 'प्रमाथी', 'विक्रम', 'वृष', 'चित्रभानु', 'स्वभानु', 'तारण', 'पार्थिव', 'व्यय',
       'सर्वजित्', 'सर्वधारी', 'विरोधी', 'विकृति', 'खर', 'नन्दन', 'विजय', 'जय', 'मन्मथ', 'दुर्मुखी',
       'हेविलम्बी', 'विलम्बी', 'विकारी', 'शार्वरी', 'प्लव', 'शुभकृत्', 'शोभकृत्', 'क्रोधी', 'विश्वावसु', 'पराभव',
@@ -92,7 +92,7 @@ export const birthPanchangaWords = {
     },
     ghatiVighati: 'ಘಟಿ ಮತ್ತು ವಿಘಟಿ',
     ghatiTime: (ghati: string, vighati: string) => `ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ${ghati} ಘಟಿ ${vighati} ವಿಘಟಿ`,
-    adhika: 'ಅಧಿಕ', nija: 'ನಿಜ', directions: ['ಉ', 'ದ', 'ಪೂ', 'ಪ'],
+    adhika: 'ಅಧಿಕ', nija: 'ನಿಜ', kshaya: 'ಕ್ಷಯ', directions: ['ಉ', 'ದ', 'ಪೂ', 'ಪ'],
     months: ['ಚೈತ್ರ', 'ವೈಶಾಖ', 'ಜ್ಯೇಷ್ಠ', 'ಆಷಾಢ', 'ಶ್ರಾವಣ', 'ಭಾದ್ರಪದ', 'ಆಶ್ವಯುಜ', 'ಕಾರ್ತಿಕ', 'ಮಾರ್ಗಶಿರ', 'ಪುಷ್ಯ', 'ಮಾಘ', 'ಫಾಲ್ಗುಣ'],
     nityas: ['ಕಾಮೇಶ್ವರಿ', 'ಭಗಮಾಲಿನಿ', 'ನಿತ್ಯ ಕ್ಲಿನ್ನಾ', 'ಭೇರುಂಡಾ', 'ವಹ್ನಿವಾಸಿನಿ', 'ಮಹಾವಜ್ರೇಶ್ವರಿ', 'ಶಿವದೂತಿ', 'ತ್ವರಿತಾ', 'ಕುಲಸುಂದರಿ', 'ನಿತ್ಯಾ', 'ನೀಲಪತಾಕಾ', 'ವಿಜಯಾ', 'ಸರ್ವಮಂಗಳಾ', 'ಜ್ವಾಲಾಮಾಲಿನಿ', 'ಚಿತ್ರಾ'],
     years: [
@@ -106,8 +106,36 @@ export const birthPanchangaWords = {
   },
 }
 
-export function formatGhatiTime(elapsedGhatis: number, language: Language, locale: string) {
-  const { ghati, vighati } = splitVighatis(Math.round(elapsedGhatis * vighatisPerGhati))
+/**
+ * Whole ghatis and vighatis in a span, in the locale's digits. Like the Ghati calculator and the Vedic Clock, the reading
+ * is truncated, so 39-20-41 (ghati-vighati-vipala) is 39-20, not 39-21.
+ */
+export function ghatiParts(milliseconds: number, locale: string) {
+  const { ghati, vighati } = splitVedicTime(milliseconds)
   const integer = new Intl.NumberFormat(locale, { useGrouping: false })
-  return birthPanchangaWords[language].ghatiTime(integer.format(ghati), integer.format(vighati))
+  return [integer.format(ghati), integer.format(vighati)] as const
+}
+
+export function formatGhatiTime(elapsedGhatis: number, language: Language, locale: string) {
+  // Back to whole milliseconds first, so a reading on a vighati boundary is not truncated by a rounding error.
+  return birthPanchangaWords[language].ghatiTime(...ghatiParts(Math.round(elapsedGhatis * millisecondsPerGhati), locale))
+}
+
+interface LunarMonth {
+  month: number
+  kind: 'adhika' | 'nija' | 'regular'
+  kshayaMonth: number | null
+}
+
+/** The lunar month name with its Adhika or Nija mark, followed by the month lost in a kshaya lunation. */
+export function lunarMonthName(lunarMonth: LunarMonth, language: Language) {
+  const { name, lost } = lunarMonthParts(lunarMonth, language)
+  return lost ? `${name} ${lost}` : name
+}
+
+/** The month name and, in a kshaya lunation, the bracketed note naming the lost month, so a caption can put the note after "Masa". */
+export function lunarMonthParts({ month, kind, kshayaMonth }: LunarMonth, language: Language) {
+  const words = birthPanchangaWords[language]
+  const name = kind === 'regular' ? words.months[month] : `${words[kind]} ${words.months[month]}`
+  return { name, lost: kshayaMonth === null ? '' : `(${words.kshaya} ${words.months[kshayaMonth]})` }
 }

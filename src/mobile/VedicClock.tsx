@@ -1,11 +1,11 @@
-import { Temporal } from '@js-temporal/polyfill'
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { clockModes, segmentAt, type ClockMode, type InauspiciousPeriodId, type SegmentTone, type DayBoundaries, type VedicDayClock } from '../astro/day-segments.ts'
 import type { PlanetId } from '../astro/ephemeris.ts'
-import { millisecondsPerGhati, splitVedicTime } from '../astro/ghati-time.ts'
+import { splitVedicTime } from '../astro/ghati-time.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { TimeFormat } from '../settings/settings.ts'
-import { formatClockTime } from '../shared/clockTime.ts'
+import { localizeDigits } from '../shared/digits.ts'
+import { formatCivilTime, formatHorizonTime } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import { colors } from '../sky/planetArt.ts'
 import { clockMessages } from './clockLanguage.ts'
@@ -87,8 +87,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   const zone = clock.location.timeZone
   const number = useMemo(() => new Intl.NumberFormat(locale, { useGrouping: false }), [locale])
   const padded = useMemo(() => new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false }), [locale])
-  const formatTime = useMemo(() => (epoch: number) => formatClockTime(
-    Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'short'), [locale, timeFormat, zone])
+  // Rounded to the minute as the Panchanga card shows the same times, with the UTC offset on a wall time that occurs twice.
+  const formatTime = useMemo(() => (epoch: number) => formatHorizonTime(new Date(epoch), zone, locale, timeFormat), [locale, timeFormat, zone])
   const units = useMemo(() => (['hour', 'minute', 'second'] as const)
     .map(unit => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' })), [locale])
   // Hours, minutes and, when asked for, seconds, to set beside the same span in ghatis.
@@ -97,8 +97,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
     return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
       .slice(0, parts).map((value, index) => units[index].format(value)).join(' ')
   }
-  const preciseTime = (epoch: number) => formatClockTime(
-    Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone).toPlainTime(), locale, timeFormat, 'medium')
+  const preciseTime = (epoch: number) => formatCivilTime(epoch, zone, locale, timeFormat)
   const modeLabels: Record<ClockMode, string> = { muhurta: text.muhurta, hora: words.hora }
 
   const periods = useMemo<Item[]>(() => clock.periods.map(period => ({
@@ -114,7 +113,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
     }))
     return clock.hora.map(({ index, start, end, night, lord }) => ({
       key: `hora:${index}`, label: lunar.planetShort[lord], name: `${lunar.planets[lord]} ${words.hora}`, lord, night, start, end,
-      detail: `${words.hora} · ${number.format(index + 1)}`,
+      detail: `${words.hora} · ${night ? text.night : text.day} · ${number.format(index + 1)}`,
     }))
   }, [clock, mode, number, text, words.hora, lunar])
 
@@ -128,9 +127,17 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   const night = now !== null && now >= horizon.sunset
   const elapsed = splitVedicTime((now ?? clock.sunrise) - clock.sunrise)
   const sunsetAngle = angleWithin(horizon, horizon.sunset)
-  const dayLength = (clock.sunset - clock.sunrise) / millisecondsPerGhati
-  const nightLength = (clock.nextSunrise - clock.sunset) / millisecondsPerGhati
-  const ghatiLength = (value: number) => `${padded.format(Math.floor(value))}:${padded.format(Math.floor(value % 1 * 60))}`
+  // Dinamana and Ratrimana follow the horizon the dial and list show: apparent for muhurtas, geometric for horas.
+  const dayLength = horizon.sunset - horizon.sunrise
+  const nightLength = horizon.nextSunrise - horizon.sunset
+  // Ghatis and vighatis, truncated like the Ishta Kaal reading.
+  const ghatiLength = (milliseconds: number) => {
+    const { ghati: whole, vighati } = splitVedicTime(milliseconds)
+    return `${padded.format(whole)}:${padded.format(vighati)}`
+  }
+
+  // The row times do not change between ticks of the live clock, so format them once.
+  const times = useMemo(() => new Map([...items, ...periods].map(item => [item.key, [formatTime(item.start), formatTime(item.end)]])), [items, periods, formatTime])
 
   const layer = useMemo(() => items.map(item => {
     const from = angleWithin(horizon, item.start)
@@ -167,7 +174,7 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
     // Counted from the sunrise that starts the row's own day: apparent for muhurtas and daily periods, geometric for horas.
     // A period can begin before the geometric sunrise, so it cannot share the horas' starting point.
     const { sunrise } = color ? clock.apparent : horizon
-    const ghatisAt = (epoch: number) => ghatiLength((epoch - sunrise) / millisecondsPerGhati)
+    const ghatisAt = (epoch: number) => ghatiLength(epoch - sunrise)
     const tint = color ?? (item.lord ? colors[item.lord] : item.tone === 'best' ? 'var(--timeline-green)' : isNight ? 'var(--row-night)' : 'var(--row-day)')
     return <li key={item.key}>
       <button type="button" className="clock-row" aria-pressed={item.key === picked} aria-current={isCurrent ? 'time' : undefined}
@@ -177,12 +184,12 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
         <span className="clock-row-name">{item.name}
           {isCurrent && <span className="clock-badge" data-kind="now">{words.now}</span>}
           {item.tone === 'best' && <span className="clock-badge" data-tone="best">{text.tones.best}</span>}</span>
-        <span className="clock-row-time">{formatTime(item.start)} – {formatTime(item.end)}
+        <span className="clock-row-time"><span>{times.get(item.key)?.[0]}</span> – <span>{times.get(item.key)?.[1]}</span>
           <small>{ghatisAt(item.start)} – {ghatisAt(item.end)} {ghati.ghati}</small></span>
       </button>
     </li>
   }
-  const shownDuration = shown && ghatiLength((shown.end - shown.start) / millisecondsPerGhati)
+  const shownDuration = shown && ghatiLength(shown.end - shown.start)
 
   return <>
     <section className="panel mobile-inset clock-reading">
@@ -196,10 +203,10 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
         <span>{text.sinceSunrise(standardDuration(now - clock.sunrise), preciseTime(clock.sunrise))}</span>
       </p>}
       <p className="clock-chips">
-        <span>{text.dayLength} {ghatiLength(dayLength)} {ghati.ghati} · {standardDuration(clock.sunset - clock.sunrise, 2)}</span>
-        <span>{text.nightLength} {ghatiLength(nightLength)} {ghati.ghati} · {standardDuration(clock.nextSunrise - clock.sunset, 2)}</span>
+        <span>{text.dayLength} {ghatiLength(dayLength)} {ghati.ghati} · {standardDuration(dayLength, 2)}</span>
+        <span>{text.nightLength} {ghatiLength(nightLength)} {ghati.ghati} · {standardDuration(nightLength, 2)}</span>
       </p>
-      <p className="mobile-note">{now === null ? text.dayNote : ghati.units}</p>
+      <p className="mobile-note">{now === null ? text.dayNote : localizeDigits(ghati.units, locale)}</p>
     </section>
 
     <section className="panel clock-card">

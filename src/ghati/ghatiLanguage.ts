@@ -17,6 +17,8 @@ export const ghatiMessages = {
     invalidDate: 'Enter a valid date from 1800 to 2199.',
     invalidClock: 'This local time occurs twice or is skipped. Choose a time outside the clock change.',
     invalidGhati: 'Enter a whole number of ghatis and 0 to 59 vighatis and vipalas.',
+    afterNextSunrise: (dayLength: string) =>
+      `The next sunrise comes ${dayLength} after this one. Enter a smaller reading or choose the next sunrise date.`,
     noSunrise: 'Geometric sunrise is unavailable for this date and location.',
     twoSunrises: 'This date has two geometric sunrises. Choose a different sunrise date.',
   },
@@ -38,6 +40,8 @@ export const ghatiMessages = {
     invalidDate: '1800 ರಿಂದ 2199 ರವರೆಗಿನ ಮಾನ್ಯ ದಿನಾಂಕವನ್ನು ನಮೂದಿಸಿ.',
     invalidClock: 'ಈ ಸ್ಥಳೀಯ ಸಮಯ ಎರಡು ಬಾರಿ ಬರುತ್ತದೆ ಅಥವಾ ಬರುವುದಿಲ್ಲ. ಗಡಿಯಾರ ಬದಲಾವಣೆಯ ಹೊರಗಿನ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
     invalidGhati: 'ಘಟಿಗಳನ್ನು ಪೂರ್ಣ ಸಂಖ್ಯೆಯಲ್ಲಿ ಮತ್ತು ವಿಘಟಿ ಮತ್ತು ವಿಪಲಗಳನ್ನು 0 ರಿಂದ 59 ರವರೆಗೆ ನಮೂದಿಸಿ.',
+    afterNextSunrise: (dayLength: string) =>
+      `ಮುಂದಿನ ಸೂರ್ಯೋದಯ ಈ ಸೂರ್ಯೋದಯದಿಂದ ${dayLength} ನಂತರ ಬರುತ್ತದೆ. ಕಡಿಮೆ ಮೌಲ್ಯವನ್ನು ನಮೂದಿಸಿ ಅಥವಾ ಮುಂದಿನ ಸೂರ್ಯೋದಯದ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ.`,
     noSunrise: 'ಈ ದಿನಾಂಕ ಮತ್ತು ಸ್ಥಳಕ್ಕೆ ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯ ಲಭ್ಯವಿಲ್ಲ.',
     twoSunrises: 'ಈ ದಿನಾಂಕಕ್ಕೆ ಎರಡು ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯಗಳಿವೆ. ಬೇರೆ ದಿನಾಂಕವನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
   },
@@ -59,6 +63,8 @@ export const ghatiMessages = {
     invalidDate: '1800 से 2199 तक की मान्य तारीख दर्ज करें।',
     invalidClock: 'यह स्थानीय समय दोहराया जाता है या छूट जाता है। घड़ी बदलने के समय से बाहर का समय चुनें।',
     invalidGhati: 'घटी के लिए पूर्ण संख्या और विघटी और विपल के लिए 0 से 59 तक की संख्या दर्ज करें।',
+    afterNextSunrise: (dayLength: string) =>
+      `अगला सूर्योदय इस सूर्योदय के ${dayLength} बाद होता है। कम मान दर्ज करें या अगले सूर्योदय की तारीख चुनें।`,
     noSunrise: 'इस तारीख और स्थान के लिए ज्यामितीय सूर्योदय उपलब्ध नहीं है।',
     twoSunrises: 'इस तारीख में दो ज्यामितीय सूर्योदय हैं। कोई दूसरी तारीख चुनें।',
   },

@@ -3,6 +3,7 @@ import { Body, Observer, SearchRiseSet } from 'astronomy-engine'
 import { calculateVedicDay, horaLords, weekdayLords } from './birth-panchanga.ts'
 import type { PlanetId } from './ephemeris.ts'
 import { dailyPeriodSegments } from './panchanga-moment.ts'
+import { settleSunEvent } from './rise-set.ts'
 
 const hourMilliseconds = 3_600_000
 
@@ -54,7 +55,7 @@ export interface VedicDayClock {
   apparent: DayBoundaries
   /** Thirty muhurtas: fifteen between apparent sunrise and sunset, fifteen between sunset and the next sunrise. */
   muhurta: MuhurtaSegment[]
-  /** Twenty-four equal horas from geometric sunrise to the next geometric sunrise. */
+  /** Twenty-four equal horas from geometric sunrise to the next geometric sunrise; those starting at or after geometric sunset are night horas. */
   hora: LordSegment[]
   /** Rahu Kala, Yamaganda and Gulika Kala: one eighth of the apparent daytime each. */
   periods: InauspiciousPeriod[]
@@ -85,8 +86,9 @@ export function buildDaySegments(weekday: number, geometric: DayBoundaries, appa
     muhurta: halves(apparent.sunrise, apparent.sunset, apparent.nextSunrise, 15).map(segment => ({
       ...segment, tone: bestMuhurtas.has(segment.index) ? 'best' as const : 'neutral' as const,
     })),
+    // Horas do not split evenly at sunset, so a hora belongs to the night when it starts at or after geometric sunset.
     hora: divide(geometric.sunrise, geometric.nextSunrise, 24).map(segment => ({
-      ...segment, lord: horaLords[(firstHora + segment.index) % horaLords.length],
+      ...segment, night: segment.start >= geometric.sunset, lord: horaLords[(firstHora + segment.index) % horaLords.length],
     })),
   }
 }
@@ -102,13 +104,16 @@ export function calculateVedicDayClock(instant: Date, location: { latitude: numb
   // The apparent Sun rises a few minutes before its centre crosses the geometric horizon and sets a few minutes after.
   // Near the polar edge the two can differ a lot, so an apparent event far from its geometric twin is not trusted.
   const maxShift = 2 * hourMilliseconds
-  const near = (apparent: number | undefined, geometricTime: number) =>
-    apparent !== undefined && Math.abs(apparent - geometricTime) <= maxShift ? apparent : geometricTime
-  const apparentRise = (from: number) => near(SearchRiseSet(Body.Sun, observer, 1, new Date(from - maxShift), 1)?.date.getTime(), from)
+  // Settled events match the daily Panchanga card to the millisecond.
+  const near = (direction: 1 | -1, geometricTime: number) => {
+    const event = SearchRiseSet(Body.Sun, observer, direction, new Date(geometricTime - maxShift), 1)?.date
+    const apparent = event && settleSunEvent(observer, direction, event).getTime()
+    return apparent !== undefined && Math.abs(apparent - geometricTime) <= maxShift ? apparent : geometricTime
+  }
   const apparent = {
-    sunrise: apparentRise(geometric.sunrise),
-    sunset: near(SearchRiseSet(Body.Sun, observer, -1, new Date(geometric.sunset - maxShift), 1)?.date.getTime(), geometric.sunset),
-    nextSunrise: apparentRise(geometric.nextSunrise),
+    sunrise: near(1, geometric.sunrise),
+    sunset: near(-1, geometric.sunset),
+    nextSunrise: near(1, geometric.nextSunrise),
   }
   return { location, weekday, ...geometric, apparent, ...buildDaySegments(weekday, geometric, apparent) }
 }

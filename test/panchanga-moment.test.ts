@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
-import { calculateDailyPanchanga, calculateDailyPeriods, calculatePanchangaMoment, panchangaDateSample } from '../src/astro/panchanga-moment.ts'
+import { ayanaOf, calculateDailyPanchanga, calculateDailyPeriods, calculatePanchangaMoment, panchangaDateSample, rituOf } from '../src/astro/panchanga-moment.ts'
 import { isCombust } from '../src/astro/combustion.ts'
 import { calculateRiseSet } from '../src/astro/rise-set.ts'
 import { calculateTithiIntervals } from '../src/astro/tithi.ts'
-import { birthPanchangaWords } from '../src/shared/birthPanchangaLanguage.ts'
+import { calculateLunarCalendar } from '../src/astro/lunar-calendar.ts'
+import { birthPanchangaWords, lunarMonthName } from '../src/shared/birthPanchangaLanguage.ts'
 import { dailyPanchangaRows } from '../src/shared/dailyPanchangaSummary.ts'
 import { formatCivilTime } from '../src/shared/horizonTime.ts'
 import { terms } from '../src/shared/language.ts'
@@ -56,6 +57,23 @@ test('Rahu Kala, Yamaganda and Gulika Kala move to the traditional eighth for ea
     const brahma = periods.find(period => period.id === 'brahma')!
     assert.ok(brahma.end < sunrise && sunrise - brahma.end < 60 * 60_000)
   }
+})
+
+test('daily periods survive a sunset after civil midnight and a short night', () => {
+  const ids = ['abhijit', 'brahma', 'gulika', 'rahu', 'yamaganda']
+  const check = (date: string, timeZone: string, location: { latitude: number, longitude: number }) => {
+    const periods = calculateDailyPeriods(Temporal.PlainDate.from(date), timeZone, location)
+    assert.deepEqual([...new Set(periods.map(period => period.id))].sort(), ids, `${timeZone} ${date}`)
+    const sunrise = calculateRiseSet(date, { ...location, timeZone }).sunrise[0].getTime()
+    const brahma = periods.find(period => period.id === 'brahma')!
+    assert.ok(brahma.start < brahma.end && brahma.end < sunrise, `${timeZone} ${date} Brahma ends before sunrise`)
+  }
+  // In Reykjavik the Sun sets just after midnight around the June solstice.
+  for (const date of ['2026-06-19', '2026-06-20', '2026-06-21', '2026-06-22']) {
+    check(date, 'Atlantic/Reykjavik', { latitude: 64.1466, longitude: -21.9426 })
+  }
+  // In Tromsø the backwards search for the previous sunset must not return the sunrise itself.
+  check('2026-07-27', 'Europe/Oslo', { latitude: 69.6492, longitude: 18.9553 })
 })
 
 test('daily Panchanga carries the same periods as the standalone calculation', () => {
@@ -153,6 +171,29 @@ test('ayana follows the nirayana Sun and ritu follows the lunar month', () => {
     [0, 1, 2, 3, 5])
 })
 
+test('a lunation with two sankrantis keeps its name and flags the lost month as kshaya', () => {
+  const calendar = (date: string) => calculateLunarCalendar(new Date(`${date}T06:00:00Z`), 'true-lahiri')
+  // The only kshaya months from 1800 to 2199 under Swiss Ephemeris Lahiri begin with these new moons.
+  const cases = [
+    ['1822-12-20', 8, 'regular', 9, 'Margashirsha (Kshaya Pausha)'],
+    ['1963-11-25', 7, 'nija', 8, 'Nija Kartika (Kshaya Margashirsha)'],
+    ['1983-01-20', 9, 'regular', 10, 'Pausha (Kshaya Magha)'],
+    ['2123-12-25', 8, 'regular', 9, 'Margashirsha (Kshaya Pausha)'],
+  ] as const
+  for (const [date, month, kind, kshayaMonth, name] of cases) {
+    const lunar = calendar(date)
+    assert.deepEqual([lunar.month, lunar.kind, lunar.kshayaMonth], [month, kind, kshayaMonth], date)
+    assert.equal(lunarMonthName(lunar, 'en'), name)
+  }
+  assert.equal(lunarMonthName(calendar('1983-01-20'), 'kn'), 'ಪುಷ್ಯ (ಕ್ಷಯ ಮಾಘ)')
+  assert.equal(lunarMonthName(calendar('1983-01-20'), 'hi'), 'पौष (क्षय माघ)')
+  // The neighbouring lunations, including the Adhika months around them, are not kshaya.
+  for (const date of ['1822-11-20', '1823-01-20', '1963-10-25', '1963-12-25', '1983-02-20', '2026-12-15']) {
+    assert.equal(calendar(date).kshayaMonth, null, date)
+  }
+  assert.equal(lunarMonthName(calendar('1963-10-25'), 'en'), 'Adhika Kartika')
+})
+
 test('daily Panchanga rows follow the traditional order in each language', () => {
   const instant = new Date(Temporal.PlainDateTime.from('2026-12-15T06:40').toZonedDateTime('Asia/Kolkata').epochMilliseconds)
   const moment = calculatePanchangaMoment(instant, 'true-lahiri', 2)
@@ -223,4 +264,10 @@ test('combustion uses the classical limits, narrower for retrograde Mercury and 
   assert.equal(isCombust('saturn', 10, 355, false), false)
   assert.equal(isCombust('saturn', 9.9, 355, false), true)
   assert.equal(isCombust('moon', 100, 100, false), null)
+})
+
+test('the Ayana turns with the Sun in Makara and Karka, and the Ritu follows the lunar month', () => {
+  assert.deepEqual([270, 299.9, 0, 89.9].map(ayanaOf), [0, 0, 0, 0])
+  assert.deepEqual([90, 180, 269.9].map(ayanaOf), [1, 1, 1])
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(rituOf), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
 })

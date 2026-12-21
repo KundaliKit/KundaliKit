@@ -4,6 +4,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { calculateBirthTiming } from '../src/astro/birth-panchanga.ts'
 import { calculateVedicDayClock, segmentAt } from '../src/astro/day-segments.ts'
 import { calculateDailyPeriods } from '../src/astro/panchanga-moment.ts'
+import { formatHorizonTime } from '../src/shared/horizonTime.ts'
 
 const bengaluru = { latitude: 12.9716, longitude: 77.5946, timeZone: 'Asia/Kolkata' }
 const at = (iso: string) => new Date(Temporal.PlainDateTime.from(iso).toZonedDateTime(bengaluru.timeZone).epochMilliseconds)
@@ -81,13 +82,46 @@ test('Rahu Kala, Yamaganda and Gulika are eighths of the daytime', () => {
   for (const period of clock.periods) assert.ok(Math.abs(istMinutes(period.start) - published[period.id]) <= 1, period.id)
 })
 
-test('the clock agrees with the daily Panchanga card on the periods and Abhijit', () => {
-  const date = Temporal.PlainDate.from('2026-12-19')
-  const card = calculateDailyPeriods(date, bengaluru.timeZone, bengaluru)
-  const clock = calculateVedicDayClock(at('2026-12-19T12:00'), bengaluru)!
-  const clockPeriods = [...clock.periods, { id: 'abhijit', start: clock.muhurta[7].start, end: clock.muhurta[7].end }]
-  for (const { id, start, end } of clockPeriods) {
-    const match = card.find(period => period.id === id)!
-    assert.ok(Math.abs(match.start - start) <= 2000 && Math.abs(match.end - end) <= 2000, id)
+test('the clock agrees with the daily Panchanga card on the periods and Abhijit to the millisecond', () => {
+  // On 26 December 2026 the two searches once put Rahu Kala in different displayed seconds.
+  for (const day of ['2026-12-19', '2026-12-26', '2026-01-02', '2026-01-23']) {
+    const card = calculateDailyPeriods(Temporal.PlainDate.from(day), bengaluru.timeZone, bengaluru)
+    const clock = calculateVedicDayClock(at(`${day}T12:00`), bengaluru)!
+    const clockPeriods = [...clock.periods, { id: 'abhijit', start: clock.muhurta[7].start, end: clock.muhurta[7].end }]
+    for (const { id, start, end } of clockPeriods) {
+      const match = card.find(period => period.id === id)!
+      assert.deepEqual([match.start, match.end], [start, end], `${day} ${id}`)
+    }
   }
+})
+
+test('the clock shows the periods and Abhijit at the same minutes as the Panchanga card', () => {
+  // 18 December 2026: Rahu Kala starts at 10:50:40, which both show as 10:51.
+  const place = { latitude: 12.98, longitude: 77.59, timeZone: 'Asia/Kolkata' }
+  const card = calculateDailyPeriods(Temporal.PlainDate.from('2026-12-18'), place.timeZone, place)
+  const clock = calculateVedicDayClock(at('2026-12-18T12:00'), place)!
+  const shown = (epoch: number) => formatHorizonTime(new Date(epoch), place.timeZone, 'en', '24h')
+  assert.equal(shown(clock.periods.find(period => period.id === 'rahu')!.start), '10:51')
+  for (const { id, start, end } of [...clock.periods, { id: 'abhijit', start: clock.muhurta[7].start, end: clock.muhurta[7].end }]) {
+    const match = card.find(period => period.id === id)!
+    assert.deepEqual([shown(start), shown(end)], [shown(match.start), shown(match.end)], id)
+  }
+})
+
+test('horas that start at or after geometric sunset are night horas', () => {
+  const clock = calculateVedicDayClock(at('2026-12-18T12:00'), bengaluru)!
+  const night = clock.hora.filter(hora => hora.night)
+  assert.ok(night.length > 0 && night.length < 24)
+  assert.ok(clock.hora.every(hora => hora.night === hora.start >= clock.sunset))
+  // Day horas come first, and the hora running across sunset stays with the day.
+  assert.equal(night[0].index, clock.hora.findIndex(hora => hora.night))
+  assert.ok(clock.hora[night[0].index - 1].end > clock.sunset)
+})
+
+test('a clock time repeated when the clocks go back carries its UTC offset', () => {
+  const newYork = { latitude: 40.71, longitude: -74.0, timeZone: 'America/New_York' }
+  const clock = calculateVedicDayClock(new Date(Temporal.PlainDateTime.from('2026-10-31T12:00').toZonedDateTime(newYork.timeZone).epochMilliseconds), newYork)!
+  const shown = clock.hora.map(hora => formatHorizonTime(new Date(hora.start), newYork.timeZone, 'en', '24h'))
+  assert.ok(shown.includes('01:31 (-04:00)') && shown.includes('01:31 (-05:00)'), shown.join(', '))
+  assert.ok(shown.includes('23:31'))
 })

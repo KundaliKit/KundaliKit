@@ -17,10 +17,29 @@ const atomicOffsets = [
   [Date.UTC(2017, 0, 1), 37],
 ] as const
 
+/**
+ * A time whose date and UT are the civil instant and whose TT is UT plus the leap-second TT−UTC. AddDays keeps the
+ * same TT−UTC, so light-time back-dating inside Astronomy Engine stays on this time scale instead of its own ΔT.
+ */
+class LeapSecondTime extends AstroTime {
+  readonly ttMinusUt: number
+
+  constructor(date: Date | number, ttMinusUt: number) {
+    super(date)
+    this.ttMinusUt = ttMinusUt
+    this.tt = this.ut + ttMinusUt
+  }
+
+  AddDays(days: number): AstroTime {
+    return new LeapSecondTime(this.ut + days, this.ttMinusUt)
+  }
+}
+
 export function ephemerisTime(instant: Date): AstroTime {
-  const time = MakeTime(instant)
   const offset = atomicOffsets.findLast(([effective]) => instant.getTime() >= effective)
   // For dates before the leap-second era, use Astronomy Engine's historical ΔT.
-  if (!offset) return time
-  return AstroTime.FromTerrestrialTime(time.ut + (offset[1] + ttMinusTai) / secondsPerDay)
+  if (!offset) return MakeTime(instant)
+  // Rebuilding from TT instead would move UT and the date by the difference between this ΔT and Astronomy Engine's,
+  // which grows to minutes in later centuries.
+  return new LeapSecondTime(instant, (offset[1] + ttMinusTai) / secondsPerDay)
 }

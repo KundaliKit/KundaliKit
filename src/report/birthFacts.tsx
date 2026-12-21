@@ -1,14 +1,15 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { Fragment, type ReactNode } from 'react'
 import { civilWeekdayLord } from '../astro/birth-panchanga.ts'
-import { elapsedVighatis, splitVighatis } from '../astro/ghati-time.ts'
 import type { HoroscopeReport } from '../astro/horoscope.ts'
+import { ayanaOf, rituOf } from '../astro/panchanga-moment.ts'
 import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
-import { birthPanchangaWords, formatGhatiTime } from '../shared/birthPanchangaLanguage.ts'
+import { birthPanchangaWords, formatGhatiTime, ghatiParts, lunarMonthName } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { dailyPanchangaWords } from '../shared/dailyPanchangaSummary.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
+import { localizeDigits } from '../shared/digits.ts'
 import { formatHorizonTimes } from '../shared/horizonTime.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 
@@ -42,7 +43,7 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     const earlier = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'earlier' })
     const later = wall.toZonedDateTime(birth.timeZone, { disambiguation: 'later' })
     const time = clock(wall.toPlainTime())
-    const offset = earlier.offset !== later.offset ? ` (${zoned.offset})` : ''
+    const offset = earlier.offset !== later.offset ? ` (${localizeDigits(zoned.offset, locale)})` : ''
     return `${time}${offset}`
   }
 
@@ -51,23 +52,20 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     return `${showDate || !date.equals(zoned.toPlainDate()) ? `${formatDateParts(zoned, dateFormat, locale)} · ` : ''}${wallTime(zoned)}`
   }
 
-  // Ghati-vighati from the sunrise that starts the Vedic day, as a printed Panchanga states them.
-  const ghatis = (vighatis: number) => {
-    const { ghati, vighati } = splitVighatis(Math.round(vighatis))
-    return [integer.format(ghati), integer.format(vighati)] as const
-  }
+  // Ghati-vighati between two instants, such as from the sunrise that starts the Vedic day, truncated like the Ghati calculator.
+  const ghatis = (from: Date, to: Date) => ghatiParts(to.getTime() - from.getTime(), locale)
   // Only events of the birth's own Vedic day, from its sunrise to the next.
   const afterSunrise = (event: Date) => details.sunrise && details.nextSunrise && event >= details.sunrise && event < details.nextSunrise
-    ? ` · ${labels.ghatiShort(...ghatis(elapsedVighatis(event, details.sunrise)))}` : ''
+    ? ` · ${labels.ghatiShort(...ghatis(details.sunrise, event))}` : ''
   // The word joiner keeps a ghati-vighati pair on one line.
-  const ghatiPair = (vighatis: number) => ghatis(vighatis).join('-\u2060')
+  const ghatiPair = (from: Date, to: Date) => ghatis(from, to).join('-\u2060')
 
   function ghatiWindows(windows: typeof report.birthSiderealTiming.vishaGhati) {
     if (windows.length === 0) return details.sunrise && details.nextSunrise ? labels.noWindow : labels.unavailable
     return windows.map(({ nakshatra, start, end }) => {
       const sameDay = atBirthplace(start).toPlainDate().equals(atBirthplace(end).toPlainDate())
       const until = sameDay ? wallTime(atBirthplace(end)) : eventTime(end, true)
-      const ghati = details.sunrise && start >= details.sunrise ? labels.ghatiShort(...ghatis(elapsedVighatis(start, details.sunrise))) : null
+      const ghati = details.sunrise && start >= details.sunrise ? labels.ghatiShort(...ghatis(details.sunrise, start)) : null
       return <Fragment key={start.getTime()}>
         {ghati && `${ghati} · `}{words.nakshatras[nakshatra]}
         <small>{eventTime(start)} – {until}</small>
@@ -95,8 +93,8 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   </>
   const { directions } = labels
   const coordinates = `${dms(Math.abs(birth.latitude))} ${directions[birth.latitude < 0 ? 1 : 0]} · ${dms(Math.abs(birth.longitude))} ${directions[birth.longitude < 0 ? 3 : 2]}`
-  const { year, month, kind, kaliYear, shakaYear } = details.lunarCalendar
-  const monthName = kind === 'regular' ? labels.months[month] : `${labels[kind]} ${labels.months[month]}`
+  const { year, kaliYear, shakaYear } = details.lunarCalendar
+  const monthName = lunarMonthName(details.lunarCalendar, language)
   const tithiName = (tithi: number) => {
     const name = words.tithis[tithi === 29 ? 15 : tithi % 15]
     return tithi % 15 === 14 ? name : `${name} · ${words.pakshas[Math.floor(tithi / 15)]}`
@@ -104,7 +102,7 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
   const karanaName = (karana: number) => words.karanas[karana]
   const { birthSiderealTiming } = report
   const { start, end } = birthSiderealTiming.nakshatraSpan
-  const nakshatraSpan = labels.nakshatraSpan(ghatiPair(elapsedVighatis(end, start)), ghatiPair(elapsedVighatis(end, birth.instant)))
+  const nakshatraSpan = labels.nakshatraSpan(ghatiPair(start, end), ghatiPair(birth.instant, end))
   const remaining = atBirthplace(birth.instant).toPlainDateTime()
     .until(atBirthplace(dashaBalance.end).toPlainDateTime(), { largestUnit: 'year' })
   const parts = ([['year', remaining.years], ['month', remaining.months], ['day', remaining.days]] as const)
@@ -112,7 +110,8 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     .map(([unit, value]) => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value))
   const balance = parts.join(' ')
     || new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', maximumSignificantDigits: 3 }).format(dashaBalance.remainingDays * 24)
-  const eras = dailyPanchangaWords[language].labels
+  const daily = dailyPanchangaWords[language]
+  const eras = daily.labels
   const sun = report.positions.find(({ id }) => id === 'sun')!
   const vedicWeekday = geometricSunrise && details.weekdayLord && details.vedicWeekday !== date.dayOfWeek % 7
     ? `${labels.vedicWeekday}: ${geometricSunrise.toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
@@ -135,10 +134,11 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
       [copy.panchangaPlace, <>
         {input.place || coordinates}
         {input.place && <small>{coordinates}</small>}
-        <small>UTC{birth.offset}{/^[A-Za-z]+\//.test(birth.timeZone) && ` · ${birth.timeZone}`}</small>
+        <small>{localizeDigits(`UTC${birth.offset}`, locale)}{/^[A-Za-z]+\//.test(birth.timeZone) && ` · ${birth.timeZone}`}</small>
       </>],
       [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
       [together(eras.shaka, eras.kali), together(integer.format(shakaYear), integer.format(kaliYear))],
+      [together(eras.ayana, eras.ritu), together(daily.ayanas[ayanaOf(sun.longitude)], daily.ritus[rituOf(details.lunarCalendar.month)])],
     ],
     [
       [together(copy.sunrise, copy.sunset), <>{riseSetTimes(riseSet.sunrise)} · {riseSetTimes(riseSet.sunset)}</>],

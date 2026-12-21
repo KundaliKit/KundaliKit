@@ -14,6 +14,7 @@ import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
+import { localizeDigits } from '../shared/digits.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
@@ -104,7 +105,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
     const wall = local.toPlainDateTime()
     const earlier = wall.toZonedDateTime(zone, { disambiguation: 'earlier' })
     const later = wall.toZonedDateTime(zone, { disambiguation: 'later' })
-    return `${formatDateParts(local, dateFormat, locale)} · ${clockTime(local, true)}${earlier.offset !== later.offset ? ` (${local.offset})` : ''}`
+    return `${formatDateParts(local, dateFormat, locale)} · ${clockTime(local, true)}${earlier.offset !== later.offset ? ` (${localizeDigits(local.offset, locale)})` : ''}`
   }
 
   const fullDate = date.toLocaleString(locale, { weekday: 'long', month: 'long', day: 'numeric' })

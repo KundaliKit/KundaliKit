@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
-import { elapsedVighatis, instantFromGhatis, splitVedicTime, splitVighatis } from '../src/astro/ghati-time.ts'
+import { convertGhatiReading, elapsedVighatis, instantFromGhatis, splitVedicTime, splitVighatis } from '../src/astro/ghati-time.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays } from '../src/astro/geometric-sunrise.ts'
 
 test('ghati and vighati convert to 24-minute and 24-second intervals', () => {
@@ -51,6 +51,23 @@ test('before-dawn times use the preceding sunrise and reverse conversion can cro
   assert.ok(precedingSunrise)
   assert.ok(Math.abs(precedingSunrise.getTime() - sunrise.getTime()) < 1000)
   assert.deepEqual(splitVighatis(Math.round(elapsedVighatis(instant, precedingSunrise))), { ghati: 50, vighati: 0 })
+})
+
+test('a reading at or past the next sunrise is rejected', () => {
+  const location = { latitude: 12.97, longitude: 77.59, timeZone: 'Asia/Kolkata' }
+  const [sunrise] = geometricSunrisesOnDate(Temporal.PlainDate.from('2026-12-19'), location)
+  assert.ok(sunrise)
+  const nextSunrise = searchGeometricSunrise(new Date(sunrise.getTime() + 1000), new Observer(location.latitude, location.longitude, 0), 2)
+  assert.ok(nextSunrise)
+  const dayLength = nextSunrise.getTime() - sunrise.getTime()
+  assert.deepEqual(convertGhatiReading(sunrise, nextSunrise, '65', '0'), { error: 'afterNextSunrise', dayLength })
+  // In late December each sunrise is a little later, so the day lasts just over 60 ghati.
+  assert.ok(dayLength > 60 * 1_440_000 && dayLength < 60 * 1_440_000 + 60_000)
+  assert.ok('instant' in convertGhatiReading(sunrise, nextSunrise, '60', '0'))
+  assert.deepEqual(convertGhatiReading(sunrise, nextSunrise, '60', '3'), { error: 'afterNextSunrise', dayLength })
+  assert.deepEqual(convertGhatiReading(sunrise, nextSunrise, '1', '60'), { error: 'invalidGhati' })
+  const last = convertGhatiReading(sunrise, nextSunrise, '59', '50')
+  assert.ok('instant' in last && last.instant < nextSunrise)
 })
 
 test('a skipped civil date has no geometric sunrise', () => {

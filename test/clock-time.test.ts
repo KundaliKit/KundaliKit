@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
 import { clockHourFields, clockInputTime, formatClockTime, readClockHour } from '../src/shared/clockTime.ts'
+import { localizeDigits } from '../src/shared/digits.ts'
+import { formatCivilTime } from '../src/shared/horizonTime.ts'
 
 test('switching the input format preserves each hour, including noon and midnight', () => {
   for (const format of ['12h', '24h'] as const) {
@@ -28,4 +30,20 @@ test('clock display uses the selected cycle and numeral system', () => {
   assert.equal(formatClockTime(time, 'en-US', '24h', 'medium'), '00:05:07')
   assert.equal(formatClockTime(time, 'kn-IN-u-nu-knda', '24h'), '೦೦:೦೫')
   assert.match(formatClockTime(time, 'hi-IN-u-nu-deva', '12h'), /१२:०५/)
+})
+
+test('fixed texts follow the selected digits', () => {
+  assert.equal(localizeDigits('UTC+05:30', 'kn-IN-u-nu-knda'), 'UTC+೦೫:೩೦')
+  assert.equal(localizeDigits('UTC-04:00', 'hi-IN-u-nu-deva'), 'UTC-०४:००')
+  assert.equal(localizeDigits('06:00', 'en-IN-u-nu-latn'), '06:00')
+  assert.equal(localizeDigits('0.4 seconds', 'hi-IN-u-nu-deva'), '०.४ seconds')
+})
+
+test('a Dasha boundary in the repeated hour carries its UTC offset', () => {
+  const zone = 'America/New_York'
+  const first = Temporal.ZonedDateTime.from('2026-11-01T01:30-04:00[America/New_York]').epochMilliseconds
+  const second = Temporal.ZonedDateTime.from('2026-11-01T01:30-05:00[America/New_York]').epochMilliseconds
+  assert.equal(formatCivilTime(first, zone, 'en', '24h', false, 'short'), '01:30 (-04:00)')
+  assert.equal(formatCivilTime(second, zone, 'en', '24h', false, 'short'), '01:30 (-05:00)')
+  assert.equal(formatCivilTime(second + 3_600_000, zone, 'en', '24h', false, 'short'), '02:30')
 })
