@@ -10,6 +10,8 @@
   --band-1-ink: light-dark(#5c1512, #ffe0dd);
   --band-2: light-dark(#b92f2f, #f08584);
   --band-2-ink: light-dark(#fff, #0b0b0b);
+  /* Replaced with the header's measured height once mounted. */
+  --outlook-top: var(--header-height);
   min-width: 0;
 }
 .outlook .band2 { --fill: var(--band2); --fill-ink: var(--band2-ink); }
@@ -20,15 +22,27 @@
 
 .outlook-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 24px; }
 .outlook-head:first-child { margin-top: 0; }
-.outlook-head :is(h3, h4) { margin: 0; }
-.outlook > h4 { margin: 20px 0 6px; }
-/* Heads the two parts: everything about twelve months, then everything about one. */
-.outlook-group { margin-top: 32px; padding: 10px 12px; border-top: 4px solid var(--accent); border-radius: var(--radius); background: var(--surface-muted); }
-.outlook-group h3 { margin: 0; }
-.outlook-group p { margin: 2px 0 0; font-size: .85rem; color: var(--muted); }
-.outlook-group + .outlook-range { margin-top: 12px; }
-.outlook-stepper { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 12px 0; }
-.outlook-stepper strong { min-width: 9rem; text-align: center; }
+.outlook-head :is(h3, h6) { margin: 0; }
+.outlook :is(h5, h6) { margin: 0; color: var(--ink); font-size: .98rem; font-weight: 650; line-height: 1.4; }
+.outlook-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The margin keeps a section clear of the sticky page header, and of the month bar, when scrolled to. */
+.outlook-section { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); scroll-margin-top: calc(var(--outlook-top) + 8px); }
+.outlook-section .outlook-section { scroll-margin-top: calc(var(--outlook-top) + 64px); }
+.outlook .outlook-section-title { margin: 0; }
+.outlook-section-title button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; border-radius: var(--radius); background: var(--surface-muted); color: var(--ink); font-weight: 700; text-align: start; }
+.outlook-section-title button::before { content: '▸'; width: 1em; color: var(--muted); }
+.outlook-section-title button[aria-expanded='true'] { border-radius: var(--radius) var(--radius) 0 0; }
+.outlook-section-title button[aria-expanded='true']::before { content: '▾'; }
+.outlook-section-title button:hover { background: var(--accent-soft); }
+.outlook-section-body { padding: 14px; border-top: 1px solid var(--line); }
+.outlook-section-body > :is(h5, h6) { margin: 20px 0 6px; }
+.outlook-section-body > .outlook-head { margin: 20px 0 0; }
+/* Stays in view while the month's reading, sky and reasons are scrolled. */
+.outlook-month-bar { position: sticky; top: var(--outlook-top); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: -6px 0 12px; padding: 8px 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+.outlook-month-bar strong { min-width: 9rem; font-size: 1.15rem; text-align: center; }
+/* On a short screen, such as a phone on its side, a second fixed bar would hide too much of the page. */
+@media (max-height: 500px) { .outlook-month-bar { position: static; } }
+.outlook-sky-view { width: fit-content; margin: 0 auto 12px; }
 .outlook-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 12px 0; padding: 0; list-style: none; }
 .outlook-layers li { position: relative; display: grid; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-muted); font-size: .85rem; line-height: 1.35; }
 .outlook-layers li + li::before { content: '+'; position: absolute; left: -11px; top: 50%; translate: 0 -50%; color: var(--muted); }
@@ -36,13 +50,18 @@
 .outlook-range { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .outlook-options { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; border: 1px solid var(--line); border-radius: var(--radius); font-size: .88rem; }
 .outlook-options label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-.outlook-options input { width: auto; min-height: 0; }
+.outlook-options input { width: auto; block-size: auto; min-height: 0; }
 
-.outlook-scroll { overflow-x: auto; max-width: 100%; }
-.outlook-map { width: 100%; min-width: 600px; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: .8rem; }
+/* The padding stops a focused month hiding under the sticky row names. */
+.outlook-scroll { overflow-x: auto; max-width: 100%; scroll-padding-inline-start: 96px; }
+.outlook-month-bar ~ * :is(button, select, summary, [tabindex]) { scroll-margin-top: calc(var(--outlook-top) + 64px); }
+/* 700px leaves each month wide enough for short Kannada and Hindi month names. */
+.outlook-map { width: 100%; min-width: 700px; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: .8rem; }
 .outlook-map th, .outlook-map td { padding: 0; border: 0; background: none; }
 .outlook-map thead td, .outlook-map tbody th { width: 92px; }
-.outlook-map tbody th { position: static; text-align: start; font-weight: 600; box-shadow: none; white-space: normal; line-height: 1.25; }
+.outlook-map tbody th { text-align: start; font-weight: 600; box-shadow: none; white-space: normal; line-height: 1.25; }
+/* Row names stay in view while the months scroll sideways. */
+.outlook-map thead td, .outlook-map tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface); }
 .outlook-map thead button { width: 100%; padding: 2px 0; white-space: normal; line-height: 1.2; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: .75rem; }
 .outlook-map thead button[aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
 .outlook-cell {
@@ -65,20 +84,21 @@
 
 .outlook-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; background: var(--fill); color: var(--fill-ink); font-size: .78rem; font-weight: 650; white-space: nowrap; }
 
-.outlook-reading { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-top: 6px solid var(--fill); border-radius: var(--radius); }
-.outlook-reading h4 { margin: 16px 0 6px; }
+.outlook-reading { padding: 16px; border: 1px solid var(--line); border-top: 6px solid var(--fill); border-radius: var(--radius); }
+.outlook-reading h5 { margin: 16px 0 6px; }
 .outlook-reading ul { margin: 0; padding: 0; list-style: none; }
-.outlook-month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.outlook-month-nav h3 { margin: 0; text-align: center; }
 .outlook-step { flex: none; min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--control); color: var(--ink); font-size: 1.2rem; }
-.outlook-headline { margin: 8px 0 4px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.3; }
+.outlook-headline { margin: 0 0 4px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.3; }
 .outlook-flag { margin-top: 8px; padding: 6px 10px; border-inline-start: 4px solid var(--warning); background: var(--surface-muted); }
 .outlook-advice { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 20px; }
 .outlook-advice li { display: grid; gap: 1px; margin-bottom: 8px; font-size: .9rem; line-height: 1.35; }
 .outlook-advice button { justify-self: start; padding: 0; border: 0; border-bottom: 1px dashed var(--control-line); background: none; color: var(--ink); font-weight: 700; }
-.outlook-advice button[aria-pressed='true'] { color: var(--accent); border-bottom-style: solid; }
+.outlook-advice button:hover { color: var(--accent); border-bottom-style: solid; }
+/* A larger touch area than the underlined word. */
+.outlook-advice button { position: relative; }
+.outlook-advice button::after { content: ''; position: absolute; inset: -9px -8px; }
 .outlook-steady { font-size: .9rem; color: var(--muted); }
-.outlook-reading .outlook-drivers { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 12px; }
+.outlook-drivers { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 12px; }
 .outlook-drivers li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 2px 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .88rem; line-height: 1.35; }
 .outlook-effect { font-weight: 700; color: light-dark(#1c5fb0, #8cc0f5); }
 .outlook-drivers li[data-effect='-1'] .outlook-effect { color: light-dark(#b92f2f, #ffa3a2); }
@@ -107,7 +127,7 @@
 .outlook-wheel .outlook-chip .outlook-retrograde { fill: var(--ink); font-size: 10px; }
 .outlook-chip[aria-pressed='true'] circle { stroke: var(--ink); stroke-width: 2.5; }
 .outlook-planet { min-width: 0; font-size: .9rem; }
-.outlook-planet h4 small { color: var(--muted); font-weight: 500; }
+.outlook-planet h6 small { color: var(--muted); font-weight: 500; }
 .outlook-planet p { margin-top: 6px; }
 .outlook-kundali { max-width: 340px; margin: 12px auto 0; }
 
@@ -141,9 +161,11 @@ summary.outlook-node::-webkit-details-marker { display: none; }
 summary.outlook-node strong::before { content: '▸'; display: inline-block; width: 1.1em; color: var(--muted); }
 details[open] > summary.outlook-node strong::before { content: '▾'; }
 
-.outlook-tracks { min-width: 600px; font-size: .78rem; }
-.outlook-track { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 2px; margin-bottom: 3px; }
-.outlook-track > span { font-weight: 600; }
+.outlook-tracks { min-width: 700px; font-size: .78rem; }
+/* Flex rather than grid, so the sticky planet name can travel across its whole row. */
+.outlook-track { display: flex; gap: 2px; margin-bottom: 3px; }
+.outlook-track > span { position: sticky; inset-inline-start: 0; z-index: 1; display: flex; flex: 0 0 92px; align-items: center; background: var(--surface); font-weight: 600; }
+.outlook-track > :is(div, ul) { flex: 1; min-width: 0; }
 .outlook-track > :is(div, ul) { position: relative; height: 24px; margin: 0; padding: 0; list-style: none; }
 /* Long month names (Kannada, Devanagari) wrap above the year instead of running into each other. */
 .outlook-track-months > div { height: 2.6em; }
@@ -154,12 +176,29 @@ details[open] > summary.outlook-node strong::before { content: '▾'; }
 .outlook-track li i { margin-inline-end: 2px; font-style: normal; font-size: .75em; }
 .outlook-track li.retrograde { background-image: repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--fill-ink) 18%, transparent) 6px 8px); }
 
-.outlook-method { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.outlook-method { margin: 0; padding-inline-start: 20px; }
 .outlook-method li { margin-bottom: 4px; font-size: .87rem; }
 
 @media (max-width: 560px) {
+  /* Phones: less padding at each level of nesting, so the text keeps its width. */
+  .outlook { margin-inline: -6px; }
+  .outlook > .outlook-head { padding-inline: 6px; }
+  .outlook-section-body { padding: 10px 6px; }
+  .outlook-section-body .outlook-section-body { padding: 8px 4px; }
+  .outlook-reading { padding: 12px 8px; }
+  .outlook-scroll { scroll-padding-inline-start: 104px; }
+  .outlook-map thead td, .outlook-map tbody th { width: 100px; }
+  .outlook-map tbody th { font-size: .72rem; overflow-wrap: anywhere; }
+  .outlook-map thead button { font-size: .68rem; }
+  .outlook-track > span { flex-basis: 80px; }
+  .outlook-range > strong { order: -1; width: 100%; text-align: center; }
+  .outlook-range > button { flex: 1; padding-inline: 6px; }
+  .outlook-range > * { text-wrap: balance; }
+  /* The nested chart is too narrow for full sign names, so it uses the chart's short ones. */
+  .outlook-kundali .chart-sign-full { display: none; }
+  .outlook-kundali .chart-sign-short { display: inline; }
   .outlook-layers { grid-template-columns: 1fr; }
-  .outlook-reading .outlook-drivers { grid-template-columns: max-content minmax(0, 1fr); }
+  .outlook-drivers { grid-template-columns: max-content minmax(0, 1fr); }
   .outlook-drivers li > span:last-child { grid-column: 1 / -1; }
 }
 

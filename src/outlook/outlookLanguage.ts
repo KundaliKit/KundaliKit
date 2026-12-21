@@ -37,7 +37,7 @@ const en = {
     growth: ['travel, meet teachers or deepen a practice', 'double-check travel plans and expenses'],
   } as Record<LifeArea, [string, string]>,
   starKey: 'Saturn and Jupiter both touch this area’s main house',
-  yearMap: 'Year at a glance', yearHint: 'Select a month, or one life area in a month.',
+  yearMap: 'Year at a glance', yearHint: 'Select a month to read it, or a life area to see why.',
   levels: { maha: 'Mahadasha', bhukti: 'Bhukti', pratyantar: 'Pratyantar' } as Record<PeriodLevel, string>,
   goodFor: 'Favourable for', careFor: 'Go carefully with', steady: 'Steady', none: 'Nothing stands out',
   driving: 'What is driving this', helps: 'helps', holds: 'holds back', neutral: 'neutral',
@@ -54,7 +54,7 @@ const en = {
   sadeSati: (phase: string) => `Sade Sati is running: phase ${phase} of 3`,
   sky: 'The sky this month', wheelHint: 'Your birth Moon sign is at the top. Houses count clockwise from it. Outer planets are now, inner ones are at birth.',
   wheelKey: 'Dashed lines are the selected planet’s aspects. A dashed outline is its Vedha (obstruction) house.',
-  wheel: 'Wheel', chart: 'Kundali', play: 'Play the year', pause: 'Pause',
+  wheel: 'Wheel', chart: 'Kundali',
   birthPlanet: 'At birth', transitChart: 'Transit chart, houses from your birth Lagna', ascShort: 'Lg',
   previousMonth: 'Previous month', nextMonth: 'Next month',
   fromMoon: (house: number, format: Format) => `${ordinal(house, format)} from Moon`,
@@ -87,7 +87,7 @@ const en = {
   tracks: 'Planet tracks', tracksHint: 'Each column is the planet on the 1st of that month: the colour is how it reads and the number is its house from your Moon. Stripes mark retrograde motion.',
   include: 'Include in the score',
   options: { promise: 'Birth chart', period: 'Dasha', transit: 'Transits', vedha: 'Vedha', ashtakavarga: 'Ashtakavarga' } as Record<keyof OutlookOptions, string>,
-  method: 'How this is worked out',
+  sections: { month: 'Month reading', sky: 'Sky', why: 'Why?', about: 'How it works' },
   methodPoints: [
     'Birth chart: which house lordships help or harm (Brihat Parashara Hora Shastra), with its friendships and aspects. The points for placement, dignity and combustion are this app’s own. Sarvashtakavarga adds house strength.',
     'Dasha: Vimshottari Mahadasha, Bhukti and Pratyantar lords, what each rules, occupies or aspects for a life area, and where it sits from the lord above it.',
@@ -97,9 +97,8 @@ const en = {
     'Each month is read at noon on its 1st, in the birthplace time zone. A planet or period that changes later counts from the next month. The Moon’s Vedha is left out because the Moon changes sign every two days.',
     'This is traditional guidance, not medical, financial or legal advice.',
   ],
-  wholeYear: 'The whole year', wholeYearHint: 'This part compares 12 months side by side.',
-  oneMonth: 'One month', oneMonthHint: 'The reading, sky chart and reasons below are for this month only. Select another in the year table above.',
   expandAll: 'Expand all', collapseAll: 'Collapse all',
+  expandBranches: 'Expand branches', collapseBranches: 'Collapse branches',
 }
 
 export type OutlookCopy = typeof en
@@ -123,7 +122,7 @@ const hi: OutlookCopy = {
     growth: ['यात्रा करें, गुरुजनों से मिलें या साधना बढ़ाएँ', 'यात्रा की योजना और खर्च दोबारा जाँचें'],
   },
   starKey: 'शनि और गुरु दोनों इस क्षेत्र के मुख्य भाव को प्रभावित करते हैं',
-  yearMap: 'पूरे वर्ष पर एक नज़र', yearHint: 'कोई महीना, या महीने में कोई जीवन क्षेत्र चुनें।',
+  yearMap: 'पूरे वर्ष पर एक नज़र', yearHint: 'महीने का फल पढ़ने के लिए महीना चुनें, या कारण देखने के लिए कोई जीवन क्षेत्र।',
   levels: { maha: 'महादशा', bhukti: 'भुक्ति', pratyantar: 'प्रत्यंतर' },
   goodFor: 'इनके लिए अनुकूल', careFor: 'इनमें सावधानी', steady: 'सामान्य', none: 'कुछ विशेष नहीं',
   driving: 'इसके पीछे कारण', helps: 'सहायक', holds: 'बाधक', neutral: 'तटस्थ',
@@ -140,7 +139,7 @@ const hi: OutlookCopy = {
   sadeSati: phase => `साढ़े साती चल रही है: 3 में से चरण ${phase}`,
   sky: 'इस महीने का आकाश', wheelHint: 'आपकी जन्म राशि सबसे ऊपर है और भाव घड़ी की दिशा में गिने जाते हैं। बाहरी ग्रह अभी के हैं, भीतरी जन्म के।',
   wheelKey: 'टूटी रेखाएँ चुने हुए ग्रह की दृष्टि हैं। टूटी सीमा उसका वेध भाव है।',
-  wheel: 'चक्र', chart: 'कुंडली', play: 'वर्ष चलाएँ', pause: 'रोकें',
+  wheel: 'चक्र', chart: 'कुंडली',
   birthPlanet: 'जन्म के समय', transitChart: 'गोचर कुंडली, जन्म लग्न से भाव', ascShort: 'ल',
   previousMonth: 'पिछला महीना', nextMonth: 'अगला महीना',
   fromMoon: (house, format) => `चंद्र से ${hindiOrdinal(house, format)}`,
@@ -172,7 +171,7 @@ const hi: OutlookCopy = {
   tracks: 'ग्रहों की राह', tracksHint: 'हर स्तंभ उस महीने की 1 तारीख का ग्रह है: रंग उसका फल और अंक चंद्र से भाव है। धारियाँ वक्री गति दर्शाती हैं।',
   include: 'गणना में शामिल करें',
   options: { promise: 'जन्म कुंडली', period: 'दशा', transit: 'गोचर', vedha: 'वेध', ashtakavarga: 'अष्टकवर्ग' },
-  method: 'गणना कैसे होती है',
+  sections: { month: 'महीने का फल', sky: 'आकाश', why: 'क्यों?', about: 'विधि' },
   methodPoints: [
     'जन्म कुंडली: कौन-सा भावाधिपत्य शुभ या अशुभ है, मैत्री और दृष्टि (बृहत् पाराशर होरा शास्त्र)। स्थिति, बल और अस्त के अंक इस ऐप के अपने हैं। सर्वाष्टकवर्ग से भाव बल।',
     'दशा: विंशोत्तरी महादशा, भुक्ति और प्रत्यंतर स्वामी किसी जीवन क्षेत्र के किस भाव के स्वामी हैं, कहाँ स्थित हैं या देखते हैं, और अपने ऊपर के स्वामी से कहाँ हैं।',
@@ -182,9 +181,8 @@ const hi: OutlookCopy = {
     'हर महीना उसकी 1 तारीख की दोपहर से पढ़ा जाता है (जन्म स्थान का समय क्षेत्र)। बाद में बदलने वाला ग्रह या दशा अगले महीने से गिनी जाती है। चंद्र हर दो दिन में राशि बदलता है, इसलिए उसका वेध छोड़ा गया है।',
     'यह पारंपरिक मार्गदर्शन है, चिकित्सा, वित्तीय या कानूनी सलाह नहीं।',
   ],
-  wholeYear: 'पूरा वर्ष', wholeYearHint: 'इस भाग में 12 महीनों की साथ-साथ तुलना है।',
-  oneMonth: 'एक महीना', oneMonthHint: 'नीचे दिया फल, आकाश चक्र और कारण केवल इसी महीने के हैं। दूसरा महीना ऊपर की वार्षिक तालिका से चुनें।',
   expandAll: 'सब खोलें', collapseAll: 'सब बंद करें',
+  expandBranches: 'शाखाएँ खोलें', collapseBranches: 'शाखाएँ बंद करें',
 }
 
 const kn: OutlookCopy = {
@@ -206,7 +204,7 @@ const kn: OutlookCopy = {
     growth: ['ಪ್ರಯಾಣಿಸಿ, ಗುರುಗಳನ್ನು ಭೇಟಿಯಾಗಿ ಅಥವಾ ಸಾಧನೆ ಹೆಚ್ಚಿಸಿ', 'ಪ್ರಯಾಣ ಯೋಜನೆ ಮತ್ತು ಖರ್ಚು ಮರುಪರಿಶೀಲಿಸಿ'],
   },
   starKey: 'ಶನಿ ಮತ್ತು ಗುರು ಇಬ್ಬರೂ ಈ ಕ್ಷೇತ್ರದ ಮುಖ್ಯ ಮನೆಯನ್ನು ಪ್ರಭಾವಿಸುತ್ತಾರೆ',
-  yearMap: 'ವರ್ಷದ ಒಂದು ನೋಟ', yearHint: 'ಒಂದು ತಿಂಗಳು, ಅಥವಾ ತಿಂಗಳಲ್ಲಿ ಒಂದು ಜೀವನ ಕ್ಷೇತ್ರ ಆರಿಸಿ.',
+  yearMap: 'ವರ್ಷದ ಒಂದು ನೋಟ', yearHint: 'ಫಲ ಓದಲು ತಿಂಗಳನ್ನು, ಕಾರಣ ನೋಡಲು ಜೀವನ ಕ್ಷೇತ್ರವನ್ನು ಆರಿಸಿ.',
   levels: { maha: 'ಮಹಾದಶೆ', bhukti: 'ಭುಕ್ತಿ', pratyantar: 'ಪ್ರತ್ಯಂತರ' },
   goodFor: 'ಇವಕ್ಕೆ ಅನುಕೂಲ', careFor: 'ಇವುಗಳಲ್ಲಿ ಎಚ್ಚರ', steady: 'ಸಾಧಾರಣ', none: 'ವಿಶೇಷವೇನಿಲ್ಲ',
   driving: 'ಇದಕ್ಕೆ ಕಾರಣ', helps: 'ಸಹಾಯಕ', holds: 'ಅಡ್ಡಿ', neutral: 'ತಟಸ್ಥ',
@@ -223,7 +221,7 @@ const kn: OutlookCopy = {
   sadeSati: phase => `ಸಾಡೇಸಾತಿ ನಡೆಯುತ್ತಿದೆ: 3ರಲ್ಲಿ ಹಂತ ${phase}`,
   sky: 'ಈ ತಿಂಗಳ ಆಕಾಶ', wheelHint: 'ನಿಮ್ಮ ಜನ್ಮ ರಾಶಿ ಮೇಲಿದೆ; ಮನೆಗಳನ್ನು ಪ್ರದಕ್ಷಿಣವಾಗಿ ಎಣಿಸಲಾಗಿದೆ. ಹೊರಗಿನ ಗ್ರಹಗಳು ಈಗಿನವು, ಒಳಗಿನವು ಜನ್ಮಕಾಲದವು.',
   wheelKey: 'ತುಂಡು ರೇಖೆಗಳು ಆಯ್ದ ಗ್ರಹದ ದೃಷ್ಟಿ. ತುಂಡು ಅಂಚು ಅದರ ವೇಧೆ ಸ್ಥಾನ.',
-  wheel: 'ಚಕ್ರ', chart: 'ಕುಂಡಲಿ', play: 'ವರ್ಷ ಚಲಿಸಿ', pause: 'ನಿಲ್ಲಿಸಿ',
+  wheel: 'ಚಕ್ರ', chart: 'ಕುಂಡಲಿ',
   birthPlanet: 'ಜನ್ಮಕಾಲದಲ್ಲಿ', transitChart: 'ಗೋಚಾರ ಕುಂಡಲಿ, ಜನ್ಮ ಲಗ್ನದಿಂದ ಮನೆಗಳು', ascShort: 'ಲ',
   previousMonth: 'ಹಿಂದಿನ ತಿಂಗಳು', nextMonth: 'ಮುಂದಿನ ತಿಂಗಳು',
   fromMoon: (house, format) => `ಚಂದ್ರನಿಂದ ${format(house)}ನೇ`,
@@ -255,7 +253,7 @@ const kn: OutlookCopy = {
   tracks: 'ಗ್ರಹಗಳ ಪಥ', tracksHint: 'ಪ್ರತಿ ಕಂಬವೂ ಆ ತಿಂಗಳ 1ನೇ ತಾರೀಖಿನ ಗ್ರಹಸ್ಥಿತಿ: ಬಣ್ಣ ಅದರ ಫಲ, ಅಂಕಿ ಚಂದ್ರನಿಂದ ಮನೆ. ಪಟ್ಟೆಗಳು ವಕ್ರಗತಿ.',
   include: 'ಲೆಕ್ಕದಲ್ಲಿ ಸೇರಿಸಿ',
   options: { promise: 'ಜನ್ಮ ಕುಂಡಲಿ', period: 'ದಶೆ', transit: 'ಗೋಚಾರ', vedha: 'ವೇಧೆ', ashtakavarga: 'ಅಷ್ಟಕವರ್ಗ' },
-  method: 'ಲೆಕ್ಕ ಹೇಗೆ',
+  sections: { month: 'ತಿಂಗಳ ಫಲ', sky: 'ಆಕಾಶ', why: 'ಏಕೆ?', about: 'ವಿಧಾನ' },
   methodPoints: [
     'ಜನ್ಮ ಕುಂಡಲಿ: ಯಾವ ಭಾವಾಧಿಪತ್ಯ ಶುಭ ಅಥವಾ ಅಶುಭ, ಮೈತ್ರಿ ಮತ್ತು ದೃಷ್ಟಿ (ಬೃಹತ್ ಪರಾಶರ ಹೋರಾ ಶಾಸ್ತ್ರ). ಸ್ಥಿತಿ, ಬಲ ಮತ್ತು ಅಸ್ತದ ಅಂಕಗಳು ಈ ಆ್ಯಪ್‌ನವು. ಸರ್ವಾಷ್ಟಕವರ್ಗದಿಂದ ಭಾವ ಬಲ.',
     'ದಶೆ: ವಿಂಶೋತ್ತರಿ ಮಹಾದಶೆ, ಭುಕ್ತಿ ಮತ್ತು ಪ್ರತ್ಯಂತರ ಅಧಿಪತಿಗಳು ಜೀವನ ಕ್ಷೇತ್ರದ ಯಾವ ಮನೆಯನ್ನು ಆಳುತ್ತಾರೆ, ಅಲ್ಲಿದ್ದಾರೆ ಅಥವಾ ನೋಡುತ್ತಾರೆ, ಮತ್ತು ಮೇಲಿನ ಅಧಿಪತಿಯಿಂದ ಎಲ್ಲಿದ್ದಾರೆ.',
@@ -265,9 +263,8 @@ const kn: OutlookCopy = {
     'ಪ್ರತಿ ತಿಂಗಳನ್ನು ಅದರ 1ನೇ ತಾರೀಖಿನ ಮಧ್ಯಾಹ್ನದಿಂದ ಓದಲಾಗುತ್ತದೆ (ಜನ್ಮಸ್ಥಳದ ಕಾಲವಲಯ). ನಂತರ ಬದಲಾಗುವ ಗ್ರಹ ಅಥವಾ ದಶೆ ಮುಂದಿನ ತಿಂಗಳಿಂದ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತದೆ. ಚಂದ್ರ ಎರಡು ದಿನಕ್ಕೊಮ್ಮೆ ರಾಶಿ ಬದಲಿಸುವುದರಿಂದ ಅದರ ವೇಧೆ ಬಿಡಲಾಗಿದೆ.',
     'ಇದು ಸಾಂಪ್ರದಾಯಿಕ ಮಾರ್ಗದರ್ಶನ; ವೈದ್ಯಕೀಯ, ಆರ್ಥಿಕ ಅಥವಾ ಕಾನೂನು ಸಲಹೆಯಲ್ಲ.',
   ],
-  wholeYear: 'ಇಡೀ ವರ್ಷ', wholeYearHint: 'ಈ ಭಾಗವು 12 ತಿಂಗಳುಗಳನ್ನು ಅಕ್ಕಪಕ್ಕದಲ್ಲಿ ಹೋಲಿಸುತ್ತದೆ.',
-  oneMonth: 'ಒಂದು ತಿಂಗಳು', oneMonthHint: 'ಕೆಳಗಿನ ಫಲ, ಆಕಾಶ ಚಕ್ರ ಮತ್ತು ಕಾರಣಗಳು ಈ ತಿಂಗಳಿಗೆ ಮಾತ್ರ. ಬೇರೆ ತಿಂಗಳನ್ನು ಮೇಲಿನ ವಾರ್ಷಿಕ ಪಟ್ಟಿಯಲ್ಲಿ ಆರಿಸಿ.',
   expandAll: 'ಎಲ್ಲಾ ತೆರೆಯಿರಿ', collapseAll: 'ಎಲ್ಲಾ ಮುಚ್ಚಿರಿ',
+  expandBranches: 'ಕವಲುಗಳನ್ನು ತೆರೆಯಿರಿ', collapseBranches: 'ಕವಲುಗಳನ್ನು ಮುಚ್ಚಿರಿ',
 }
 
 export const outlookMessages: Record<Language, OutlookCopy> = { en, hi, kn }

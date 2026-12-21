@@ -1,10 +1,11 @@
+import { Temporal } from '@js-temporal/polyfill'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent, type SubmitEvent } from 'react'
 import { saveAppearance, type Appearance } from './settings/appearance.ts'
 import AppearanceControls from './settings/AppearanceControls.tsx'
 import CoordinatesInput from './calculator/CoordinatesInput.tsx'
 import ClockFields from './calculator/ClockFields.tsx'
 import DateInput from './calculator/DateInput.tsx'
-import { dateFormatPattern } from './shared/dateFormat.ts'
+import { dateFormatPattern, formatDateParts } from './shared/dateFormat.ts'
 import { readDailyLocation, type DailyLocationSelection } from './calculator/DailyLocationPanel.tsx'
 import { BirthInputError, currentLocalTime, suggestedTimeZone, type BirthErrorCode } from './astro/birth.ts'
 import { defaultAyanamsaMethod, isAyanamsaMethod, resolveAyanamsa, type CustomAyanamsa } from './astro/ayanamsa.ts'
@@ -13,7 +14,7 @@ import { languages, messages, type Language } from './shared/language.ts'
 import AppPage from './shared/AppPage.tsx'
 import { monitorAppUpdates, refreshForBuild, type AppAvailability } from './shared/appUpdates.ts'
 import InstallApp from './offline/InstallApp.tsx'
-import { clockHourFields, clockInputTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
+import { clockHourFields, clockInputTime, formatClockTime, readClockHour, type ClockDraft } from './shared/clockTime.ts'
 import { eclipseMessages } from './eclipses/eclipseLanguage.ts'
 import { ghatiMessages } from './ghati/ghatiLanguage.ts'
 import PlaceSearch from './calculator/PlaceSearch.tsx'
@@ -69,6 +70,8 @@ export default function App({ appearance }: { appearance: Appearance }) {
   const [error, setError] = useState<BirthErrorCode | 'calculation' | 'defaultPlace' | ''>('')
   const [generating, setGenerating] = useState(false)
   const [report, setReport] = useState<ReportData | null>(null)
+  // Wide screens fold the form away once there is a report; narrow ones always show it above.
+  const [formOpen, setFormOpen] = useState(false)
   const [availability, setAvailability] = useState<AppAvailability>({ offline: 'preparing', update: null })
   const headerRef = useRef<HTMLElement>(null)
   const reportRef = useRef<HTMLElement>(null)
@@ -109,6 +112,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
     place: selectedDailyPlace ?? emptyPlace, location: resolvedDailyLocation, places, onApply: changeDailyPlace,
   }
   const visibleReport = report?.mode === mode ? report : null
+  const formCollapsed = visibleReport !== null && !formOpen
   const suggestedZone = suggestedTimeZone(birth.latitude, birth.longitude)
   const loadingPage = <main className="shell app-page" role="status">{copy.working}</main>
 
@@ -125,10 +129,13 @@ export default function App({ appearance }: { appearance: Appearance }) {
     const target = reportRef.current
     if (!report || !target?.getClientRects().length) return
     target.focus({ preventScroll: true })
-    // Match the breakpoint where the report moves below the calculator.
-    if (window.matchMedia('(max-width: 920px)').matches) {
-      const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0
-      window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - headerHeight, behavior: 'instant' })
+    const headerHeight = headerRef.current?.getBoundingClientRect().height ?? 0
+    // Narrow screens go to the report. Wide ones keep the folded form in view,
+    // moving only when folding it has left the top of the report behind.
+    const narrow = window.matchMedia('(max-width: 920px)').matches
+    const view = narrow ? target : target.parentElement!
+    if (narrow || view.getBoundingClientRect().top < headerHeight) {
+      window.scrollTo({ top: window.scrollY + view.getBoundingClientRect().top - headerHeight, behavior: 'instant' })
     }
   }, [report])
 
@@ -250,7 +257,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
   async function generateNow() {
     if (generating) return
     const saved = selectedDailyPlace
-    if (!saved) { setError('defaultPlace'); return }
+    if (!saved) { setError('defaultPlace'); setFormOpen(true); return }
     setGenerating(true)
     setError('')
     try {
@@ -267,9 +274,11 @@ export default function App({ appearance }: { appearance: Appearance }) {
         ...clockHourFields(Number(current.hour), currentTimeFormat.current), minute: current.minute, second: '',
       } })
       setReport(next)
+      setFormOpen(false)
     } catch (failure) {
       if (!(failure instanceof BirthInputError)) console.error(failure)
       setError(failure instanceof BirthInputError ? failure.code : 'calculation')
+      setFormOpen(true)
     } finally { setGenerating(false) }
   }
 
@@ -286,6 +295,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
       const next = generateHoroscope({ ...input, method: resolveAyanamsa(method, customAyanamsas), time, place: place.trim(), name: name.trim(),
         father: father.trim(), mother: mother.trim(), gotra: gotra.trim() }, mode)
       setReport(next)
+      setFormOpen(false)
     } catch (failure) {
       if (!(failure instanceof BirthInputError)) console.error(failure)
       const code = failure instanceof BirthInputError ? failure.code : 'calculation'
@@ -381,76 +391,93 @@ export default function App({ appearance }: { appearance: Appearance }) {
       </Suspense>}
       <AppPage key={mode} title={copy.title}
         description={copy.intro} hidden={hiddenCalculator}>
-        <div className={`workspace${visibleReport ? "" : " workspace-empty"}`}>
-          <form className="panel birth-form" onSubmit={submit} noValidate autoComplete="off">
+        <div className="workspace">
+          <form className={`panel birth-form${formCollapsed ? ' collapsed' : ''}`} onSubmit={submit} onChange={() => setFormOpen(true)} noValidate autoComplete="off">
             <div className="form-heading"><h2>{copy.birthDetails}</h2>
-              <button className="button secondary" type="button" disabled={generating} onClick={generateNow}>{copy.currentTime}</button>
+              {visibleReport && <p className="form-summary">{[
+                visibleReport.input.name,
+                formatDateParts(Temporal.PlainDate.from(visibleReport.input.date), dateFormat, `${language}-IN-u-nu-${digits}`),
+                formatClockTime(Temporal.PlainTime.from(visibleReport.input.time), `${language}-IN-u-nu-${digits}`, timeFormat, visibleReport.input.time.length > 5 ? 'medium' : 'short'),
+                visibleReport.input.place,
+              ].filter(Boolean).join(' · ')}</p>}
+              <div className="form-actions">
+                <button className="button secondary" type="button" disabled={generating} onClick={generateNow}>{copy.currentTime}</button>
+                {visibleReport && <button className="button secondary form-toggle" type="button" aria-expanded={!formCollapsed} aria-controls="birth-fields"
+                  onClick={() => setFormOpen(open => !open)}>{formCollapsed ? copy.editDetails : copy.hideDetails}</button>}
+              </div>
             </div>
-            <div className="form-fields">
-              <div>
-                <label htmlFor="name">{copy.name} <small>({copy.optional})</small></label>
-                <input {...field('name')} lang={language} autoComplete="off" placeholder={copy.nameHint} maxLength={120} />
-              </div>
-
-              <div className="field-pair birth-when">
-                <div><label htmlFor="date">{copy.date} <small>({dateFormatPattern(dateFormat, `${language}`)})</small></label>
-                  <DateInput value={birth.date} format={dateFormat} locale={`${language}-IN-u-nu-${digits}`} invalid={error === 'date'} onChange={value => updateBirth('date', value)} />
+            <div className="form-fields" id="birth-fields">
+              {/* The columns only take shape on wide screens; elsewhere the fields stack in this order. */}
+              <div className="form-column">
+                <div>
+                  <label htmlFor="name">{copy.name} <small>({copy.optional})</small></label>
+                  <input {...field('name')} lang={language} autoComplete="off" placeholder={copy.nameHint} maxLength={120} />
                 </div>
-                <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
-                  <span className="field-label" id="time-label">{copy.time}</span>
-                  <ClockFields value={birth.clock} format={timeFormat} copy={copy} invalid={error === 'time'} onChange={clock => updateBirth('clock', clock)} />
-                  <p className="hint" id="time-hint">{formatDigits(timeFormat === '12h' ? copy.clock12Hint : copy.clockHint)}</p>
-                </div>
-              </div>
 
-              <fieldset className="location-fields">
-                <PlaceSearch placeName={birth.place} places={places} onNameChange={value => {
-                  setBirth(current => ({ ...current, place: value, latitude: '', longitude: '', timeZone: '' }))
-                  setError('')
-                }}
-                  onSelect={selectPlace} copy={copy} label={copy.place} />
-                <CoordinatesInput id="coordinates" latitude={birth.latitude} longitude={birth.longitude} copy={copy}
-                  invalid={error === 'coordinates'} onChange={coordinates => { setBirth(current => ({ ...current, ...coordinates })); setError('') }} />
-                <details className="disclosure timezone-details">
-                  <summary><span>{copy.timeZone} <small>({copy.optional})</small></span></summary>
-                  <label className="visually-hidden" htmlFor="timeZone">{copy.timeZone}</label>
-                  <input {...field('timeZone')} lang="en" placeholder={suggestedZone || copy.automatic} aria-describedby="time-zone-hint" autoCapitalize="none" spellCheck={false} />
-                  <p className="hint" id="time-zone-hint">{copy.timeZoneHint}</p>
-                </details>
-              </fieldset>
-
-              <div>
-                <label htmlFor="method">{copy.method}</label>
-                <select id="method" name="method" value={birth.method} onChange={(event) => updateBirth('method', event.target.value)}>
-                  <AyanamsaOptions copy={copy} customs={customAyanamsas} />
-                </select>
-              </div>
-              <details className="disclosure family-fields">
-                <summary><span>{copy.familyDetails} <small>({copy.optional})</small></span></summary>
-                <div className="field-pair">
-                  {familyFields.map((name) => <div key={name}>
-                    <label htmlFor={name}>{copy[name]}</label><input {...field(name)} lang={language} maxLength={120} />
-                  </div>)}
-                  <div>
-                    <label htmlFor="sex">{copy.sex}</label>
-                    <select id="sex" name="sex" value={birth.sex} onChange={(event) => {
-                      const { value } = event.target
-                      updateBirth('sex', value === 'male' || value === 'female' ? value : '')
-                    }}>
-                      <option value="">—</option><option value="male">{copy.male}</option><option value="female">{copy.female}</option>
-                    </select>
+                <div className="field-pair birth-when">
+                  <div><label htmlFor="date">{copy.date} <small>({dateFormatPattern(dateFormat, `${language}`)})</small></label>
+                    <DateInput value={birth.date} format={dateFormat} locale={`${language}-IN-u-nu-${digits}`} invalid={error === 'date'} onChange={value => updateBirth('date', value)} />
+                  </div>
+                  <div role="group" aria-labelledby="time-label" aria-describedby="time-hint">
+                    <span className="field-label" id="time-label">{copy.time}</span>
+                    <ClockFields value={birth.clock} format={timeFormat} copy={copy} invalid={error === 'time'} onChange={clock => updateBirth('clock', clock)} />
+                    <p className="hint" id="time-hint">{formatDigits(timeFormat === '12h' ? copy.clock12Hint : copy.clockHint)}</p>
                   </div>
                 </div>
-              </details>
-              {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href={withBackLink('#settings', pageHash)}>{copy.settings}</a></>
-                : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
-              <button className="button primary" type="submit" disabled={generating}>
-                {generating ? copy.working : copy.generate}
-                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 12h18m-7-7 7 7-7 7" />
-                </svg>
-              </button>
+              </div>
+
+              <div className="form-column">
+                <fieldset className="location-fields">
+                  <PlaceSearch placeName={birth.place} places={places} onNameChange={value => {
+                    setBirth(current => ({ ...current, place: value, latitude: '', longitude: '', timeZone: '' }))
+                    setError('')
+                  }}
+                    onSelect={selectPlace} copy={copy} label={copy.place} />
+                  <CoordinatesInput id="coordinates" latitude={birth.latitude} longitude={birth.longitude} copy={copy}
+                    invalid={error === 'coordinates'} onChange={coordinates => { setBirth(current => ({ ...current, ...coordinates })); setError('') }} />
+                  <details className="disclosure timezone-details">
+                    <summary><span>{copy.timeZone} <small>({copy.optional})</small></span></summary>
+                    <label className="visually-hidden" htmlFor="timeZone">{copy.timeZone}</label>
+                    <input {...field('timeZone')} lang="en" placeholder={suggestedZone || copy.automatic} aria-describedby="time-zone-hint" autoCapitalize="none" spellCheck={false} />
+                    <p className="hint" id="time-zone-hint">{copy.timeZoneHint}</p>
+                  </details>
+                </fieldset>
+              </div>
+
+              <div className="form-column">
+                <div>
+                  <label htmlFor="method">{copy.method}</label>
+                  <select id="method" name="method" value={birth.method} onChange={(event) => updateBirth('method', event.target.value)}>
+                    <AyanamsaOptions copy={copy} customs={customAyanamsas} />
+                  </select>
+                </div>
+                <details className="disclosure family-fields">
+                  <summary><span>{copy.familyDetails} <small>({copy.optional})</small></span></summary>
+                  <div className="field-pair">
+                    {familyFields.map((name) => <div key={name}>
+                      <label htmlFor={name}>{copy[name]}</label><input {...field(name)} lang={language} maxLength={120} />
+                    </div>)}
+                    <div>
+                      <label htmlFor="sex">{copy.sex}</label>
+                      <select id="sex" name="sex" value={birth.sex} onChange={(event) => {
+                        const { value } = event.target
+                        updateBirth('sex', value === 'male' || value === 'female' ? value : '')
+                      }}>
+                        <option value="">—</option><option value="male">{copy.male}</option><option value="female">{copy.female}</option>
+                      </select>
+                    </div>
+                  </div>
+                </details>
+                {error && <p role="alert" className="form-error">{error === 'defaultPlace' ? <>{copy.missingDefaultPlace} <a href={withBackLink('#settings', pageHash)}>{copy.settings}</a></>
+                  : error === 'timeZone' ? copy.error.timeZone : formatDigits(error === 'time' && timeFormat === '12h' ? copy.clock12Error : copy.error[error])}</p>}
+                <button className="button primary" type="submit" disabled={generating}>
+                  {generating ? copy.working : copy.generate}
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12h18m-7-7 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </form>
           {visibleReport && <Report key={`${visibleReport.mode}:${visibleReport.birth.instant.toISOString()}`} report={visibleReport}

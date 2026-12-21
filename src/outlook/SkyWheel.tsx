@@ -9,7 +9,6 @@ interface Props {
   planet: Graha
   onSelect: (planet: Graha) => void
   words: Words
-  announce: boolean
   /** Whether obstruction counts in the score, and so is drawn. */
   vedha: boolean
 }
@@ -42,7 +41,7 @@ const slots: [number, number][][] = [
 ]
 
 /** The month's sky around the birth Moon sign, with the birth planets on the inside. */
-export default function SkyWheel({ outlook, month, planet, onSelect, words, announce, vedha }: Props) {
+export default function SkyWheel({ outlook, month, planet, onSelect, words, vedha }: Props) {
   const { copy, number } = words
   const { moonSign, ascendantSign, natal } = outlook
   const angleOfSign = (sign: number) => (houseFrom(sign, moonSign) - 1) * 30
@@ -121,8 +120,8 @@ export default function SkyWheel({ outlook, month, planet, onSelect, words, anno
           .flatMap(level => month.periods.filter(item => item.level === level).map(item => words.words.planets[item.id])).join(' – ')}</text>
       </>}
     </svg>
-    <div className="outlook-planet" aria-live={announce ? 'polite' : 'off'}>
-      <h4>{words.words.planets[planet]} <small>{copy.themes[planet]}</small></h4>
+    <div className="outlook-planet" aria-live="polite">
+      <h6>{words.words.planets[planet]} <small>{copy.themes[planet]}</small></h6>
       <p><Pill band={factorBand(factor.value)} words={words} /></p>
       <p>{words.words.signs[position.sign]} · {copy.fromMoon(house, number)} · {copy.fromLagna(houseFrom(position.sign, ascendantSign), number)}</p>
       <Reasons reasons={factor.reasons} words={words} />
