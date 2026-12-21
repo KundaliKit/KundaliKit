@@ -25,8 +25,8 @@ test('reads and saves settings using the current storage keys', () => {
     writeStoredValue('appearance', JSON.stringify({ palette: 'slate', mode: 'system' }))
     assert.deepEqual(readAppearance(), { palette: 'slate', mode: 'system' })
     assert.equal(readDefaultLanguage(), 'en')
-    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
-    for (const method of ['true-lahiri', 'raman']) {
+    assert.equal(readDefaultAyanamsa(), 'lahiri')
+    for (const method of ['lahiri', 'true-lahiri', 'raman']) {
       values.set('kundali-kit-default-ayanamsa', method)
       assert.equal(readDefaultAyanamsa(), method)
     }
@@ -35,18 +35,13 @@ test('reads and saves settings using the current storage keys', () => {
     saveDefaultAyanamsa(custom.id)
     assert.deepEqual(readCustomAyanamsas(), [custom])
     assert.equal(readDefaultAyanamsa(), custom.id)
-    values.set('kundali-kit-default-ayanamsa', 'lahiri')
-    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
-    assert.equal(values.get('kundali-kit-default-ayanamsa'), 'true-lahiri')
-    writeStoredValue('custom-ayanamsas', JSON.stringify([{ ...custom, base: 'lahiri' }]))
-    saveDefaultAyanamsa(custom.id)
-    const migrated = [{ ...custom, base: 'true-lahiri' }]
-    assert.deepEqual(readCustomAyanamsas(), migrated)
-    assert.deepEqual(JSON.parse(readStoredValue('custom-ayanamsas')!), migrated)
-    assert.equal(readDefaultAyanamsa(), custom.id)
+    for (const base of ['lahiri', 'true-lahiri'] as const) {
+      saveCustomAyanamsas([{ ...custom, base }])
+      assert.deepEqual(readCustomAyanamsas(), [{ ...custom, base }])
+    }
     writeStoredValue('custom-ayanamsas', JSON.stringify([null, { ...custom, base: 'unknown' }, { ...custom, correctionArcseconds: 1_296_000 }]))
     assert.deepEqual(readCustomAyanamsas(), [])
-    assert.equal(readDefaultAyanamsa(), 'true-lahiri')
+    assert.equal(readDefaultAyanamsa(), 'lahiri')
     values.set('kundali-kit-kannada-digits', 'knda')
     assert.equal(readDigits(), 'knda')
     saveDigits('deva')

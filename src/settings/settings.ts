@@ -4,7 +4,6 @@ import { readStoredValue, writeStoredValue } from './storage.ts'
 
 const ayanamsaKey = 'default-ayanamsa'
 const customsKey = 'custom-ayanamsas'
-const legacyAyanamsa = 'lahiri'
 export type Digits = 'latn' | 'knda' | 'deva'
 export type DateFormat = 'dmy' | 'mdy'
 export type TimeFormat = '12h' | '24h'
@@ -48,18 +47,14 @@ export function readCustomAyanamsas(): CustomAyanamsa[] {
     const stored: unknown = JSON.parse(readStoredValue(customsKey) ?? '[]')
     if (!Array.isArray(stored)) return []
     const ids = new Set<string>()
-    let migrated = false
     const customs = stored.flatMap((item): CustomAyanamsa[] => {
-      const base = item?.base === legacyAyanamsa ? defaultAyanamsaMethod : item?.base
       if (!item || typeof item.id !== 'string' || !item.id.startsWith('custom:') ||
-        typeof item.name !== 'string' || !item.name.trim() || !isAyanamsaMethod(base) ||
+        typeof item.name !== 'string' || !item.name.trim() || !isAyanamsaMethod(item.base) ||
         !Number.isFinite(item.correctionArcseconds) || Math.abs(item.correctionArcseconds) >= 360 * 3600 ||
         ids.has(item.id)) return []
       ids.add(item.id)
-      if (base !== item.base) migrated = true
-      return [{ id: item.id, name: item.name, base, correctionArcseconds: item.correctionArcseconds }]
+      return [{ id: item.id, name: item.name, base: item.base, correctionArcseconds: item.correctionArcseconds }]
     })
-    if (migrated) saveCustomAyanamsas(customs)
     return customs
   } catch { return [] }
 }
@@ -70,10 +65,6 @@ export function saveCustomAyanamsas(customs: readonly CustomAyanamsa[]) {
 
 export function readDefaultAyanamsa(customs = readCustomAyanamsas()) {
   const stored = readStoredValue(ayanamsaKey)
-  if (stored === legacyAyanamsa) {
-    saveDefaultAyanamsa(defaultAyanamsaMethod)
-    return defaultAyanamsaMethod
-  }
   return isAyanamsaMethod(stored) || (stored && customs.some(custom => custom.id === stored)) ? stored : defaultAyanamsaMethod
 }
 

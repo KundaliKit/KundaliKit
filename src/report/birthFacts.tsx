@@ -1,5 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import type { ReactNode } from 'react'
+import { weekdayLords } from '../astro/birth-panchanga.ts'
 import type { HoroscopeReport } from '../astro/horoscope.ts'
 import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
@@ -83,9 +84,7 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
     [copy.sunrise, riseSetTimes(riseSet.sunrise)],
     [copy.sunset, riseSetTimes(riseSet.sunset)],
     [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
-    [labels.vedicWeekday, geometricSunrise && details.weekdayLord
-      ? `${geometricSunrise.toPlainDate().toLocaleString(locale, { weekday: 'long' })} · ${words.planets[details.weekdayLord]}`
-      : labels.unavailable],
+    [labels.weekday, `${date.toLocaleString(locale, { weekday: 'long' })} · ${words.planets[weekdayLords[panchanga.weekday]]}`],
     [atBirth(copy.tithi), <>{phase(tithiName(panchanga.tithi), details.tithi, labels.nityas[details.tithi.nitya])}
       {phaseTiming(birthPhaseTiming.tithi, tithiName)}</>],
     [atBirth(copy.nakshatra), phase(words.nakshatras[panchanga.nakshatra], details.nakshatra, `${copy.pada} ${integer.format(panchanga.pada)}`)],

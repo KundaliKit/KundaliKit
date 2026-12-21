@@ -1,7 +1,7 @@
 import { asciiDigits } from '../shared/digits.ts'
 
-export const defaultAyanamsaMethod = 'true-lahiri'
-export const ayanamsaMethods = [defaultAyanamsaMethod, 'raman'] as const
+export const defaultAyanamsaMethod = 'lahiri'
+export const ayanamsaMethods = [defaultAyanamsaMethod, 'true-lahiri', 'raman'] as const
 export type AyanamsaMethod = typeof ayanamsaMethods[number]
 
 export interface CustomAyanamsa {

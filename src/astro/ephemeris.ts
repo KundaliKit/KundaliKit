@@ -38,8 +38,12 @@ function spicaLongitudeAtMeanEquinox(time: AstroTime) {
 
 function ayanamsaForTime(instant: Date, selection: AyanamsaSelection, time?: AstroTime) {
   const method = typeof selection === 'string' ? selection : selection.base
-  const base = method === 'raman' ? 21.013972 + 1.398191 * centuriesSince1900(instant)
-    : spicaLongitudeAtMeanEquinox(time ?? ephemerisTime(instant)) - 180
+  let base: number
+  if (method === 'true-lahiri') base = spicaLongitudeAtMeanEquinox(time ?? ephemerisTime(instant)) - 180
+  else {
+    const t = centuriesSince1900(instant)
+    base = method === 'raman' ? 21.013972 + 1.398191 * t : 22.460148 + 1.396042 * t + 0.000308 * t * t
+  }
   return typeof selection === 'string' ? base : base + selection.correctionArcseconds / arcsecondsPerDegree
 }
 

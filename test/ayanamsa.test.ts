@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseAyanamsaCorrection, type CustomAyanamsa } from '../src/astro/ayanamsa.ts'
 import { normalizeDegrees } from '../src/astro/angles.ts'
+import { ayanamsaAt } from '../src/astro/ephemeris.ts'
 import { chartPositions, generateHoroscope } from '../src/astro/horoscope.ts'
 
 test('custom ayanamsa corrections accept degrees, arcminutes, and fractional arcseconds in all supported digits', () => {
@@ -18,7 +19,7 @@ test('custom ayanamsa corrections accept degrees, arcminutes, and fractional arc
 
 test('custom ayanamsas apply the signed correction to charts, Panchanga, and subsequent sky calculations', () => {
   const input = { date: '2026-12-14', time: '17:30', timeZone: 'Asia/Kolkata', latitude: 12.9716, longitude: 77.5946 }
-  for (const [base, correctionArcseconds] of [['raman', -3723.125], ['true-lahiri', 3723.125]] as const) {
+  for (const [base, correctionArcseconds] of [['raman', -3723.125], ['true-lahiri', 3723.125], ['lahiri', -61.5]] as const) {
     const preset: CustomAyanamsa = { id: `custom:${base}`, name: `Adjusted ${base}`, base, correctionArcseconds }
     const original = generateHoroscope({ ...input, method: base })
     const adjusted = generateHoroscope({ ...input, method: preset })
@@ -37,4 +38,9 @@ test('custom ayanamsas apply the signed correction to charts, Panchanga, and sub
     assert.deepEqual(chartPositions(next.birth.instant, next.birth, adjusted.input.method).positions, next.positions)
     assert.notEqual(next.ayanamsa, generateHoroscope({ ...input, date: '2026-12-15', method: base }).ayanamsa)
   }
+})
+
+test('N. C. Lahiri follows its mean polynomial from the 1900 epoch', () => {
+  assert.ok(Math.abs(ayanamsaAt(new Date('1899-12-31T12:00:00Z'), 'lahiri') - 22.460148) < 1e-12)
+  assert.ok(Math.abs(ayanamsaAt(new Date('2000-01-01T12:00:00Z'), 'lahiri') - 23.856498) < 1e-12)
 })

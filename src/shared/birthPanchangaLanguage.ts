@@ -3,7 +3,7 @@ import type { Language } from './language.ts'
 
 export const birthPanchangaWords = {
   en: {
-    title: 'Birth Details', yearMonth: 'Lunar Year and Month', vedicWeekday: 'Vedic Weekday',
+    title: 'Birth Details', yearMonth: 'Lunar Year and Month', weekday: 'Weekday',
     atBirth: 'at birth',
     atGeometricSunrise: 'At geometric sunrise',
     phaseBegan: (time: string) => `Began at ${time}`,
@@ -34,7 +34,7 @@ export const birthPanchangaWords = {
     ],
   },
   hi: {
-    title: 'जन्म विवरण', yearMonth: 'चांद्र वर्ष और मास', vedicWeekday: 'वैदिक वार',
+    title: 'जन्म विवरण', yearMonth: 'चांद्र वर्ष और मास', weekday: 'वार',
     atBirth: 'जन्म के समय',
     atGeometricSunrise: 'ज्यामितीय सूर्योदय पर',
     phaseBegan: (time: string) => `${time} पर आरंभ`,
@@ -65,7 +65,7 @@ export const birthPanchangaWords = {
     ],
   },
   kn: {
-    title: 'ಜನ್ಮ ವಿವರಗಳು', yearMonth: 'ಚಾಂದ್ರ ಸಂವತ್ಸರ ಮತ್ತು ಮಾಸ', vedicWeekday: 'ವೈದಿಕ ವಾರ',
+    title: 'ಜನ್ಮ ವಿವರಗಳು', yearMonth: 'ಚಾಂದ್ರ ಸಂವತ್ಸರ ಮತ್ತು ಮಾಸ', weekday: 'ವಾರ',
     atBirth: 'ಜನ್ಮ ಸಮಯದಲ್ಲಿ',
     atGeometricSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಲ್ಲಿ',
     phaseBegan: (time: string) => `ಆರಂಭ · ${time}`,

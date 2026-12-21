@@ -8,7 +8,7 @@ Kundali Kit generates Vedic birth horoscopes and Panchanga reports from a date, 
 - **Panchanga** with the lunar day (tithi), nakshatra and pada, yoga, karana, Moon sign, local Sun and Moon rise and set times, Rahu Kala, Yamaganda, Gulika Kala, Abhijit and Brahma muhurtas, and Ghati and Vighati counted from geometric sunrise.
 - **Panchanga Calendar** with lunar day time ranges, the lunar day at sunrise, and Moon phases.
 - **Ghati & Vighati** with a live clock for the default saved place and conversions based on geometric sunrise.
-- **True Lahiri / Chitrapaksha**, **B. V. Raman**, and custom ayanamsas. Supported dates span 1800–2199.
+- **N. C. Lahiri** (default), **True Lahiri / Chitrapaksha**, **B. V. Raman**, and custom ayanamsas. Supported dates span 1800–2199.
 - **Sky Explorer** with solar system, zodiac, and local sky views.
 - **English, Kannada, and Devanagari** for the interface and printed reports.
 
@@ -45,7 +45,7 @@ npm run --silent cli -- sky --date 2000-01-01 --time 13:30 --lat 12.97 --lon 77.
 - All commands take decimal coordinates and infer the time zone unless you supply an IANA zone or an offset such as `+05:30`. Enter local time in 24-hour notation (`--time 13:30`) or with an AM/PM suffix (`--time "1:30 PM"`). Seconds are optional in either format. When a local time occurs twice, supply `--disambiguation earlier` or `--disambiguation later` to choose an occurrence.
 - `horoscope` returns planetary positions, upagrahas, divisional placements, Bhava Chalit, Ashtakavarga, Vimshottari periods, and birth Panchanga. Each entry in `upagrahas` includes its placement and reference instant. The `mandi` field also returns the Mandi entry, or `null` when the required solar crossings are unavailable. `panchanga` returns the phases at the selected time, rise/set events and `geometricSunrises` for the local date, and `ghatiTiming` with the reference sunrise and elapsed ghatis when available. Both accept `--place`, and `horoscope` also accepts `--name`.
 - `calendar` returns each day's tithi intervals, Moon phase, and rise/set events. `eclipses --year YYYY` lists the solar and lunar eclipses of that calendar year in the place's time zone, each with its type, greatest-eclipse time, the sidereal sign and nakshatra of the eclipsed Sun or Moon, whether it is visible from the place, and the contact times there. `sky` returns local sky data by default, or zodiac positions with `--view zodiac` and heliocentric positions in astronomical units with `--view system`.
-- `horoscope`, `panchanga`, and `sky --view zodiac` use True Lahiri by default. Use `--ayanamsa raman` to select B. V. Raman, or add a signed `--correction-arcseconds` to either base.
+- `horoscope`, `panchanga`, and `sky --view zodiac` use N. C. Lahiri by default. Use `--ayanamsa true-lahiri` or `--ayanamsa raman` to select another, or add a signed `--correction-arcseconds` to any base.
 - Successful calculations write a single JSON result to stdout. The local `input.time` uses 24-hour notation and ISO timestamps use UTC. Birth weekdays use ISO numbering (Monday = 1). The Vedic weekday counts Sunday as 0 and follows the preceding sunrise. Signs and chart cells count from 0 (Aries), and tithis and nakshatras also use zero-based indices. Display names are in [the shared language tables](src/shared/language.ts).
 - Input errors go to stderr with a nonzero exit status. `--lang en|kn|hi` selects the help and input-message language. JSON field names and values use the same format in all three languages.
 

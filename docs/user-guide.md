@@ -17,7 +17,7 @@ The web app defaults to a 12-hour clock with AM and PM. Choose **Settings → Ti
 
 Choose **Ghati & Vighati** from the top-right dropdown to see the current local clock time and the elapsed Ghati and Vighati for your default saved place. The converter accepts a local date and time or a sunrise date and a Ghati and Vighati reading. Both directions use geometric sunrise. One Ghati is 24 minutes, and one Vighati is 24 seconds. Clock-to-Ghati conversion rounds to the nearest Vighati.
 
-A horoscope includes D1, D3, D7, D9, D10, D12, D16, and D30, Bhava Chalit, planetary and Bhava positions, Ashtakavarga, and Vimshottari Dasha with Bhukti dates. Choose a South or North Indian Kundali layout in Settings. **Print** starts with Birth Details. Rasi Kundali (D1) and Navamsa Kundali (D9) share page one when space allows or move together to page two. Planetary positions and any family details follow. The Bhava positions table sits with the Bhava Chalit Kundali, and the divisional placements table precedes the divisional Kundalis. Ashtakavarga and Vimshottari Dasha follow the charts. For births before dawn, the Vedic weekday and Janma Ghatis are reckoned from the preceding sunrise.
+A horoscope includes D1, D3, D7, D9, D10, D12, D16, and D30, Bhava Chalit, planetary and Bhava positions, Ashtakavarga, and Vimshottari Dasha with Bhukti dates. Choose a South or North Indian Kundali layout in Settings. **Print** starts with Birth Details. Rasi Kundali (D1) and Navamsa Kundali (D9) share page one when space allows or move together to page two. Planetary positions and any family details follow. The Bhava positions table sits with the Bhava Chalit Kundali, and the divisional placements table precedes the divisional Kundalis. Ashtakavarga and Vimshottari Dasha follow the charts. Birth Details shows the calendar weekday of the birth date, which changes at midnight. For births before dawn, Hora, Kaala, Mandi, and Janma Ghatis are reckoned from the preceding sunrise.
 
 Birth Details shows the Tithi and Karana at geometric sunrise alongside their values at birth. Each shows the time the birth phase began if there was a change after sunrise, or the next change otherwise. The opening Mahadasha balance includes its end time and the 365.25-day Dasha year. The Navamsa chart shows the Lagna five minutes earlier and later when either differs from the Lagna at the entered time.
 
@@ -35,7 +35,7 @@ Each date also shows its local sunrise, sunset, moonrise, and moonset times. A d
 
 ## Ayanamsas
 
-The default is **True Lahiri / Chitrapaksha**, which places geometric Spica at 0° Libra. **B. V. Raman** is also available. Older saved selections for the retired method switch to True Lahiri. Custom presets using that base keep their names and corrections and switch to the True Lahiri base.
+The default is **N. C. Lahiri**. **True Lahiri / Chitrapaksha**, which places geometric Spica at 0° Libra, and **B. V. Raman** are also available. A default ayanamsa you have already saved, and the base of each custom preset, stay as they are.
 
 In **Settings → Custom Ayanamsas**, name a preset, choose a base, and add or subtract a correction in degrees, arcminutes, and arcseconds. Saved presets appear in both the default and report ayanamsa selectors.
 

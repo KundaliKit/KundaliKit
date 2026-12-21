@@ -16,11 +16,12 @@ The app accepts signed decimal coordinates and resolves the local date and time 
 
 Vimshottari periods use a 365.25-day year, elapsed time from the birth instant, and the full-precision sidereal Moon longitude. Each end is the next period’s start. Transition times are displayed in the birth time zone. The schedule completes the first major period that passes 100 years after birth. Small differences in longitude or birth time can change a placement or Dasha date near a boundary.
 
-Panchanga values describe the entered moment, and its weekday uses the local civil date. A horoscope reports the Vedic weekday using the sunrise-based convention described below.
+Panchanga values describe the entered moment, and its weekday uses the local civil date. A horoscope also shows the civil weekday and its lord. Birth Hora, Kaala, Mandi, and the CLI's `vedicWeekday` and `weekdayLord` fields use the sunrise-based convention described below.
 
 ## Ephemeris and time standards
 
 - **Sun, Moon, and planets.** Sidereal reports use geometric geocentric positions. The calculator takes the Moon's geocentric vector and subtracts Earth's heliocentric vector from the heliocentric vectors of the Sun and planets at the same instant. It converts those vectors to ecliptic longitudes and subtracts nutation and the mean-equinox ayanamsa. Planetary direction uses positions one minute on either side of the entered instant. The JPL tropical benchmark uses apparent geocentric longitudes of date with light-time and aberration corrections. [Astronomy Engine JavaScript API](https://github.com/cosinekitty/astronomy/tree/master/source/js)
+- **N. C. Lahiri.** The default mean ayanamsa in degrees is `22.460148 + 1.396042 t + 0.000308 t²`, where `t` is Julian centuries from 1899 December 31 at 12:00 UT.
 - **True Lahiri / Chitrapaksha.** The calculator propagates Spica’s J2000 position using its catalogued proper motion and evaluates its geometric geocentric longitude of date with parallax. The ayanamsa is the star’s mean-equinox longitude minus 180°, placing geometric Spica at the midpoint of Chitra (0° Libra). A custom preset adds its signed correction to the base ayanamsa evaluated at the same instant. [SIMBAD Spica astrometry](https://simbad.harvard.edu/simbad/sim-id?Ident=Spica), [Swiss Ephemeris True Chitrapaksha definition](https://www.astro.com/swisseph-download/doc/swisseph.pdf#page=38)
 - **Lunar nodes.** Rahu is the mean ascending node calculated from the Terrestrial Time polynomial in equation 5.19. Ketu is exactly 180° opposite. [US Naval Observatory Circular 179](https://aa.usno.navy.mil/downloads/Circular_179.pdf#page=60)
 - **Time conversion.** From 1972 onward, Terrestrial Time equals UTC plus the published TAI–UTC offset plus 32.184 seconds. Future dates use the latest published offset, as in Horizons. Before 1972, the calculator approximates the resolved civil instant as UT1 and uses Astronomy Engine's historical ΔT model. Bhava calculations also approximate Earth rotation time using the resolved civil instant. [IERS offset table](https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat), [IERS Bulletin C 72](https://datacenter.iers.org/data/html/bulletinc-072.html), [Horizons time conventions](https://ssd.jpl.nasa.gov/horizons/manual.html#time)
@@ -74,7 +75,7 @@ Two horizons are in use. **Apparent** is the upper edge of the Sun or Moon meeti
 | Vedic Clock muhurtas, Rahu Kala, Yamaganda and Gulika | Apparent | `apparent` in `src/astro/day-segments.ts` |
 | Vedic Clock dial, 24 Horas and the clock’s sunrise and sunset readings | Geometric | `src/astro/day-segments.ts` |
 | Ghati and Vighati, Janma Ghati and the Ghati converter | Geometric | `src/astro/geometric-sunrise.ts` |
-| Vedic weekday of a birth, birth Hora and birth Kaala (eight portions of the geometric day or night) | Geometric | `calculateBirthTiming` in `src/astro/birth-panchanga.ts` |
+| Vedic weekday used for a birth, birth Hora and birth Kaala (eight portions of the geometric day or night) | Geometric | `calculateBirthTiming` in `src/astro/birth-panchanga.ts` |
 | Mandi (midpoint of Saturn’s portion, which sets its ascendant and house) | Geometric | `src/astro/upagraha.ts` |
 | Birth Tithi and Karana “at sunrise” | Geometric | `calculateBirthPhaseTiming` in `src/astro/tithi.ts` |
 | Month calendar: the Tithi, Moon phase and illumination assigned to each day | Apparent sunrise, or noon of a day without one | `src/astro/panchanga-calendar.ts` |

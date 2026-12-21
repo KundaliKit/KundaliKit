@@ -15,7 +15,7 @@ function cli(...args: string[]) {
 test('CLI horoscope and Panchanga serialize the web calculations', () => {
   const input = {
     date: '2000-01-01', time: '13:30', latitude: 12.97, longitude: 77.59,
-    timeZone: 'Asia/Kolkata', method: 'true-lahiri',
+    timeZone: 'Asia/Kolkata', method: 'lahiri',
   } as const
   for (const mode of ['horoscope', 'panchanga'] as const) {
     const expected = JSON.parse(JSON.stringify(generateHoroscope(input, mode)))
