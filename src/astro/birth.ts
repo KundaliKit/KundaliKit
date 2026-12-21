@@ -40,6 +40,7 @@ export function formatBirthTime(hour: string, minute: string, second = '') {
 
 export function readCoordinates(latitude: CoordinateInput, longitude: CoordinateInput) {
   const parse = (value: CoordinateInput) => {
+    if (typeof value === 'number') return value
     const decimal = asciiDigits(value).replace('−', '-')
     return /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(decimal) ? Number(decimal) : NaN
   }
@@ -81,16 +82,20 @@ export function currentLocalTime(instant: Date, timeZone: string) {
   }
 }
 
-export function resolveBirth(input: BirthInput) {
-  const point = readCoordinates(input.latitude, input.longitude)
-  let date
+export function parseBirthDate(value: string) {
   try {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new RangeError()
-    date = Temporal.PlainDate.from(input.date)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError()
+    const date = Temporal.PlainDate.from(value)
     if (date.year < minBirthYear || date.year > maxBirthYear) throw new RangeError()
+    return date
   } catch {
     throw new BirthInputError('date')
   }
+}
+
+export function resolveBirth(input: BirthInput) {
+  const point = readCoordinates(input.latitude, input.longitude)
+  const date = parseBirthDate(input.date)
 
   let time
   try {

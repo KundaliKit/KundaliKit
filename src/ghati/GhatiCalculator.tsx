@@ -2,8 +2,8 @@ import { Temporal } from '@js-temporal/polyfill'
 import { Observer } from 'astronomy-engine'
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { BirthInputError, maxBirthYear, minBirthYear, resolveBirth } from '../astro/birth.ts'
-import { convertGhatiReading, splitVedicTime } from '../astro/ghati-time.ts'
-import { calculateGhatiTiming, geometricSunrisesOnDate, searchGeometricSunrise, sunriseLookbackDays, type SunriseLocation } from '../astro/geometric-sunrise.ts'
+import { splitVedicTime } from '../astro/ghati-time.ts'
+import { calculateGhatiTiming, geometricSunrisesOnDate, resolveGhatiReading, searchGeometricSunrise, sunriseLookbackDays, type SunriseLocation } from '../astro/geometric-sunrise.ts'
 import ClockFields from '../calculator/ClockFields.tsx'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import DateInput from '../calculator/DateInput.tsx'
@@ -109,18 +109,11 @@ function GhatiTools({ location, language, digits, dateFormat, timeFormat }:
       } else {
         const day = Temporal.PlainDate.from(date)
         if (day.year < minBirthYear || day.year > maxBirthYear) throw new BirthInputError('date')
-        const [sunrise, anotherSunrise] = geometricSunrisesOnDate(day, location)
-        if (!sunrise) setError('noSunrise')
-        else if (anotherSunrise) setError('twoSunrises')
+        const conversion = resolveGhatiReading(day, location, ghati, vighati, vipala)
+        if ('instant' in conversion) setResult(conversion)
         else {
-          const observer = new Observer(location.latitude, location.longitude, 0)
-          const nextSunrise = searchGeometricSunrise(new Date(sunrise.getTime() + 1000), observer, sunriseLookbackDays)
-          const conversion = convertGhatiReading(sunrise, nextSunrise, ghati, vighati, vipala)
-          if ('instant' in conversion) setResult({ instant: conversion.instant, sunrise })
-          else {
-            setError(conversion.error)
-            if (conversion.error === 'afterNextSunrise') setDayLength(conversion.dayLength)
-          }
+          setError(conversion.error)
+          if (conversion.error === 'afterNextSunrise') setDayLength(conversion.dayLength)
         }
       }
     } catch (error) {

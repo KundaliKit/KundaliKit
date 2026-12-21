@@ -57,7 +57,10 @@ test('reads signed decimal coordinates and Kannada digits', () => {
   assert.deepEqual(readCoordinates('−३३.८६८८', '+१५१.२०९३'), { latitude: -33.8688, longitude: 151.2093 })
   assert.deepEqual(readCoordinates('0', '-180'), { latitude: 0, longitude: -180 })
   assert.deepEqual(readCoordinates('0', '180'), { latitude: 0, longitude: 180 })
-  const invalidCoordinates: Parameters<typeof readCoordinates>[] = [['', 0], [0, ' '], [91, 0], [-90, 0], [90, 0], [0, -181], ['12 N', 0], ['0x10', 0]]
+  assert.deepEqual(readCoordinates(0.0000001, -0.0000001), { latitude: 0.0000001, longitude: -0.0000001 })
+  const invalidCoordinates: Parameters<typeof readCoordinates>[] = [
+    ['', 0], [0, ' '], [91, 0], [-90, 0], [90, 0], [0, -181], ['12 N', 0], ['0x10', 0], ['1e-7', 0], [NaN, 0], [0, Infinity],
+  ]
   for (const pair of invalidCoordinates) {
     assert.throws(() => readCoordinates(...pair), { code: 'coordinates' })
   }

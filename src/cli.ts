@@ -1,36 +1,25 @@
-import { parseArgs } from 'node:util'
 import { Temporal } from '@js-temporal/polyfill'
-import { ayanamsaMethods, defaultAyanamsaMethod, isAyanamsaMethod, type AyanamsaSelection } from './astro/ayanamsa.ts'
+import { defaultAyanamsaMethod, isAyanamsaCorrection, isAyanamsaMethod, type AyanamsaSelection } from './astro/ayanamsa.ts'
 import { BirthInputError, maxBirthYear, minBirthYear, readCoordinates, resolveBirth, resolveTimeZone, type BirthInput } from './astro/birth.ts'
-import { calculateEclipses } from './astro/eclipses.ts'
-import { chartPositions, generateHoroscope } from './astro/horoscope.ts'
+import { calculatePratyantars } from './astro/dasha.ts'
+import { calculateEclipses, isObservable } from './astro/eclipses.ts'
+import { chartPositions, generateHoroscope, type HoroscopeInput } from './astro/horoscope.ts'
 import { calculatePanchangaMonth } from './astro/panchanga-calendar.ts'
+import { commandCatalog, commands, common, helpText, isCommand, parseCliArgs, type CliValues } from './cli/options.ts'
+import { readProfile, selectPlace, writeProfile, type CliProfile } from './cli/profile.ts'
 import { clockInputTime } from './shared/clockTime.ts'
 import { asciiDigits } from './shared/digits.ts'
 import { languages, messages } from './shared/language.ts'
 
-const textOption = { type: 'string' } as const
-const commonOptions = { help: { type: 'boolean', short: 'h' }, lang: textOption } as const
-const locationOptions = { lat: textOption, lon: textOption, 'time-zone': textOption }
-const momentOptions = { date: textOption, time: textOption, disambiguation: textOption }
-const methodOptions = { ayanamsa: textOption, 'correction-arcseconds': textOption }
-const commandOptions = {
-  horoscope: { ...locationOptions, ...momentOptions, ...methodOptions, name: textOption, place: textOption },
-  panchanga: { ...locationOptions, ...momentOptions, ...methodOptions, place: textOption },
-  calendar: { ...locationOptions, month: textOption },
-  eclipses: { ...locationOptions, ...methodOptions, year: textOption },
-  sky: { ...locationOptions, ...momentOptions, ...methodOptions, view: textOption },
-  outlook: { ...locationOptions, ...momentOptions, ...methodOptions, from: textOption, months: textOption },
-}
-type Command = keyof typeof commandOptions
-const isCommand = (value: string): value is Command => Object.hasOwn(commandOptions, value)
-
 const copy = {
   en: { usage: 'Usage', options: 'Options', required: 'Required option', invalid: 'Invalid value for', seeHelp: 'Use --help for usage.',
+    incompatible: 'These options cannot be used together. Use --help for valid combinations.',
     time: 'Enter a local time such as 13:30 or "1:30 PM".' },
   kn: { usage: 'ಬಳಕೆ', options: 'ಆಯ್ಕೆಗಳು', required: 'ಅಗತ್ಯ ಆಯ್ಕೆ', invalid: 'ಅಮಾನ್ಯ ಆಯ್ಕೆ ಮೌಲ್ಯ', seeHelp: 'ಬಳಕೆಯ ವಿವರಗಳಿಗೆ --help ಬಳಸಿ.',
+    incompatible: 'ಈ ಆಯ್ಕೆಗಳನ್ನು ಒಟ್ಟಿಗೆ ಬಳಸಲಾಗುವುದಿಲ್ಲ. ಹೊಂದುವ ಆಯ್ಕೆಗಳಿಗೆ --help ಬಳಸಿ.',
     time: '13:30 ಅಥವಾ "1:30 PM" ನಂತಹ ಸ್ಥಳೀಯ ಸಮಯವನ್ನು ನಮೂದಿಸಿ.' },
   hi: { usage: 'उपयोग', options: 'विकल्प', required: 'ज़रूरी विकल्प', invalid: 'विकल्प का अमान्य मान', seeHelp: 'उपयोग की जानकारी के लिए --help चलाएँ।',
+    incompatible: 'इन विकल्पों का एक साथ उपयोग नहीं किया जा सकता। मान्य विकल्पों के लिए --help चलाएँ।',
     time: '13:30 या "1:30 PM" जैसा स्थानीय समय दर्ज करें।' },
 }
 
@@ -39,6 +28,20 @@ function parseTime(value: string) {
   if (!match) throw new BirthInputError('time')
   const [, hour, minute, second = '', suffix] = match
   return clockInputTime({ hour, minute, second, period: suffix?.toLowerCase() === 'pm' ? 'pm' : 'am' }, suffix ? '12h' : '24h')
+}
+
+function readMethod(values: CliValues, profile: CliProfile | undefined, invalid: (option: string) => never): AyanamsaSelection {
+  const base = values.ayanamsa ?? profile?.ayanamsa ?? defaultAyanamsaMethod
+  if (!isAyanamsaMethod(base)) invalid('ayanamsa')
+  const correction = values['correction-arcseconds']
+  if (correction !== undefined && (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(correction) || !isAyanamsaCorrection(Number(correction)))) {
+    invalid('correction-arcseconds')
+  }
+  const correctionArcseconds = correction === undefined
+    ? (values.ayanamsa === undefined ? profile?.correctionArcseconds : undefined)
+    : Number(correction)
+  if (correctionArcseconds === undefined) return base
+  return { id: 'custom', name: 'custom', base, correctionArcseconds }
 }
 
 async function run(args: string[]) {
@@ -57,105 +60,117 @@ async function run(args: string[]) {
   const langIndex = normalized.indexOf('--lang')
   const langArgument = normalized.find(arg => arg.startsWith('--lang='))
     ?.slice('--lang='.length) ?? (langIndex < 0 ? undefined : normalized[langIndex + 1])
-  const language = languages.find(([id]) => id === langArgument)?.[0] ?? 'en'
-  const words = copy[language]
-  const localized = messages[language]
-  const options = { ...commonOptions, ...commandOptions.horoscope, ...commandOptions.calendar, ...commandOptions.eclipses, ...commandOptions.sky, ...commandOptions.outlook }
-
+  let language = languages.find(([id]) => id === langArgument)?.[0] ?? 'en'
   function invalid(option: string): never {
-    throw new Error(`${words.invalid} --${option}`)
+    throw new Error(`${copy[language].invalid} --${option}`)
   }
 
   try {
-    const { values, positionals: [command, ...extra], tokens } = parseArgs({
-      args: normalized, options, allowPositionals: true, tokens: true,
-    })
-    const location = '--lat LAT --lon LON'
-    const moment = '--date YYYY-MM-DD --time HH:MM[:SS]'
+    const { values, positionals: [command, ...extra], tokens } = parseCliArgs(normalized)
     if (values.lang !== undefined && values.lang !== language) invalid('lang')
     if (extra.length || (command !== undefined && !isCommand(command))) {
-      throw new Error(words.seeHelp)
+      throw new Error(copy[language].seeHelp)
     }
     if (values.help || !command) {
-      process.stdout.write(`${words.usage}
-  npm run --silent cli -- horoscope ${moment} ${location}
-  npm run --silent cli -- panchanga ${moment} ${location}
-  npm run --silent cli -- calendar --month YYYY-MM ${location}
-  npm run --silent cli -- eclipses --year YYYY ${location}
-  npm run --silent cli -- sky ${moment} ${location}
-  npm run --silent cli -- outlook ${moment} ${location} --from YYYY-MM
-
-${words.options}
-  --time HH:MM[:SS] | "H:MM[:SS] AM" | "H:MM[:SS] PM"
-  --time-zone IANA|±HH:MM
-  --disambiguation earlier|later
-  --ayanamsa ${ayanamsaMethods.join('|')} (${defaultAyanamsaMethod})
-  --correction-arcseconds N
-  --name NAME
-  --place PLACE
-  --view sky|zodiac|system (sky)
-  --year YYYY (eclipses)
-  --from YYYY-MM, --months 1-24 (outlook)
-  --lang en|kn|hi
-  -h, --help
-`)
+      if (!values.lang && values.profile?.trim() && values.write === undefined) {
+        const helpProfile = await readProfile(values.profile, language).catch(() => undefined)
+        language = helpProfile?.language ?? language
+      }
+      process.stdout.write(helpText(command, language, copy[language]))
       return
     }
 
-    const allowed = commandOptions[command]
-    for (const token of tokens) {
-      if (token.kind === 'option' && !Object.hasOwn(commonOptions, token.name) && !Object.hasOwn(allowed, token.name)) {
-        invalid(token.name)
-      }
+    const supplied = tokens.flatMap(token => token.kind === 'option' && !common.some(name => name === token.name) ? [token.name] : [])
+    const forms = commands[command].map(({ required, optional }) => ({ required, allowed: new Set<string>([...required, ...optional]) }))
+    for (const name of supplied) {
+      if (!forms.some(form => form.allowed.has(name))) invalid(name)
     }
+    const compatible = forms.filter(form => supplied.every(name => form.allowed.has(name)))
+    const form = compatible.find(form => form.required.every(name => supplied.includes(name))) ?? compatible[0]
+    if (!form) throw new Error(copy[language].incompatible)
     function required(option: keyof typeof values) {
       const value = values[option]
-      if (typeof value !== 'string' || !value.trim()) throw new Error(`${words.required} --${option}`)
+      if (typeof value !== 'string' || !value.trim()) throw new Error(`${copy[language].required} --${option}`)
       return value
     }
+    const profile = values.profile !== undefined && values.write === undefined ? await readProfile(required('profile'), language) : undefined
+    if (values.lang === undefined) language = profile?.language ?? language
+    for (const name of form.required) {
+      if (values[name] !== true) required(name)
+    }
+    const write = (data: unknown) => process.stdout.write(`${JSON.stringify(data, null, values.compact ? undefined : 2)}\n`)
+    if (command === 'commands') {
+      write(commandCatalog())
+      return
+    }
+    if (command === 'profile') {
+      write(values.write === undefined ? profile : await writeProfile(required('profile'), values.write, language))
+      return
+    }
 
-    const point = readCoordinates(required('lat'), required('lon'))
-    const timeZone = values['time-zone']
+    const savedPlace = profile && values.lat === undefined ? selectPlace(profile, values['saved-place'], language) : undefined
+    const point = readCoordinates(savedPlace?.latitude ?? required('lat'), savedPlace?.longitude ?? required('lon'))
+    const timeZone = values['time-zone'] ?? (savedPlace?.timeZone?.trim() || undefined)
+    const locationAt = () => ({ ...point, timeZone: resolveTimeZone(point, timeZone) })
+    const choice = values.disambiguation
+    const disambiguation = choice === undefined || choice === 'earlier' || choice === 'later' ? choice : invalid('disambiguation')
+    const selection: Partial<Pick<BirthInput, 'date' | 'time' | 'disambiguation'>> = {
+      date: values.date, time: values.time === undefined ? undefined : parseTime(values.time), disambiguation,
+    }
+
     if (command === 'calendar') {
       const input = required('month')
       const year = Number(input.slice(0, 4))
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input) || year < minBirthYear || year > maxBirthYear) invalid('month')
       const month = Temporal.PlainYearMonth.from(input)
-      const location = { ...point, timeZone: resolveTimeZone(point, timeZone) }
-      writeJson({ mode: command, month: month.toString(), location, days: calculatePanchangaMonth(month, location) })
+      const location = locationAt()
+      write({ mode: command, month: month.toString(), location, days: calculatePanchangaMonth(month, location) })
       return
     }
 
-    const base = values.ayanamsa ?? defaultAyanamsaMethod
-    if (!isAyanamsaMethod(base)) invalid('ayanamsa')
-    const correction = values['correction-arcseconds']
-    const correctionArcseconds = Number(correction)
-    if (correction !== undefined && (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(correction) ||
-        !Number.isFinite(correctionArcseconds) || Math.abs(correctionArcseconds) >= 360 * 3600)) {
-      invalid('correction-arcseconds')
+    if (command === 'timezone') {
+      const location = locationAt()
+      const suggestedTimeZone = resolveTimeZone(point)
+      const moment = selection.time === undefined ? null : resolveBirth({
+        ...location, date: required('date'), time: selection.time, disambiguation,
+      })
+      write({ mode: command, location, suggestedTimeZone, moment })
+      return
     }
-    const method = correction === undefined ? base : { id: 'custom', name: 'custom', base, correctionArcseconds }
+
+    const method = readMethod(values, profile, invalid)
+    if (command === 'daily-panchanga' || command === 'vedic-clock' || command === 'ghati') {
+      const location = locationAt()
+      const tools = await import('./cli/time-tools.ts')
+      if (command === 'daily-panchanga') write(tools.dailyPanchanga(selection, location, method))
+      else if (command === 'vedic-clock') write(tools.vedicClock(selection, location))
+      else if (values.ghati === undefined) write(tools.clockToGhati(selection, location, language))
+      else write(tools.ghatiToClock(required('date'), {
+        ghati: values.ghati, vighati: values.vighati ?? '0', vipala: values.vipala ?? '0',
+      }, location, language))
+      return
+    }
 
     if (command === 'eclipses') {
       const input = required('year')
       const year = Number(input)
       if (!/^\d{4}$/.test(input) || year < minBirthYear || year > maxBirthYear) invalid('year')
-      const location = { ...point, timeZone: resolveTimeZone(point, timeZone) }
+      const location = locationAt()
       const iso = (time: number) => new Date(time).toISOString()
-      const eclipses = calculateEclipses(year, location, method).map(eclipse => ({
+      const all = calculateEclipses(year, location, method)
+      const eclipses = (values['visible-only'] ? all.filter(isObservable) : all).map(eclipse => ({
         ...eclipse, peak: iso(eclipse.peak), contacts: eclipse.contacts.map(contact => ({ ...contact, time: iso(contact.time) })),
       }))
-      writeJson({ mode: command, year, location, eclipses })
+      write({ mode: command, year, location, eclipses })
       return
     }
 
-    const disambiguation = values.disambiguation
-    if (disambiguation !== undefined && disambiguation !== 'earlier' && disambiguation !== 'later') invalid('disambiguation')
-    const input: BirthInput = { ...point, timeZone, date: required('date'), time: parseTime(required('time')), disambiguation }
+    const input: BirthInput = { ...point, timeZone, date: required('date'), time: selection.time ?? parseTime(required('time')), disambiguation }
     if (command === 'sky') {
       const view = values.view ?? 'sky'
       if (view !== 'sky' && view !== 'zodiac' && view !== 'system') invalid('view')
-      await writeSky(input, method, view)
+      if (values.orbits && view !== 'system') invalid('orbits')
+      write(await skyData(input, method, view, values.orbits))
       return
     }
     if (command === 'outlook') {
@@ -168,13 +183,43 @@ ${words.options}
       if (last.year > maxBirthYear) invalid('months')
       const report = generateHoroscope({ ...input, method }, 'horoscope')
       if (from < input.date.slice(0, 7)) invalid('from')
-      const { calculateOutlook, sampleSky } = await import('./astro/outlook.ts')
+      const { allLayers, calculateOutlook, sampleSky, drivers, lifeAreas } = await import('./astro/outlook.ts')
+      const options = { ...allLayers }
+      if (values.layers !== undefined) {
+        const names = Object.keys(allLayers) as (keyof typeof allLayers)[]
+        const requested = values.layers === 'none' ? [] : values.layers.split(',').map(name => name.trim())
+        if (requested.some(name => !Object.hasOwn(allLayers, name))) invalid('layers')
+        for (const name of names) options[name] = requested.includes(name)
+      }
       const sky = sampleSky(Temporal.PlainYearMonth.from(from), count, report.birth.timeZone, method)
-      writeJson({ mode: command, from, birth: report.birth, ...calculateOutlook(report, sky) })
+      const outlook = calculateOutlook(report, sky, options)
+      const explanation = values.drivers ? outlook.months.map(month => ({
+        month: month.key, overall: drivers(outlook.natal, month, undefined, options),
+        areas: Object.fromEntries(lifeAreas.map(area => [area, drivers(outlook.natal, month, area, options)])),
+      })) : undefined
+      write({ mode: command, from, birth: report.birth, ...outlook,
+        options: values.layers !== undefined || values.drivers ? options : undefined, drivers: explanation })
       return
     }
-    writeJson(generateHoroscope({ ...input, method, name: values.name, place: values.place }, command))
+    const { name, place, father, mother, gotra, sex: sexInput } = values
+    const sex = sexInput === undefined || sexInput === 'male' || sexInput === 'female' ? sexInput : invalid('sex')
+    const reportInput: HoroscopeInput = { ...input, method, name, place: place ?? savedPlace?.place, father, mother, gotra, sex }
+    if (command === 'panchanga') {
+      write(generateHoroscope(reportInput, command))
+      return
+    }
+    const report = generateHoroscope(reportInput, command)
+    if (!values.pratyantars) {
+      write(report)
+      return
+    }
+    const dashas = report.dashas.map(dasha => ({
+      ...dasha, subperiods: dasha.subperiods.map(bhukti => ({ ...bhukti, pratyantars: calculatePratyantars(dasha.lord, bhukti) })),
+    }))
+    write({ ...report, dashas })
   } catch (error) {
+    const words = copy[language]
+    const localized = messages[language]
     const message = error instanceof BirthInputError ? (error.code === 'time' ? words.time : localized.error[error.code])
       : error instanceof Error ? error.message : localized.error.calculation
     process.stderr.write(`kundali-kit: ${message}\n`)
@@ -182,21 +227,20 @@ ${words.options}
   }
 }
 
-async function writeSky(
+async function skyData(
   input: BirthInput,
   method: AyanamsaSelection,
   view: 'sky' | 'zodiac' | 'system',
+  includeOrbits?: boolean,
 ) {
   const birth = resolveBirth(input)
-  const { localSky, solarPositions } = await import('./astro/sky.ts')
+  const { localSky, orbitPaths, solarPositions } = await import('./astro/sky.ts')
   const data = view === 'sky' ? localSky(birth.instant, birth)
     : view === 'zodiac' ? chartPositions(birth.instant, birth, method)
       : solarPositions(birth.instant).map(({ id, point: { x, y, z }, distance }) => ({ id, x, y, z, distance }))
-  writeJson({ mode: 'sky', view, birth, data })
-}
-
-function writeJson(value: unknown) {
-  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
+  const orbits = includeOrbits ? orbitPaths(new Date(Date.UTC(birth.instant.getUTCFullYear(), 6, 1)))
+    .map(({ id, points }) => ({ id, points: points.map(({ x, y, z }) => ({ x, y, z })) })) : undefined
+  return { mode: 'sky', view, birth, data, orbits }
 }
 
 await run(process.argv.slice(2))

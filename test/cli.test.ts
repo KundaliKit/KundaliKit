@@ -1,16 +1,37 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { Temporal } from '@js-temporal/polyfill'
+import { calculateVedicDayClock } from '../src/astro/day-segments.ts'
+import { isObservable } from '../src/astro/eclipses.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
+import { calculateDailyPanchanga, calculatePanchangaMoment } from '../src/astro/panchanga-moment.ts'
 
 const entry = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
 
-function cli(...args: string[]) {
+function spawnCli(args: string[], input?: string) {
   return spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--experimental-strip-types', entry, ...args], {
-    encoding: 'utf8',
+    encoding: 'utf8', input,
   })
 }
+
+function cli(...args: string[]) {
+  return spawnCli(args)
+}
+
+function json(...args: string[]) {
+  const result = cli(...args)
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stderr, '')
+  return JSON.parse(result.stdout)
+}
+
+const bengaluru = { latitude: 12.97, longitude: 77.59, timeZone: 'Asia/Kolkata' }
+const coordinates = ['--lat', String(bengaluru.latitude), '--lon', String(bengaluru.longitude)]
 
 test('CLI horoscope and Panchanga serialize the web calculations', () => {
   const input = {
@@ -122,7 +143,171 @@ test('CLI eclipses lists the year in the place’s time zone with local contacts
   assert.equal(march.visibility, 'partial')
   assert.ok(march.contacts.every((contact: { time: string }) => /^\d{4}-\d\d-\d\dT.*Z$/.test(contact.time)))
   assert.ok(cli('eclipses', '--year', '2026', '--lat', '12.97', '--lon', '77.59', '--help').stdout.includes('eclipses --year YYYY'))
+  const visible = json('eclipses', '--year', '2026', ...coordinates, '--visible-only')
+  assert.deepEqual(visible.eclipses, data.eclipses.filter(isObservable))
   const invalid = cli('eclipses', '--year', '26', '--lat', '12.97', '--lon', '77.59')
   assert.equal(invalid.status, 1)
   assert.match(invalid.stderr, /--year/)
+})
+
+test('CLI publishes callable forms and can return one compact JSON line', () => {
+  const result = cli('commands', '--compact')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(result.stdout.trimEnd().split(/\r?\n/).length, 1)
+  const catalog = JSON.parse(result.stdout)
+  assert.equal(catalog.schemaVersion, 1)
+  assert.deepEqual(Object.keys(catalog.commands).sort(), [
+    'calendar', 'commands', 'daily-panchanga', 'eclipses', 'ghati', 'horoscope', 'outlook', 'panchanga', 'profile', 'sky', 'timezone', 'vedic-clock',
+  ])
+  assert.deepEqual(catalog.commands.ghati[1].required, ['date', 'ghati', 'lat', 'lon'])
+  assert.deepEqual(catalog.commands.profile[1].required, ['profile', 'write'])
+  assert.ok(catalog.commands.horoscope.some(({ required }: { required: string[] }) => required.includes('saved-place')))
+  assert.equal(catalog.options.compact.type, 'boolean')
+  assert.deepEqual(catalog.options.orbits.requires, { view: 'system' })
+  assert.match(cli('ghati', '--help', '--lang', 'kn').stdout, /ಬಳಕೆ[\s\S]*--vipala/)
+
+  const conflicting = cli('ghati', '--now', '--date', '2026-12-18', ...coordinates)
+  assert.equal(conflicting.status, 1)
+  assert.equal(conflicting.stdout, '')
+  assert.match(conflicting.stderr, /cannot be used together/)
+})
+
+test('CLI daily Panchanga uses the web timeline and moment calculations', () => {
+  const date = Temporal.PlainDate.from('2026-12-18')
+  const result = json('daily-panchanga', '--date', date.toString(), '--time', '02:00', ...coordinates,
+    '--ayanamsa', 'true-lahiri', '--correction-arcseconds', '-30')
+  const method = { id: 'custom', name: 'custom', base: 'true-lahiri', correctionArcseconds: -30 } as const
+  assert.equal(result.instant, '2026-12-17T20:30:00.000Z')
+  assert.deepEqual(result.moment, JSON.parse(JSON.stringify(calculatePanchangaMoment(new Date(result.instant), method, date.dayOfWeek % 7))))
+  assert.deepEqual(result.day, calculateDailyPanchanga(date, bengaluru.timeZone, method, bengaluru))
+  assert.ok(result.ghatiTiming.sunrise < result.geometricSunrises[0])
+
+  const skipped = json('daily-panchanga', '--date', '2011-12-30', '--lat', '-13.83', '--lon', '-171.75', '--time-zone', 'Pacific/Apia')
+  assert.equal(skipped.moment, null)
+  assert.deepEqual(skipped.day.windows, [])
+})
+
+test('CLI Vedic Clock exposes both horizons, and timezone preserves ambiguous-time selection', () => {
+  const result = json('vedic-clock', '--date', '2026-12-18', '--time', '02:00', ...coordinates)
+  assert.deepEqual(result.clock, calculateVedicDayClock(new Date(result.instant), bengaluru))
+  assert.equal(result.clock.hora.length, 24)
+  assert.equal(result.clock.muhurta.length, 30)
+  assert.equal(result.readingSunrise, new Date(result.clock.sunrise).toISOString())
+  assert.ok(result.active.hora.start <= Date.parse(result.instant))
+  assert.ok(result.clock.apparent.sunrise < result.clock.sunrise)
+
+  const polar = json('vedic-clock', '--date', '2026-12-21', '--lat', '78.2', '--lon', '15.6', '--time-zone', 'Arctic/Longyearbyen')
+  assert.equal(polar.clock, null)
+  assert.equal(polar.reading, null)
+
+  const zone = json('timezone', '--date', '2024-11-03', '--time', '01:30', '--lat', '47.6', '--lon', '-122.3',
+    '--time-zone', 'America/Los_Angeles', '--disambiguation', 'earlier')
+  assert.equal(zone.suggestedTimeZone, 'America/Los_Angeles')
+  assert.equal(zone.moment.instant, '2024-11-03T08:30:00.000Z')
+  assert.equal(zone.moment.offset, '-07:00')
+})
+
+test('CLI converts Ghati in both directions and rejects readings past the next sunrise', () => {
+  const fromClock = json('ghati', '--date', '2026-12-18', '--time', '02:00', ...coordinates, '--time-zone', '+05:30')
+  assert.equal(fromClock.direction, 'clock-to-ghati')
+  assert.equal(fromClock.location.timeZone, '+05:30')
+  assert.equal(fromClock.sunriseDate, '2026-12-17')
+  const reverse = ['ghati', '--date', fromClock.sunriseDate, ...coordinates, '--ghati']
+  const toClock = json(...reverse, String(fromClock.reading.ghati), '--vighati', String(fromClock.reading.vighati), '--vipala', String(fromClock.reading.vipala))
+  assert.equal(toClock.direction, 'ghati-to-clock')
+  assert.deepEqual(toClock.reading, fromClock.reading)
+  assert.equal(toClock.local.date, '2026-12-18')
+  assert.ok(Math.abs(Date.parse(toClock.instant) - Date.parse(fromClock.instant)) < 500)
+  assert.ok(Date.parse(toClock.nextSunrise) > Date.parse(toClock.instant))
+
+  const zero = json(...reverse, '0')
+  assert.equal(zero.instant, zero.sunrise)
+  for (const [args, message] of [[['100'], /next sunrise/], [['0', '--vipala', '60'], /0 to 59/]] as const) {
+    const result = cli(...reverse, ...args)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, message)
+  }
+})
+
+test('CLI can include family details, nested Dasha periods, orbit paths, and Outlook explanations', () => {
+  const birth = ['--date', '2000-01-01', '--time', '13:30', ...coordinates]
+  const report = json('horoscope', ...birth, '--name', 'ಮೀರಾ', '--father', 'Ravi', '--mother', 'Leela', '--gotra', 'Kashyapa',
+    '--sex', 'female', '--pratyantars')
+  assert.equal(report.input.name, 'ಮೀರಾ')
+  assert.equal(report.input.father, 'Ravi')
+  assert.equal(report.input.mother, 'Leela')
+  assert.equal(report.input.gotra, 'Kashyapa')
+  assert.equal(report.input.sex, 'female')
+  const bhukti = report.dashas[0].subperiods[0]
+  assert.equal(bhukti.pratyantars[0].start, bhukti.start)
+
+  const sky = json('sky', ...birth, '--view', 'system', '--orbits')
+  assert.ok(sky.orbits.some(({ id, points }: { id: string; points: unknown[] }) => id === 'earth' && points.length === 181))
+  const outlook = json('outlook', ...birth, '--from', '2026-12', '--months', '1', '--layers', 'transit', '--drivers')
+  assert.deepEqual(outlook.options, { promise: false, period: false, transit: true, vedha: false, ashtakavarga: false })
+  assert.equal(outlook.drivers[0].month, '2026-12')
+  assert.ok(outlook.drivers[0].overall.length > 0)
+  assert.ok(outlook.drivers[0].overall.every(({ layer }: { layer: string }) => layer === 'transit'))
+})
+
+test('CLI profiles save and restore preferences and places with explicit overrides', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'kundali-cli-profile-'))
+  const path = join(directory, 'working profile.json')
+  const draft = join(directory, 'draft.json')
+  t.after(() => {
+    rmSync(path, { force: true })
+    rmSync(draft, { force: true })
+    rmdirSync(directory)
+  })
+  const profile = {
+    schemaVersion: 1, language: 'kn', ayanamsa: 'true-lahiri', correctionArcseconds: -30, defaultPlace: 'ಬೆಂಗಳೂರು',
+    places: [
+      { place: 'ಬೆಂಗಳೂರು', latitude: '12.97', longitude: '77.59', timeZone: '+05:30' },
+      { place: 'Seattle', latitude: 47.6, longitude: -122.3, timeZone: 'America/Los_Angeles' },
+      { place: 'Near the equator', latitude: 0.0000001, longitude: 0, timeZone: 'UTC' },
+    ],
+  }
+  const flags = ['--profile', path]
+  const write = ['profile', ...flags, '--write']
+  const missingProfileHelp = cli('profile', ...flags, '--help')
+  assert.equal(missingProfileHelp.status, 0, missingProfileHelp.stderr)
+  assert.match(missingProfileHelp.stdout, /profile --profile FILE --write/)
+  const saved = spawnCli([...write, '-'], JSON.stringify(profile))
+  assert.equal(saved.status, 0, saved.stderr)
+  assert.deepEqual(JSON.parse(saved.stdout), profile)
+  assert.deepEqual(json('profile', ...flags), profile)
+  assert.match(cli('panchanga', ...flags, '--help').stdout, /ಬಳಕೆ/)
+  assert.match(cli('panchanga', ...flags, '--lang', 'en', '--help').stdout, /Usage/)
+
+  const report = json('panchanga', ...flags, '--date', '2000-01-01', '--time', '13:30')
+  assert.equal(report.birth.instant, '2000-01-01T08:00:00.000Z')
+  assert.equal(report.birth.timeZone, '+05:30')
+  assert.equal(report.input.place, 'ಬೆಂಗಳೂರು')
+  assert.deepEqual(report.input.method, { id: 'custom', name: 'custom', base: 'true-lahiri', correctionArcseconds: -30 })
+
+  const explicit = json('panchanga', ...flags, '--date', '2000-01-01', '--time', '13:30', '--lat', '47.6', '--lon', '-122.3',
+    '--ayanamsa', 'raman', '--place', 'Custom label')
+  assert.equal(explicit.birth.timeZone, 'America/Los_Angeles')
+  assert.equal(explicit.input.method, 'raman')
+  assert.equal(explicit.input.place, 'Custom label')
+
+  const later = json('timezone', ...flags, '--saved-place', 'Seattle', '--date', '2024-11-03', '--time', '01:30', '--disambiguation', 'later')
+  assert.equal(later.moment.instant, '2024-11-03T09:30:00.000Z')
+  const override = json('timezone', ...flags, '--saved-place', 'Seattle', '--time-zone', '-07:00')
+  assert.equal(override.location.timeZone, '-07:00')
+  assert.equal(override.suggestedTimeZone, 'America/Los_Angeles')
+
+  const oldContents = readFileSync(path, 'utf8')
+  const rejected = spawnCli([...write, '-'], JSON.stringify({ ...profile, birth: { time: '13:30' } }))
+  assert.equal(rejected.status, 1)
+  assert.equal(rejected.stdout, '')
+  assert.match(rejected.stderr, /Invalid profile field birth/)
+  assert.equal(readFileSync(path, 'utf8'), oldContents)
+
+  const updated = { ...profile, defaultPlace: 'Seattle' }
+  writeFileSync(draft, `\uFEFF${JSON.stringify(updated)}`, 'utf8')
+  assert.deepEqual(json(...write, draft), updated)
+  assert.equal(json('timezone', ...flags).location.timeZone, 'America/Los_Angeles')
+  assert.equal(readFileSync(draft, 'utf8'), `\uFEFF${JSON.stringify(updated)}`)
 })

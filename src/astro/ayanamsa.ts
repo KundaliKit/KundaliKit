@@ -17,6 +17,10 @@ export function isAyanamsaMethod(value: unknown): value is AyanamsaMethod {
   return ayanamsaMethods.some(method => method === value)
 }
 
+export function isAyanamsaCorrection(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 360 * 3600
+}
+
 export function resolveAyanamsa(id: string, customs: readonly CustomAyanamsa[]): AyanamsaSelection {
   return isAyanamsaMethod(id) ? id : customs.find(custom => custom.id === id) ?? defaultAyanamsaMethod
 }

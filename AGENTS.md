@@ -21,8 +21,10 @@ React, TypeScript, and Vite app for Vedic horoscopes and Panchanga. The browser 
 - Keep time-zone conversion date-aware and preserve explicit overrides and ambiguous-time handling.
 - Check both South and North Indian chart styles and print output when changing reports.
 - Do not commit secrets or local `.env` files.
+- Do not add `Co-Authored-By:` trailers to commit messages.
 - Write validation, comparison, and one-off analysis scripts in TypeScript, JavaScript, or `.mjs` (run with `node --experimental-strip-types`, as the npm scripts do) rather than Python, so they reuse the project's own modules and need no extra runtime. Keep throwaway scripts outside the repository, and commit only the ones that become part of the test suite or evaluation.
 - Follow the concise dropdown guidance in `.agents/skills/ux/SKILL.md` for relevant UI changes.
+- Use the [Kundali CLI skill](.agents/skills/kundali-cli/SKILL.md) when running calculations or generating reports from the command line.
 - For reviews of astronomical or Jyotisha calculations and their inputs or outputs, use `.agents/skills/kundali-calculation-review/SKILL.md`.
 
 ## Checks
