@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode
 import { maxBirthYear } from '../astro/birth.ts'
 import type { Graha } from '../astro/gochara.ts'
 import type { ChartPlacement, HoroscopeReport } from '../astro/horoscope.ts'
+import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import {
   allLayers, calculateOutlook, outlookPlanets, sampleSky, type LifeArea, type OutlookOptions,
 } from '../astro/outlook.ts'
@@ -121,7 +122,7 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
   const monthStep = (step: -1 | 1) => <button type="button" className="outlook-step"
     aria-label={step < 0 ? copy.previousMonth : copy.nextMonth}
     disabled={step < 0 ? selected === 0 : selected === monthCount - 1}
-    onClick={() => setSelected(selected + step)}>{step < 0 ? '‹' : '›'}</button>
+    onClick={() => setSelected(selected + step)}><MobileIcon name={step < 0 ? 'left' : 'right'} /></button>
   const titles: Record<Section, string> = { year: copy.yearMap, ...copy.sections }
   const section = (key: Section, children: ReactNode) => {
     const Heading = key === 'sky' || key === 'why' ? 'h5' : 'h4'
@@ -153,9 +154,9 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
 
     {section('year', <>
       <div className="outlook-range">
-        <button type="button" className="button secondary" disabled={Temporal.PlainYearMonth.compare(from, born) <= 0} onClick={() => turnPage(-1)}>‹ {copy.previous}</button>
+        <button type="button" className="button secondary" disabled={Temporal.PlainYearMonth.compare(from, born) <= 0} onClick={() => turnPage(-1)}><MobileIcon name="left" />{copy.previous}</button>
         <strong>{words.monthName(outlook.months[0].key, true)} – {words.monthName(outlook.months.at(-1)!.key, true)}</strong>
-        <button type="button" className="button secondary" disabled={from.add({ months: 2 * monthCount - 1 }).year > maxBirthYear} onClick={() => turnPage(1)}>{copy.next} ›</button>
+        <button type="button" className="button secondary" disabled={from.add({ months: 2 * monthCount - 1 }).year > maxBirthYear} onClick={() => turnPage(1)}>{copy.next}<MobileIcon name="right" /></button>
       </div>
       <p className="hint">{copy.yearHint}</p>
       <YearMap outlook={outlook} selected={selected} area={area} words={words} onSelect={(index, key) => {
