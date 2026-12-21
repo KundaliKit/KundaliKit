@@ -21,6 +21,7 @@ import { colors } from '../sky/planetArt.ts'
 import DailyPanchangaCard from './DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from './DailyPanchangaTimeline.tsx'
 import VedicClock from './VedicClock.tsx'
+import { clockMessages } from './clockLanguage.ts'
 import { MobileIcon, MobileLink } from './MobileNavigation.tsx'
 import { mobileMessages } from './mobileLanguage.ts'
 import { parseMobileDate, withBackLink } from './mobileRoute.ts'
@@ -171,6 +172,7 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
           <a className="panel mobile-shortcut home-clock" href="#clock">
             <span className="mobile-list-icon"><MobileIcon name="clock" /></span><strong>{words.clock}</strong>
             <span className="mobile-shortcut-reading home-vedic-reading">{ghatiValue}</span><small>{ghatiUnits}</small>
+            <span className="mobile-shortcut-reading home-vedic-reading">{location ? clockTime(localAt(now), true) : '—'}</span><small>{clockMessages[language].standardTime}</small>
           </a>
           <a className="panel mobile-shortcut home-planets" href="#planets">
             <span className="mobile-list-icon"><MobileIcon name="planets" /></span><strong>{copy.positions}</strong>

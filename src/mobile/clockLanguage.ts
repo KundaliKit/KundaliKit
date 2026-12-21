@@ -40,8 +40,8 @@ export const clockMessages: Record<Language, ClockCopy> = {
       hora: count => `Inner ring: the ${count} horas, marked by planet.`,
     },
     horizonNote: {
-      muhurta: 'Sunrise and sunset are apparent (the Sun’s upper edge, with refraction), and the ring runs between apparent sunrises.',
-      hora: 'Sunrise and sunset are geometric (the Sun’s centre on the horizon), and the ring runs between geometric sunrises. The daily-period arcs always follow the apparent day.',
+      muhurta: 'Sunrise and sunset are apparent (the Sun’s upper edge, with refraction), and the ring runs between apparent sunrises. Ghatis in the list below count from apparent sunrise.',
+      hora: 'Sunrise and sunset are geometric (the Sun’s centre on the horizon), and the ring runs between geometric sunrises. The daily-period arcs always follow the apparent day. In the list below, hora ghatis count from geometric sunrise and daily-period ghatis from apparent sunrise.',
     },
     tones: { neutral: 'Neutral', best: 'Best' },
     muhurtas: ['Rudra', 'Ahi', 'Mitra', 'Pitri', 'Vasu', 'Vara', 'Vishvedeva', 'Abhijit', 'Satamukhi', 'Puruhuta', 'Vahini', 'Naktanakara', 'Varuna', 'Aryaman', 'Bhaga',
@@ -59,8 +59,8 @@ export const clockMessages: Record<Language, ClockCopy> = {
       hora: count => `भीतरी वलय: ${count} होराएँ, ग्रह के संक्षिप्त नाम सहित।`,
     },
     horizonNote: {
-      muhurta: 'सूर्योदय और सूर्यास्त दृश्य हैं (सूर्य का ऊपरी किनारा, वायुमंडलीय अपवर्तन सहित), और वलय दृश्य सूर्योदयों के बीच चलता है।',
-      hora: 'सूर्योदय और सूर्यास्त ज्यामितीय हैं (सूर्य का केंद्र क्षितिज पर), और वलय ज्यामितीय सूर्योदयों के बीच चलता है। दैनिक काल के चाप सदैव दृश्य दिन के अनुसार रहते हैं।',
+      muhurta: 'सूर्योदय और सूर्यास्त दृश्य हैं (सूर्य का ऊपरी किनारा, वायुमंडलीय अपवर्तन सहित), और वलय दृश्य सूर्योदयों के बीच चलता है। नीचे की सूची में घटियाँ दृश्य सूर्योदय से गिनी गई हैं।',
+      hora: 'सूर्योदय और सूर्यास्त ज्यामितीय हैं (सूर्य का केंद्र क्षितिज पर), और वलय ज्यामितीय सूर्योदयों के बीच चलता है। दैनिक काल के चाप सदैव दृश्य दिन के अनुसार रहते हैं। नीचे की सूची में होरा की घटियाँ ज्यामितीय सूर्योदय से और दैनिक काल की घटियाँ दृश्य सूर्योदय से गिनी गई हैं।',
     },
     tones: { neutral: 'सामान्य', best: 'सर्वोत्तम' },
     muhurtas: ['रुद्र', 'अहि', 'मित्र', 'पितृ', 'वसु', 'वर', 'विश्वेदेव', 'अभिजित', 'सतमुखी', 'पुरुहूत', 'वाहिनी', 'नक्तनकर', 'वरुण', 'अर्यमा', 'भग',
@@ -78,8 +78,8 @@ export const clockMessages: Record<Language, ClockCopy> = {
       hora: count => `ಒಳ ಉಂಗುರ: ${count} ಹೋರೆಗಳು, ಗ್ರಹದ ಸಂಕ್ಷಿಪ್ತ ಹೆಸರಿನೊಂದಿಗೆ.`,
     },
     horizonNote: {
-      muhurta: 'ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ ಗೋಚರ ಸಮಯಗಳು (ಸೂರ್ಯನ ಮೇಲಂಚು, ವಕ್ರೀಭವನ ಸಹಿತ), ಮತ್ತು ಉಂಗುರ ಗೋಚರ ಸೂರ್ಯೋದಯಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ.',
-      hora: 'ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ ಜ್ಯಾಮಿತೀಯ ಸಮಯಗಳು (ಸೂರ್ಯನ ಕೇಂದ್ರ ದಿಗಂತದಲ್ಲಿರುವಾಗ), ಮತ್ತು ಉಂಗುರ ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ. ದೈನಂದಿನ ಕಾಲದ ಚಾಪಗಳು ಯಾವಾಗಲೂ ಗೋಚರ ದಿನವನ್ನು ಅನುಸರಿಸುತ್ತವೆ.',
+      muhurta: 'ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ ಗೋಚರ ಸಮಯಗಳು (ಸೂರ್ಯನ ಮೇಲಂಚು, ವಕ್ರೀಭವನ ಸಹಿತ), ಮತ್ತು ಉಂಗುರ ಗೋಚರ ಸೂರ್ಯೋದಯಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ. ಕೆಳಗಿನ ಪಟ್ಟಿಯಲ್ಲಿನ ಘಟಿಗಳನ್ನು ಗೋಚರ ಸೂರ್ಯೋದಯದಿಂದ ಎಣಿಸಲಾಗಿದೆ.',
+      hora: 'ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ ಜ್ಯಾಮಿತೀಯ ಸಮಯಗಳು (ಸೂರ್ಯನ ಕೇಂದ್ರ ದಿಗಂತದಲ್ಲಿರುವಾಗ), ಮತ್ತು ಉಂಗುರ ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ. ದೈನಂದಿನ ಕಾಲದ ಚಾಪಗಳು ಯಾವಾಗಲೂ ಗೋಚರ ದಿನವನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಕೆಳಗಿನ ಪಟ್ಟಿಯಲ್ಲಿ ಹೋರಾ ಘಟಿಗಳನ್ನು ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ಮತ್ತು ದೈನಂದಿನ ಕಾಲದ ಘಟಿಗಳನ್ನು ಗೋಚರ ಸೂರ್ಯೋದಯದಿಂದ ಎಣಿಸಲಾಗಿದೆ.',
     },
     tones: { neutral: 'ಸಾಮಾನ್ಯ', best: 'ಅತ್ಯುತ್ತಮ' },
     muhurtas: ['ರುದ್ರ', 'ಅಹಿ', 'ಮಿತ್ರ', 'ಪಿತೃ', 'ವಸು', 'ವರ', 'ವಿಶ್ವೇದೇವ', 'ಅಭಿಜಿತ್', 'ಸತಮುಖಿ', 'ಪುರುಹೂತ', 'ವಾಹಿನಿ', 'ನಕ್ತನಕರ', 'ವರುಣ', 'ಅರ್ಯಮ', 'ಭಗ',

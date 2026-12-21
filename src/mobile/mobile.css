@@ -56,6 +56,9 @@
 .home-vedic-reading { white-space: nowrap; }
 .home-tools { display: grid; gap: 12px; }
 .home-tools .mobile-shortcut { position: relative; min-height: 114px; }
+/* A time with AM or PM stays on one line, so the readings shrink with a narrow card. */
+.home-clock { container-type: inline-size; }
+.home-clock .mobile-shortcut-reading { font-size: clamp(.85rem, 14cqw, 1.35rem); }
 .home-tools .mobile-shortcut > .mobile-icon { position: absolute; top: 20px; right: 14px; width: 15px; height: 15px; color: var(--accent); }
 .home-tools .home-create { background: var(--accent-soft); border-color: var(--accent-outline); }
 .home-tools .home-create:hover { background: var(--surface); }
@@ -250,11 +253,13 @@
 .clock-row[data-lord] .clock-row-label { background: color-mix(in srgb, var(--row-color) 88%, #fff); color: #1f1a15; }
 .clock-row[data-lord] { background: color-mix(in srgb, var(--row-color) 20%, var(--surface)); }
 .clock-row-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
-.clock-row-time { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-row-time { color: var(--muted); font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: end; }
+.clock-row-time small { display: block; font-size: .76rem; }
 @media (max-width: 520px) {
   .clock-row { grid-template-columns: 2.2em minmax(0, 1fr); row-gap: 0; }
   .clock-row-label { grid-row: span 2; }
   .clock-row-name, .clock-row-time { grid-column: 2; }
+  .clock-row-time { text-align: start; }
   .clock-row[data-period] { grid-template-columns: minmax(0, 1fr); }
   .clock-row[data-period] :is(.clock-row-name, .clock-row-time) { grid-column: 1; }
 }

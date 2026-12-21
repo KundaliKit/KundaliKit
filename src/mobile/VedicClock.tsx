@@ -164,6 +164,10 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
   const scheduleRow = (item: Item, isNight: boolean, color?: string) => {
     const isCurrent = item.key === current?.key
     const past = now !== null && item.end <= now
+    // Counted from the sunrise that starts the row's own day: apparent for muhurtas and daily periods, geometric for horas.
+    // A period can begin before the geometric sunrise, so it cannot share the horas' starting point.
+    const { sunrise } = color ? clock.apparent : horizon
+    const ghatisAt = (epoch: number) => ghatiLength((epoch - sunrise) / millisecondsPerGhati)
     const tint = color ?? (item.lord ? colors[item.lord] : item.tone === 'best' ? 'var(--timeline-green)' : isNight ? 'var(--row-night)' : 'var(--row-day)')
     return <li key={item.key}>
       <button type="button" className="clock-row" aria-pressed={item.key === picked} aria-current={isCurrent ? 'time' : undefined}
@@ -173,7 +177,8 @@ export default function VedicClock({ language, clock, now, dateLabel, locale, ti
         <span className="clock-row-name">{item.name}
           {isCurrent && <span className="clock-badge" data-kind="now">{words.now}</span>}
           {item.tone === 'best' && <span className="clock-badge" data-tone="best">{text.tones.best}</span>}</span>
-        <span className="clock-row-time">{formatTime(item.start)} – {formatTime(item.end)}</span>
+        <span className="clock-row-time">{formatTime(item.start)} – {formatTime(item.end)}
+          <small>{ghatisAt(item.start)} – {ghatisAt(item.end)} {ghati.ghati}</small></span>
       </button>
     </li>
   }
