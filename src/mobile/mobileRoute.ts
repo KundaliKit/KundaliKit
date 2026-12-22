@@ -40,7 +40,8 @@ export function isAppRoute(route: string) {
   return appRoutes.has(route)
 }
 
-const mobileMedia = '(max-width: 700px)'
+// Keep bottom tabs on landscape phones and small touch tablets, even at desktop window widths.
+const mobileMedia = '(max-width: 700px), (max-width: 1024px) and (pointer: coarse) and (hover: none)'
 export const isMobileViewport = () => window.matchMedia(mobileMedia).matches
 export function subscribeMobileViewport(update: () => void) {
   const media = window.matchMedia(mobileMedia)

@@ -50,8 +50,10 @@
 .eclipse-icon[data-body='moon'][data-type='partial']::after { inset: 0; background: rgba(60, 40, 32, .86); transform: translate(-46%, 30%); }
 .eclipse-icon[data-body='moon'][data-type='penumbral']::after { inset: 0; background: rgba(70, 60, 50, .3); }
 
-@media screen and (min-width: 701px) {
-  .eclipse-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .eclipse-card > header { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .eclipse-badges { grid-column: auto; justify-content: flex-end; }
+@media screen {
+  :where(html:has(.site-nav)) {
+    .eclipse-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .eclipse-card > header { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .eclipse-badges { grid-column: auto; justify-content: flex-end; }
+  }
 }

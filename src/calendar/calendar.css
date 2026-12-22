@@ -61,25 +61,27 @@
   .calendar-moon { width: 25px; height: 25px; }
 }
 
-@media screen and (max-width: 700px) {
-  .calendar-jump {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) 4.5rem auto; flex: 1 0 100%;
+@media screen {
+  :where(html:has(.mobile-nav)) {
+    .calendar-jump {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) 4.5rem auto; flex: 1 0 100%;
+    }
+    .calendar-jump select { min-width: 0; }
+    .calendar-jump .calendar-arrow { width: 40px; }
+    .calendar-jump :is(select, input) { padding-inline: 8px; }
+    .calendar-jump input { width: 100%; }
+    .calendar-jump :is(.calendar-jump-actions, .form-error) { grid-column: 1 / -1; }
+    .calendar-jump-actions > .button { flex: 1; }
+    .calendar-view-toggle { width: 100%; }
+    .calendar-days-compact :is(.calendar-weekdays, .calendar-grid) { display: grid; gap: 4px; }
+    .calendar-days-compact .calendar-weekdays { font-size: .7rem; }
+    .calendar-days-compact .calendar-day { display: block; min-height: 56px; padding: 5px 0; border-radius: 10px; }
+    .calendar-days-compact .calendar-day-heading { display: grid; justify-items: center; justify-content: center; gap: 3px; }
+    .calendar-days-compact .calendar-day-heading time { font-size: .83rem; }
+    .calendar-days-compact .calendar-moon { width: 20px; height: 20px; }
+    .calendar-days-compact .calendar-day a { text-decoration: none; }
+    .calendar-days-compact :is(.calendar-day-weekday, .calendar-day-preview, .calendar-day > small) { display: none; }
   }
-  .calendar-jump select { min-width: 0; }
-  .calendar-jump .calendar-arrow { width: 40px; }
-  .calendar-jump :is(select, input) { padding-inline: 8px; }
-  .calendar-jump input { width: 100%; }
-  .calendar-jump :is(.calendar-jump-actions, .form-error) { grid-column: 1 / -1; }
-  .calendar-jump-actions > .button { flex: 1; }
-  .calendar-view-toggle { width: 100%; }
-  .calendar-days-compact :is(.calendar-weekdays, .calendar-grid) { display: grid; gap: 4px; }
-  .calendar-days-compact .calendar-weekdays { font-size: .7rem; }
-  .calendar-days-compact .calendar-day { display: block; min-height: 56px; padding: 5px 0; border-radius: 10px; }
-  .calendar-days-compact .calendar-day-heading { display: grid; justify-items: center; justify-content: center; gap: 3px; }
-  .calendar-days-compact .calendar-day-heading time { font-size: .83rem; }
-  .calendar-days-compact .calendar-moon { width: 20px; height: 20px; }
-  .calendar-days-compact .calendar-day a { text-decoration: none; }
-  .calendar-days-compact :is(.calendar-day-weekday, .calendar-day-preview, .calendar-day > small) { display: none; }
 }
 
 @media screen and (max-width: 480px) {

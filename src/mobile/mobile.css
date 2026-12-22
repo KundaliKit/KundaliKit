@@ -359,92 +359,95 @@ a.more-github:hover { background: var(--surface-muted); }
 .more-appearance .field-label { margin: 4px 0 0; }
 .more-appearance .segments button { flex: 1 1 0; min-width: 0; padding-inline: 5px; }
 
-@media screen and (min-width: 701px) {
-  .home-page { max-width: var(--content-width); gap: 22px; }
-  .home-hero { padding: 24px; align-content: space-between; }
-  .home-hero .mobile-hero-heading { min-height: 120px; }
-  .home-hero .mobile-hero-heading strong { font-size: clamp(2rem, 4vw, 3.6rem); }
-  .home-hero .mobile-moon { width: clamp(84px, 11vw, 150px); }
-  .home-hero::before { width: clamp(265px, 32vw, 410px); top: -105px; }
-  .home-hero .mobile-hero-events { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .home-hero .mobile-hero-events > div:nth-child(odd):not(:first-child) { padding-inline-start: 14px; border-inline-start: 1px solid var(--feature-line); }
-  .home-hero .mobile-hero-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-  .home-hero .mobile-hero-facts dl > div:nth-child(-n+2) { border-top: 0; }
-  .home-hero .mobile-hero-details ol { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
-  .home-tools .mobile-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .home-tools .mobile-shortcut { min-height: 146px; padding: 16px; }
-  .home-tools .mobile-shortcut strong { font-size: .98rem; }
-  .home-tools .home-planets { grid-column: auto; min-height: 146px; }
-  .more-page { max-width: 51rem; }
-  .more-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .more-times dl > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 16px; }
-  .mobile-more-footer { display: none; }
-}
+@media screen {
+  :where(html:has(.site-nav)) {
+    .home-page { max-width: var(--content-width); gap: 22px; }
+    .home-hero { padding: 24px; align-content: space-between; }
+    .home-hero .mobile-hero-heading { min-height: 120px; }
+    .home-hero .mobile-hero-heading strong { font-size: clamp(2rem, 4vw, 3.6rem); }
+    .home-hero .mobile-moon { width: clamp(84px, 11vw, 150px); }
+    .home-hero::before { width: clamp(265px, 32vw, 410px); top: -105px; }
+    .home-hero .mobile-hero-events { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .home-hero .mobile-hero-events > div:nth-child(odd):not(:first-child) { padding-inline-start: 14px; border-inline-start: 1px solid var(--feature-line); }
+    .home-hero .mobile-hero-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+    .home-hero .mobile-hero-facts dl > div:nth-child(-n+2) { border-top: 0; }
+    .home-hero .mobile-hero-details ol { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+    .home-tools .mobile-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .home-tools .mobile-shortcut { min-height: 146px; padding: 16px; }
+    .home-tools .mobile-shortcut strong { font-size: .98rem; }
+    .home-tools .home-planets { grid-column: auto; min-height: 146px; }
+    .more-page { max-width: 51rem; }
+    .more-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .more-times dl > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 16px; }
+    .mobile-more-footer { display: none; }
+  }
 
-@media screen and (max-width: 700px) {
-  :root {
-    --gutter: 8px;
-    --header-height: calc(50px + env(safe-area-inset-top));
-    --mobile-safe-bottom: calc(env(safe-area-inset-bottom) * .4);
-    --mobile-bar-height: calc(60px + var(--mobile-safe-bottom));
-    --panel-padding: 12px;
-    --control-height: 2.75rem;
-    scrollbar-gutter: auto;
-    scrollbar-width: none;
-    scroll-padding-block-end: calc(var(--mobile-bar-height) + 8px);
+  :where(html:has(.mobile-nav)) {
+    &:root {
+      --gutter: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+      --header-height: calc(50px + env(safe-area-inset-top));
+      --mobile-safe-bottom: calc(env(safe-area-inset-bottom) * .4);
+      --mobile-bar-height: calc(60px + var(--mobile-safe-bottom));
+      --panel-padding: 12px;
+      --control-height: 2.75rem;
+      scrollbar-gutter: auto;
+      scrollbar-width: none;
+      scroll-padding-block-end: calc(var(--mobile-bar-height) + 8px);
+    }
+    &::-webkit-scrollbar { display: none; }
+    /* Phones: slightly larger, heavier text (all sizes are rem, so this scales everything), headings a bit more. */
+    &:root { font-size: 130%; font-weight: 600; }
+    h2 { font-size: 1.32rem; }
+    h3 { font-size: 1.16rem; }
+    h4 { font-size: 1.06rem; }
+    :is(h2, h3, h4, strong, th, label, .field-label, .button, .segments button, .mobile-live, .mobile-list-link,
+      .mobile-nav a, .mobile-hero-kicker, .mobile-hero-vara, .mobile-hero-date, .mobile-hero-place-name, .mobile-hero-events dd,
+      .mobile-hero-details summary, .daily-location-label, .daily-location-value,
+      .daily-location-link, .facts dd, .calendar-horizon dd, .ghati-readings dd, .chart figcaption) { font-weight: 700; }
+    :is(label small, .timezone-details summary small, .family-fields summary small, .accuracy-table small,
+      .daily-location-zone, .saved-place-coordinates, .mobile-hero-vara::after, .mobile-hero-date::after,
+      .calendar-day-weekday) { font-weight: 600; }
+    .mobile-section-title, .mobile-day-timeline h2 { font-size: 1.22rem; }
+    .mobile-hero-details summary { font-size: .96rem; }
+    .mobile-hero-facts dl > div { font-size: .94rem; }
+    .mobile-hero-details li { font-size: .88rem; }
+    .mobile-hero-details .mobile-period-name { font-size: .93rem; }
+    .mobile-hero-events dt { font-size: .82rem; }
+    .mobile-timeline-name { font-size: .93rem; }
+    .mobile-timeline-name small { font-size: .78rem; }
+    .mobile-timeline-times { font-size: .79rem; }
+    .mobile-timeline-axis { font-size: .74rem; }
+    #root { min-height: 100dvh; }
+    .header-content { padding-top: env(safe-area-inset-top); }
+    .header-actions { gap: 5px; }
+    .segments button { min-height: var(--control-height); }
+    .header-actions :is(.github-link, .settings-link) { display: none; }
+    .header-actions .install-trigger {
+      width: var(--control-height); border-color: var(--accent-outline); background: var(--accent-soft); color: var(--accent);
+    }
+    .header-actions .install-trigger:hover { background: var(--surface); }
+    .site-footer { display: none; }
+    main.shell { --page-bottom-padding: 16px; padding-top: 12px; }
+    .mobile-hero { padding: 14px 12px 10px; }
+    .mobile-inset, .mobile-day-timeline { padding: 12px; }
+    .mobile-wheel-panel { padding: 10px; }
+    main.shell[hidden] { display: none; }
+    /* Keep the tab bar in the page flow so wrapped labels reserve their full height. */
+    .mobile-nav {
+      position: sticky; z-index: 6; bottom: 0; margin-top: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      min-height: var(--mobile-bar-height); padding: 5px max(4px, env(safe-area-inset-right)) calc(4px + var(--mobile-safe-bottom)) max(4px, env(safe-area-inset-left));
+      background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px color-mix(in srgb, var(--ink) 6%, transparent);
+    }
+    .mobile-nav a {
+      display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; padding: 2px;
+      color: var(--muted); text-decoration: none; text-align: center; font-size: .62rem; line-height: 1.18;
+      font-weight: 650; overflow-wrap: anywhere;
+    }
+    .mobile-nav a[aria-current] { color: var(--accent); }
+    .mobile-nav-icon { display: grid; place-items: center; width: 43px; height: 29px; border-radius: 30px; }
+    .mobile-nav a[aria-current] .mobile-nav-icon { background: var(--accent-soft); }
+    .mobile-moon .calendar-moon { width: 100%; height: auto; }
   }
-  :root::-webkit-scrollbar { display: none; }
-  /* Phones: slightly larger, heavier text (all sizes are rem, so this scales everything), headings a bit more. */
-  :root { font-size: 130%; font-weight: 600; }
-  h2 { font-size: 1.32rem; }
-  h3 { font-size: 1.16rem; }
-  h4 { font-size: 1.06rem; }
-  :is(h2, h3, h4, strong, th, label, .field-label, .button, .segments button, .mobile-live, .mobile-list-link,
-    .mobile-nav a, .mobile-hero-kicker, .mobile-hero-vara, .mobile-hero-date, .mobile-hero-place-name, .mobile-hero-events dd,
-    .mobile-hero-details summary, .daily-location-label, .daily-location-value,
-    .daily-location-link, .facts dd, .calendar-horizon dd, .ghati-readings dd, .chart figcaption) { font-weight: 700; }
-  :is(label small, .timezone-details summary small, .family-fields summary small, .accuracy-table small,
-    .daily-location-zone, .saved-place-coordinates, .mobile-hero-vara::after, .mobile-hero-date::after,
-    .calendar-day-weekday) { font-weight: 600; }
-  .mobile-section-title, .mobile-day-timeline h2 { font-size: 1.22rem; }
-  .mobile-hero-details summary { font-size: .96rem; }
-  .mobile-hero-facts dl > div { font-size: .94rem; }
-  .mobile-hero-details li { font-size: .88rem; }
-  .mobile-hero-details .mobile-period-name { font-size: .93rem; }
-  .mobile-hero-events dt { font-size: .82rem; }
-  .mobile-timeline-name { font-size: .93rem; }
-  .mobile-timeline-name small { font-size: .78rem; }
-  .mobile-timeline-times { font-size: .79rem; }
-  .mobile-timeline-axis { font-size: .74rem; }
-  #root { padding-bottom: var(--mobile-bar-height); }
-  .header-content { padding-top: env(safe-area-inset-top); }
-  .header-actions { gap: 5px; }
-  .segments button { min-height: var(--control-height); }
-  .header-actions :is(.github-link, .settings-link) { display: none; }
-  .header-actions .install-trigger {
-    width: var(--control-height); border-color: var(--accent-outline); background: var(--accent-soft); color: var(--accent);
-  }
-  .header-actions .install-trigger:hover { background: var(--surface); }
-  .site-footer { display: none; }
-  main.shell { --page-bottom-padding: 16px; padding-top: 12px; }
-  .mobile-hero { padding: 14px 12px 10px; }
-  .mobile-inset, .mobile-day-timeline { padding: 12px; }
-  .mobile-wheel-panel { padding: 10px; }
-  main.shell[hidden] { display: none; }
-  .mobile-nav {
-    position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-    min-height: var(--mobile-bar-height); padding: 5px max(4px, env(safe-area-inset-right)) calc(4px + var(--mobile-safe-bottom)) max(4px, env(safe-area-inset-left));
-    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-  .mobile-nav a {
-    display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; padding: 2px;
-    color: var(--muted); text-decoration: none; text-align: center; font-size: .62rem; line-height: 1.18;
-    font-weight: 650; overflow-wrap: anywhere;
-  }
-  .mobile-nav a[aria-current] { color: var(--accent); }
-  .mobile-nav-icon { display: grid; place-items: center; width: 43px; height: 29px; border-radius: 30px; }
-  .mobile-nav a[aria-current] .mobile-nav-icon { background: var(--accent-soft); }
-  .mobile-moon .calendar-moon { width: 100%; height: auto; }
 }
 
 @media print {
