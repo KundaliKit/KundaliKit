@@ -34,15 +34,22 @@ const favorableHouses = [
   ],
 ]
 
+// BPHS 66.65–68, transposed from the favorable contributors for each house.
+const ascendantHouses = [
+  [3, 4, 6, 10, 11, 12], [3, 6, 10, 11, 12], [1, 3, 6, 10, 11], [1, 2, 4, 6, 8, 10, 11],
+  [1, 2, 4, 5, 6, 7, 9, 10, 11], [1, 2, 3, 4, 5, 8, 9], [1, 3, 4, 6, 10, 11], [3, 6, 10, 11],
+]
+
 export function calculateAshtakavarga(signs: Readonly<Record<Contributor, number>>) {
-  const rows = favorableHouses.map((rules, index) => {
+  function scoreRow(rules: number[][]) {
     const scores = Array<number>(12).fill(0)
     rules.forEach((houses, contributor) => {
       const start = signs[contributors[contributor]]
       for (const house of houses) scores[(start + house - 1) % 12] += 1
     })
-    return { planet: ashtakaPlanets[index], scores }
-  })
+    return scores
+  }
+  const rows = favorableHouses.map((rules, index) => ({ planet: ashtakaPlanets[index], scores: scoreRow(rules) }))
   const totals = rows[0].scores.map((_, sign) => rows.reduce((sum, row) => sum + row.scores[sign], 0))
-  return { rows, totals }
+  return { rows, totals, ascendantScores: scoreRow(ascendantHouses) }
 }

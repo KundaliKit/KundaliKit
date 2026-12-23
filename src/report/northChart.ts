@@ -9,10 +9,13 @@ export function longitudeWithinSign(longitude: number) {
   return Math.floor(longitude / 30) * 30 + chartDegreeWithinSign(longitude)
 }
 
+export function northChartSigns(ascendant: number) {
+  return Array.from({ length: 12 }, (_, house) => (ascendant + house) % 12)
+}
+
 export function northChartHouses(placements: ChartPlacement[]) {
   const ascendant = placements.find(item => item.id === 'ascendant')?.cell ?? 0
-  return Array.from({ length: 12 }, (_, house) => {
-    const cell = (ascendant + house) % 12
-    return { house: house + 1, cell, placements: placements.filter(item => item.cell === cell) }
-  })
+  return northChartSigns(ascendant).map((cell, index) => ({
+    house: index + 1, cell, placements: placements.filter(item => item.cell === cell),
+  }))
 }

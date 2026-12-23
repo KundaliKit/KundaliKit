@@ -77,7 +77,7 @@ export const birthPanchangaWords = {
     nakshatraSpan: (total: string, remaining: string) => `ಪರಮಘಟಿ ${total} · ಏಷ್ಯ ${remaining}`,
     atBirth: 'ಜನ್ಮ ಸಮಯದಲ್ಲಿ',
     atGeometricSunrise: 'ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಲ್ಲಿ',
-    phaseBegan: (name: string, time: string) => `${name} ಆರಂಭವಾಯಿತು · ${time}`,
+    phaseBegan: (name: string, time: string) => `${name} ಆರಂಭ ಸಮಯ · ${time}`,
     phaseBegins: (name: string, time: string) => `${name} ಆರಂಭ · ${time}`,
     dashaBalance: 'ಜನ್ಮಕಾಲದ ಮಹಾದಶಾ ಶೇಷ',
     dashaEnds: (time: string) => `ಮುಕ್ತಾಯ · ${time}`,

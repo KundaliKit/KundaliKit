@@ -46,7 +46,7 @@ export const messages = {
     tithi: 'Lunar Day', moonSign: 'Moon sign', nakshatra: 'Nakshatra', pada: 'Pada', yoga: 'Yoga', karana: 'Karana',
     positions: 'Planetary positions', planet: 'Planet', position: 'Longitude', sign: 'Sign', motion: 'Motion', retrograde: 'Retrograde',
     direct: 'Direct', bhavas: 'Bhava positions', house: 'House', beginning: 'Start', midpoint: 'Midpoint',
-    vargas: 'Divisional placements', totals: 'Total', ashtakaTitle: 'Ashtakavarga points', dashaTitle: 'Vimshottari Dasha',
+    vargas: 'Divisional placements', totals: 'Total', ashtakaTitle: 'Ashtakavarga points', sarvashtakavarga: 'Sarvashtakavarga', dashaTitle: 'Vimshottari Dasha',
     subperiod: 'Bhukti', from: 'From', until: 'Until', dashaDaysPerYear: 'days per Dasha year', dashaTimeZone: 'Times in',
     utcOffset: 'Local time offset', obliquity: 'Obliquity', siderealTime: 'Sidereal time (hours)',
     error: {
@@ -103,7 +103,7 @@ export const messages = {
     tithi: 'तिथि', moonSign: 'चंद्र राशि', nakshatra: 'नक्षत्र', pada: 'पाद', yoga: 'योग', karana: 'करण',
     positions: 'ग्रह स्थिति', planet: 'ग्रह', position: 'देशांतर', sign: 'राशि', motion: 'गति', retrograde: 'वक्री',
     direct: 'मार्गी', bhavas: 'भाव स्थिति', house: 'भाव', beginning: 'आरंभ', midpoint: 'मध्य',
-    vargas: 'वर्ग कुंडलियों में स्थिति', totals: 'कुल', ashtakaTitle: 'अष्टकवर्ग बिंदु', dashaTitle: 'विंशोत्तरी दशा',
+    vargas: 'वर्ग कुंडलियों में स्थिति', totals: 'कुल', ashtakaTitle: 'अष्टकवर्ग बिंदु', sarvashtakavarga: 'सर्वाष्टकवर्ग', dashaTitle: 'विंशोत्तरी दशा',
     subperiod: 'भुक्ति', from: 'से', until: 'तक', dashaDaysPerYear: 'दिन प्रति दशा वर्ष', dashaTimeZone: 'समय क्षेत्र',
     utcOffset: 'स्थानीय UTC अंतर', obliquity: 'क्रांतिवृत्त का झुकाव', siderealTime: 'नाक्षत्र समय (घंटे)',
     error: {
@@ -133,7 +133,7 @@ export const messages = {
     reportType: 'ವರದಿಯ ಪ್ರಕಾರ', horoscope: 'ಜಾತಕ', panchangaReport: 'ಪಂಚಾಂಗ', calculatePanchanga: 'ಪಂಚಾಂಗ ಲೆಕ್ಕ ಹಾಕಿ',
     panchangaDetails: 'ದಿನಾಂಕ ಮತ್ತು ಸ್ಥಳ', panchangaDate: 'ದಿನಾಂಕ', panchangaTime: 'ಸ್ಥಳೀಯ ಸಮಯ', panchangaPlace: 'ಸ್ಥಳ',
     sunrise: 'ಸೂರ್ಯೋದಯ', sunset: 'ಸೂರ್ಯಾಸ್ತ', moonrise: 'ಚಂದ್ರೋದಯ', moonset: 'ಚಂದ್ರಾಸ್ತ', noRiseSet: 'ಈ ದಿನಾಂಕದಂದು ಇಲ್ಲ',
-    familyDetails: 'ಕುಟುಂಬದ ವಿವರಗಳು', father: 'ತಂದೆಯ ಹೆಸರು', mother: 'ತಾಯಿಯ ಹೆಸರು', gotra: 'ಗೋತ್ರ', sex: 'ಲಿಂಗ', male: 'ಪುರುಷ', female: 'ಮಹಿಳೆ',
+    familyDetails: 'ಕುಟುಂಬದ ವಿವರಗಳು', father: 'ತಂದೆಯ ಹೆಸರು', mother: 'ತಾಯಿಯ ಹೆಸರು', gotra: 'ಗೋತ್ರ', sex: 'ಲಿಂಗ', male: 'ಗಂಡು', female: 'ಹೆಣ್ಣು',
     date: 'ಜನ್ಮ ದಿನಾಂಕ', time: 'ಸ್ಥಳೀಯ ಜನ್ಮ ಸಮಯ',
     hour: 'ಗಂಟೆ', minute: 'ನಿಮಿಷ', second: 'ಸೆಕೆಂಡ್', hourShort: 'ಗಂ', minuteShort: 'ನಿ', secondShort: 'ಸೆ', clockHint: '24 ಗಂಟೆಯ ಪದ್ಧತಿ; ಸೆಕೆಂಡ್ ಐಚ್ಛಿಕ',
     timeFormat: 'ಸಮಯದ ಸ್ವರೂಪ', clock12: '12 ಗಂಟೆ (ಪೂರ್ವಾಹ್ನ/ಅಪರಾಹ್ನ)', clock24: '24 ಗಂಟೆ', clockPeriod: 'ಪೂರ್ವಾಹ್ನ ಅಥವಾ ಅಪರಾಹ್ನ',
@@ -161,7 +161,7 @@ export const messages = {
     tithi: 'ತಿಥಿ', moonSign: 'ಚಂದ್ರ ರಾಶಿ', nakshatra: 'ನಕ್ಷತ್ರ', pada: 'ಪಾದ', yoga: 'ಯೋಗ', karana: 'ಕರಣ',
     positions: 'ಗ್ರಹಸ್ಥಿತಿಗಳು', planet: 'ಗ್ರಹ', position: 'ರೇಖಾಂಶ', sign: 'ರಾಶಿ', motion: 'ಗತಿ', retrograde: 'ವಕ್ರ',
     direct: 'ನೇರ', bhavas: 'ಭಾವ ಸ್ಥಿತಿಗಳು', house: 'ಭಾವ', beginning: 'ಆರಂಭ', midpoint: 'ಮಧ್ಯ',
-    vargas: 'ವರ್ಗ ಕುಂಡಲಿಗಳ ಗ್ರಹಸ್ಥಿತಿಗಳು', totals: 'ಒಟ್ಟು', ashtakaTitle: 'ಅಷ್ಟಕವರ್ಗ ಬಿಂದುಗಳು', dashaTitle: 'ವಿಂಶೋತ್ತರಿ ದಶೆ',
+    vargas: 'ವರ್ಗ ಕುಂಡಲಿಗಳ ಗ್ರಹಸ್ಥಿತಿಗಳು', totals: 'ಒಟ್ಟು', ashtakaTitle: 'ಅಷ್ಟಕವರ್ಗ ಬಿಂದುಗಳು', sarvashtakavarga: 'ಸರ್ವಾಷ್ಟಕವರ್ಗ', dashaTitle: 'ವಿಂಶೋತ್ತರಿ ದಶೆ',
     subperiod: 'ಭುಕ್ತಿ', from: 'ಆರಂಭ', until: 'ಅಂತ್ಯ', dashaDaysPerYear: 'ದಿನಗಳ ದಶಾ ವರ್ಷ', dashaTimeZone: 'ಸಮಯ ವಲಯ',
     utcOffset: 'ಸ್ಥಳೀಯ ಸಮಯದ UTC ವ್ಯತ್ಯಾಸ', obliquity: 'ಕ್ರಾಂತಿವೃತ್ತದ ಓರೆ', siderealTime: 'ನಾಕ್ಷತ್ರಿಕ ಸಮಯ (ಗಂಟೆಗಳಲ್ಲಿ)',
     error: {

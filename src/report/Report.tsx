@@ -10,7 +10,7 @@ import { dateFormatPattern, formatDateParts } from '../shared/dateFormat.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { localizeDigits } from '../shared/digits.ts'
 import { formatCivilTime } from '../shared/horizonTime.ts'
-import { chartDegreeWithinSign, longitudeWithinSign, northChartHouses } from './northChart.ts'
+import { chartDegreeWithinSign, longitudeWithinSign, northChartHouses, northChartSigns } from './northChart.ts'
 import { birthFacts } from './birthFacts.tsx'
 import { bhavaPlacementsBySign, houseInSignCell } from './bhavaChart.ts'
 import type { ChartPlacement, DivisionalChart, ReportData } from '../astro/horoscope.ts'
@@ -65,6 +65,13 @@ interface ReportProps {
 
 type Fact = [label: string, value: ReactNode]
 
+function NorthChartOutline() {
+  return <svg viewBox="0 0 400 400" aria-hidden="true">
+    <rect x="1" y="1" width="398" height="398" className="north-chart-background" />
+    <path className="north-chart-lines" d="M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z" />
+  </svg>
+}
+
 function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseNumbers = false }: ChartProps) {
   const ascendant = placements.find(({ id }) => id === 'ascendant')?.cell
   if (style === 'north' && ascendant !== undefined) {
@@ -74,10 +81,7 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
     return <figure className="chart" data-division={division}>
       {title && <figcaption>{title}</figcaption>}
       <div className="north-chart" role="img" aria-label={description}>
-        <svg viewBox="0 0 400 400" aria-hidden="true">
-          <rect x="1" y="1" width="398" height="398" className="north-chart-background" />
-          <path className="north-chart-lines" d="M0 0L400 400M400 0L0 400M200 0L400 200L200 400L0 200Z" />
-        </svg>
+        <NorthChartOutline />
         {houses.map(({ house, cell, placements: points }, index) => {
           const [x, y, boxWidth, boxHeight] = northBoxes[index]
           // In a side triangle, one planet can use a wider, shorter area around the center.
@@ -134,6 +138,43 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
   )
 }
 
+function AshtakavargaChart({ title, scores, ascendant, words, style, formatNumber, totalLabel }: {
+  title: string
+  scores: number[]
+  ascendant: number
+  words: HoroscopeTerms
+  style: ChartStyle
+  formatNumber: (value: number) => string
+  totalLabel: string
+}) {
+  const total = `${totalLabel} ${formatNumber(scores.reduce((sum, score) => sum + score, 0))}`
+  const north = style === 'north'
+  const signs = north ? northChartSigns(ascendant) : chartCells.filter(cell => cell !== null)
+  const description = signs.map(sign => `${words.signs[sign]} ${formatNumber(scores[sign])}`).join(', ')
+  return <figure className="chart score-chart">
+    <figcaption>{title}{north && <span>{total}</span>}</figcaption>
+    {north ? <div className="north-chart" role="img" aria-label={description}>
+      <NorthChartOutline />
+      {signs.map((sign, house) => {
+        const [x, y, width, height] = northBoxes[house]
+        return <div key={sign} className="north-house" aria-hidden="true"
+          style={{ left: `${x / 4}%`, top: `${y / 4}%`, width: `${width / 4}%`, height: `${height / 4}%` }}>
+          <span className="north-sign" title={words.signs[sign]}>{formatNumber(sign + 1)}</span>
+          <span className="chart-score">{formatNumber(scores[sign])}</span>
+        </div>
+      })}
+    </div> : <div className="chart-grid" role="img" aria-label={`${total}. ${description}`}>
+      {chartCells.map((sign, index) => sign !== null && <div key={sign} aria-hidden="true"
+        className={`chart-cell${sign === ascendant ? ' rising' : ''}`}
+        style={{ gridRow: Math.floor(index / 4) + 1, gridColumn: index % 4 + 1 }}>
+        <span className="chart-sign" title={words.signs[sign]}>{words.signShort[sign]}</span>
+        <span className="chart-score">{formatNumber(scores[sign])}</span>
+      </div>)}
+      <div className="chart-center score-chart-total" aria-hidden="true">{total}</div>
+    </div>}
+  </figure>
+}
+
 function DataTable({ title, headings, rows, footer, numeric = [] }: DataTableProps) {
   const alignment = (column: number) => numeric.includes(column) ? 'numeric' : undefined
   return (
@@ -149,9 +190,9 @@ function DataTable({ title, headings, rows, footer, numeric = [] }: DataTablePro
   )
 }
 
-function Facts({ entries, className = '' }: { entries: Fact[]; className?: string }) {
-  return <dl className={`facts${className ? ` ${className}` : ''}`}>{entries.map(([label, value]) => (
-    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+function Facts({ entries, className = '', printEntries = [] }: { entries: Fact[]; className?: string; printEntries?: Fact[] }) {
+  return <dl className={`facts${className ? ` ${className}` : ''}`}>{[...entries, ...printEntries].map(([label, value], index) => (
+    <div key={label} className={index >= entries.length ? 'print-fact' : undefined}><dt>{label}</dt><dd>{value}</dd></div>
   ))}</dl>
 }
 
@@ -193,11 +234,12 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     id: `${reportId}-${key}`, role: 'tabpanel', tabIndex: 0, 'aria-labelledby': tabId(key),
   })
   const title = isHoroscope ? input.name || copy.yourReport : copy.panchangaReport
-  const family: Fact[] = isHoroscope ? [
+  const [gender, father, mother, gotra]: [Fact, Fact, Fact, Fact] = [
     [copy.sex, input.sex ? copy[input.sex] : undefined], [copy.father, input.father], [copy.mother, input.mother], [copy.gotra, input.gotra],
-  ] : []
-  const filledFamily = family.filter(([, value]) => value)
-  const familyDetails = filledFamily.length > 0 && <><h3>{copy.familyDetails}</h3><Facts className="family-facts" entries={filledFamily} /></>
+  ]
+  const filledFamily = [gender, father, mother, gotra].filter(([, value]) => value)
+  const printFamily = [[gender], [], [], [father, mother, gotra]].map(entries => entries.filter(([, value]) => value))
+  const familyDetails = isHoroscope && filledFamily.length > 0 && <><h3>{copy.familyDetails}</h3><Facts className="family-facts" entries={filledFamily} /></>
 
   const placements = isHoroscope ? [...report.positions, ...report.upagrahas] : []
   const degrees = Object.fromEntries(placements.map(({ id, longitude }) => [id, angle(chartDegreeWithinSign(longitude))]))
@@ -223,7 +265,10 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     ])
     await document.fonts.ready
     const style = document.createElement('style')
-    style.textContent = `@media print { @page { @top-left { content: ${JSON.stringify(input.name || '')}; } } }`
+    style.textContent = `@media print {
+      @page { @top-left { content: ${JSON.stringify(input.name || '')}; } }
+      .report-heading[data-has-name] { display: none; }
+    }`
     document.head.append(style)
     const previousTitle = document.title
     const name = (input.name || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').trim()
@@ -250,7 +295,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
   return (
     <article className="panel report" data-digits={digits} ref={reportRef} tabIndex={-1}>
       <div className={isHoroscope ? 'report-first-page' : undefined}>
-        <div className="report-heading">
+        <div className="report-heading" data-has-name={isHoroscope && input.name ? '' : undefined}>
           <div>
             <h2>{title}</h2>
             {!isHoroscope && <p>{formatDateParts(date, dateFormat, locale)} · {formatClockTime(localTime, locale, timeFormat, input.time.length > 5 ? 'medium' : 'short')}{input.place && ` · ${input.place}`}</p>}
@@ -269,8 +314,8 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         <section className={`${active('summary')}${isHoroscope ? ' report-overview' : ''}`} {...panelProps('summary')}>
           {report.mode === 'horoscope' ? <div className="birth-basics">
             <h3>{birthWords.title}</h3>
-            <div className="birth-facts">{birthFacts(report, language, locale, dateFormat, timeFormat).map(entries =>
-              <Facts key={entries[0][0]} entries={entries} />)}
+            <div className="birth-facts">{birthFacts(report, language, locale, dateFormat, timeFormat).map((entries, index) =>
+              <Facts key={entries[0][0]} entries={entries} printEntries={printFamily[index]} />)}
             </div>
           </div> : <>
           {dayDetails && <>
@@ -315,7 +360,6 @@ export default function Report({ report, language, digits, dateFormat, timeForma
                 id === 'ascendant' || retrograde === null ? '—' : (retrograde ? copy.retrograde : copy.direct), number.format(house),
               ])} />
           </div>
-          {familyDetails && <div className="print-family">{familyDetails}</div>}
           <div className="report-bhavas">
             <h3>{copy.bhavas}</h3>
             <div className="bhava-layout">
@@ -345,11 +389,21 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         </section>
 
         <section className={active('strengths') + ' report-strengths'} {...panelProps('strengths')}>
-          <h3>{copy.ashtakaTitle}</h3>
-          <DataTable title={copy.ashtakaTitle} numeric={words.signShort.map((_, index) => index + 1)} headings={[copy.planet, ...words.signShort.map((abbr, index) => (
-            <abbr title={words.signs[index]}>{abbr}</abbr>
-          ))]} rows={report.ashtakavarga.rows.map(({ planet, scores }) => [words.planets[planet], ...scores.map((score) => number.format(score))])}
-          footer={[copy.totals, ...report.ashtakavarga.totals.map((total) => number.format(total))]} />
+          <div className="ashtaka-table">
+            <h3>{copy.ashtakaTitle}</h3>
+            <DataTable title={copy.ashtakaTitle} numeric={words.signShort.map((_, index) => index + 1)} headings={[copy.planet, ...words.signShort.map((abbr, index) => (
+              <abbr title={words.signs[index]}>{abbr}</abbr>
+            ))]} rows={report.ashtakavarga.rows.map(({ planet, scores }) => [words.planets[planet], ...scores.map((score) => number.format(score))])}
+            footer={[copy.totals, ...report.ashtakavarga.totals.map((total) => number.format(total))]} />
+          </div>
+          <div className="score-charts">
+            {[
+              { title: copy.sarvashtakavarga, scores: report.ashtakavarga.totals },
+              ...report.ashtakavarga.rows.map(({ planet, scores }) => ({ title: words.planets[planet], scores })),
+              { title: words.planets.ascendant, scores: report.ashtakavarga.ascendantScores },
+            ].map(({ title, scores }) => <AshtakavargaChart key={title} title={title} scores={scores}
+              ascendant={lagnaSign} words={words} style={chartStyle} formatNumber={number.format} totalLabel={copy.totals} />)}
+          </div>
         </section>
 
         <section className={active('periods') + ' report-periods'} {...panelProps('periods')}>

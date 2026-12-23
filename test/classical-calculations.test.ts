@@ -70,6 +70,25 @@ test('Parashara’s Ashtakavarga rules give the unreduced sign totals', () => {
   assert.deepEqual(result.totals, [27, 37, 26, 30, 26, 18, 33, 21, 30, 30, 29, 30])
 })
 
+test('The sample Rasi charts match the unreduced scores including Lagna', () => {
+  // Placements inferred from the sample's Sun and Saturn charts. The Lagna
+  // chart independently checks the contributor rules in BPHS 66.65–68.
+  const { rows, totals, ascendantScores } = calculateAshtakavarga({
+    sun: 8, moon: 1, mars: 4, mercury: 8, jupiter: 4, venus: 6, saturn: 11, ascendant: 3,
+  })
+  assert.deepEqual(rows.map(({ scores }) => scores), [
+    [6, 3, 5, 2, 3, 6, 5, 3, 4, 3, 3, 5],
+    [3, 6, 5, 5, 3, 5, 4, 2, 4, 4, 5, 3],
+    [3, 6, 3, 3, 2, 5, 4, 2, 2, 2, 3, 4],
+    [5, 5, 5, 2, 6, 3, 6, 5, 5, 3, 5, 4],
+    [2, 5, 5, 4, 7, 5, 4, 5, 3, 4, 5, 7],
+    [4, 6, 5, 6, 4, 2, 6, 5, 4, 4, 3, 3],
+    [1, 4, 3, 7, 3, 4, 5, 1, 4, 4, 0, 3],
+  ])
+  assert.deepEqual(totals, [24, 35, 31, 29, 28, 30, 34, 23, 26, 24, 24, 29])
+  assert.deepEqual(ascendantScores, [3, 7, 4, 2, 3, 4, 5, 3, 5, 5, 4, 4])
+})
+
 test('Vimshottari Venus period and subperiod order follow the classical 120-year proportions', () => {
   // BPHS chapters 46 and 51. Venus at the start of Bharani gets 20 years.
   // Venus/Venus is 20 × 20 / 120 years, or 1,217.5 days in this app.
