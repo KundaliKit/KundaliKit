@@ -84,12 +84,13 @@
   .chart-preview .chart-cell { padding: 3pt 4pt; }
   .chart-preview .chart-planets { line-height: 1.18; }
   .chart-note { margin-block-start: 4pt; font-size: 8pt; line-height: 1.25; }
-  .divisional-placements, .report-periods { break-before: page; }
+  .divisional-placements, .report-strengths, .report-periods { break-before: page; }
   .divisional-placements > h3 { margin-top: 0; }
-  .report-section.report-periods { margin-top: 0; }
+  .report-section:is(.report-strengths, .report-periods) { margin-top: 0; }
   .report-charts .chart { width: 100%; max-width: 228pt; margin-inline: auto; }
   .report-charts .chart-grid { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
   .chart, .facts, .planetary-positions, .report-bhavas, .divisional-placements, .ashtaka-table, tr { break-inside: avoid; }
+  .report-strengths { break-inside: avoid; }
   .score-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8pt; }
   .score-chart { width: 100%; max-width: 125pt; margin-inline: auto; --chart-sign-size: 7.5pt; }
   .score-chart figcaption { margin-block-end: 3pt; font-size: 8.5pt; }
@@ -114,8 +115,7 @@
   .chart-sign-short { display: none; }
 
   .dasha-list { columns: 3; column-gap: 10pt; }
-  .dasha-system, .dasha-toggle { display: none; }
-  .dasha-print-heading { display: inline; }
+  .dasha-system { display: none; }
   .dasha-schedule + .dasha-schedule { margin-block-start: 14pt; }
   .screen-date { display: none; }
   .print-date { display: inline; white-space: nowrap; }
@@ -123,6 +123,7 @@
   .dasha { min-width: 0; break-inside: avoid; }
   .dasha + .dasha { margin-top: 12pt; }
   .dasha h4 { margin-bottom: 4px; font-size: 10pt; }
+  .dasha h4 .print-date { white-space: normal; }
   .dasha table { width: 100%; min-width: 0; font-size: 8pt; line-height: 1.2; }
   .dasha :is(th, td) { padding: 2pt 2pt; }
   .dasha small { font-size: 7pt; }

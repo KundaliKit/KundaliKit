@@ -19,7 +19,7 @@ Use `commands` as the JSON catalog of current flags and invocation forms. Add `-
 
 | Command | Use and key options |
 | --- | --- |
-| `horoscope` | Birth report with charts, Ashtakavarga, Vimshottari, and conditional Ashtottari. Antardashas are in `subperiods`. `--pratyantars` adds a third level to Vimshottari. |
+| `horoscope` | Birth report with charts, Ashtakavarga, Vimshottari, and conditional Ashtottari. Bhuktis are in `subperiods`. `--pratyantars` adds a third level to Vimshottari. |
 | `panchanga` | Panchanga at a specific local date and time. |
 | `daily-panchanga` | Day timeline and muhurtas. Use `--date`, optionally add `--time`, or use `--now`. |
 | `calendar` | Monthly tithi intervals, Moon phases, and rise/set times. Use `--month YYYY-MM`. |

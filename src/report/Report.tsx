@@ -194,30 +194,21 @@ function DashaSchedule({ title, periods, language, visible, dateDisplay, dateTim
   title: string; periods: readonly DashaPeriod[]; language: Language; visible: boolean
   dateDisplay: (value: Date) => ReactNode; dateTime: (value: Date, precision?: 'short' | 'medium') => string
 }) {
-  const [expanded, setExpanded] = useState<number | null>(0)
-  const scheduleId = useId()
   const copy = messages[language]
   const { planets } = terms[language]
   return <div className="dasha-schedule" data-screen-hidden={!visible || undefined}>
     <h3>{title}</h3>
     <div className="dasha-list">
-      {periods.map(({ lord, start, end, subperiods }, index) => {
-        const panelId = `${scheduleId}-${index}`
-        const open = expanded === index
-        return <section className="dasha" key={start.getTime()}>
-          <h4>
-            <button className="dasha-toggle" type="button" aria-expanded={open} aria-controls={panelId}
-              onClick={() => setExpanded(open ? null : index)}><span>{planets[lord]} {copy.mahadasha}</span>
-              <small>{dateTime(start)} – {dateTime(end)}</small>
-            </button>
-            <span className="dasha-print-heading">{planets[lord]} <small>{dateTime(start, 'short')} – {dateTime(end, 'short')}</small></span>
+      {periods.map(({ lord, start, end, subperiods }) => (
+        <section className="dasha" key={start.getTime()}>
+          <h4>{planets[lord]} {copy.periods}
+            <small className="screen-date">{dateTime(start)} – {dateTime(end)}</small>
+            <small className="print-date">{dateTime(start, 'short')} – {dateTime(end, 'short')}</small>
           </h4>
-          <div id={panelId} className="dasha-panel" data-collapsed={!open || undefined}>
-            <DataTable title={`${planets[lord]} · ${copy.subperiod}`} headings={[copy.subperiod, copy.from, copy.until]}
-              rows={subperiods.map(period => [planets[period.lord], dateDisplay(period.start), dateDisplay(period.end)])} />
-          </div>
+          <DataTable title={`${planets[lord]} · ${copy.subperiod}`} headings={[copy.subperiod, copy.from, copy.until]}
+            rows={subperiods.map(period => [planets[period.lord], dateDisplay(period.start), dateDisplay(period.end)])} />
         </section>
-      })}
+      ))}
     </div>
   </div>
 }
@@ -256,10 +247,15 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     }
   }, [report])
   // A wall time that occurs twice when clocks go back carries its UTC offset.
-  const dashaDate = (value: Date, precision: 'short' | 'medium' = 'medium') =>
-    `${formatDateParts(atReportLocation(value), dateFormat, locale)} ${formatCivilTime(value.getTime(), birth.timeZone, locale, timeFormat, false, precision)}`
-  const printDate = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
-  const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
+  const dashaClock = (value: Date, precision: 'short' | 'medium' = 'medium') =>
+    formatCivilTime(value.getTime(), birth.timeZone, locale, timeFormat, false, precision)
+  const dashaDay = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
+  const dashaDate = (value: Date, precision?: 'short' | 'medium') => `${dashaDay(value)} ${dashaClock(value, precision)}`
+  const dashaDateDisplay = (value: Date) => {
+    const date = dashaDay(value)
+    return <><span className="screen-date"><span className="dasha-day">{date}</span>{' '}
+      <span className="dasha-clock">{dashaClock(value)}</span></span><span className="print-date">{date}</span></>
+  }
   const active = (key: ReportSection) => `report-section${section === key ? '' : ' inactive'}`
   const reportSections = isHoroscope ? sections : ['summary', 'explorer'] as const
   const tabId = (key: ReportSection) => `${reportId}-${key}-tab`

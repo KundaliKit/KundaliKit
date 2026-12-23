@@ -12,7 +12,7 @@ The **Outlook** tab of a horoscope report shows 12 months at a time. It is on sc
 
 ## When a month is read
 
-Every month is read at local noon on its **1st**, in the birthplace time zone: the transit signs, retrograde state, Vedha and the running Mahadasha, Bhukti and Pratyantar. A planet or period that changes later (up to noon on the next 1st) is listed under "Changes this month" and counts from the next month; a change before noon on the 1st is already in that month's reading. In the month of birth the periods are read from the birth instant, while the transits are still those of the 1st. The planet tracks show the same readings, one column per month. The Moon's Vedha is left out, because the Moon changes sign about every two days.
+Every month is read at local noon on its **1st**, in the birthplace time zone: the transit signs, retrograde state, Vedha and the running Dasha, Bhukti and Pratyantar. A planet or period that changes later (up to noon on the next 1st) is listed under "Changes this month" and counts from the next month; a change before noon on the 1st is already in that month's reading. In the month of birth the periods are read from the birth instant, while the transits are still those of the 1st. The planet tracks show the same readings, one column per month. The Moon's Vedha is left out, because the Moon changes sign about every two days.
 
 ## Scores
 
@@ -63,7 +63,7 @@ None of these come from a text. They are in [gochara.ts](../src/astro/gochara.ts
 - Placement, dignity and combustion points.
 - Transit values: favourable +0.7; unfavourable −0.4; heavier for Saturn in 1, 2, 4, 8, 12 and Mars in 8; 0 when obstructed. Each Ashtakavarga point above or below 4 adds or removes 0.1.
 - Planet weights: Saturn and Jupiter 3; Rahu, Ketu and Mars 1.5; Sun, Venus and Mercury 1.
-- Period weights: Mahadasha 0.45, Bhukti 0.35, Pratyantar 0.2.
+- Period weights: Dasha 0.45, Bhukti 0.35, Pratyantar 0.2.
 - A period lord in the 6th, 8th or 12th from the lord above loses 0.25; in the 1st, 3rd, 4th, 5th, 9th, 10th or 11th it gains 0.15.
 
 ## Questions for the reviewing astrologer

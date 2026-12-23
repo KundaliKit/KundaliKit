@@ -47,8 +47,8 @@ export const messages = {
     positions: 'Planetary positions', planet: 'Planet', position: 'Longitude', sign: 'Sign', motion: 'Motion', retrograde: 'Retrograde',
     direct: 'Direct', bhavas: 'Bhava positions', house: 'House', beginning: 'Start', midpoint: 'Midpoint',
     vargas: 'Divisional placements', totals: 'Total', ashtakaTitle: 'Ashtakavarga points', sarvashtakavarga: 'Sarvashtakavarga', dashaTitle: 'Vimshottari Dasha',
-    dashaSystem: 'Dasha System', ashtottariTitle: 'Ashtottari Dasha', mahadasha: 'Mahadasha',
-    subperiod: 'Antardasha', from: 'From', until: 'Until', dashaDaysPerYear: 'days per Dasha year', dashaTimeZone: 'Times in',
+    dashaSystem: 'Dasha System', ashtottariTitle: 'Ashtottari Dasha',
+    subperiod: 'Bhukti', from: 'From', until: 'Until', dashaDaysPerYear: 'days per Dasha year', dashaTimeZone: 'Times in',
     utcOffset: 'Local time offset', obliquity: 'Obliquity', siderealTime: 'Sidereal time (hours)',
     error: {
       coordinates: 'Enter a latitude between −90° and 90° (excluding the poles) and a longitude from −180° to 180°.',
@@ -105,8 +105,8 @@ export const messages = {
     positions: 'ग्रह स्थिति', planet: 'ग्रह', position: 'देशांतर', sign: 'राशि', motion: 'गति', retrograde: 'वक्री',
     direct: 'मार्गी', bhavas: 'भाव स्थिति', house: 'भाव', beginning: 'आरंभ', midpoint: 'मध्य',
     vargas: 'वर्ग कुंडलियों में स्थिति', totals: 'कुल', ashtakaTitle: 'अष्टकवर्ग बिंदु', sarvashtakavarga: 'सर्वाष्टकवर्ग', dashaTitle: 'विंशोत्तरी दशा',
-    dashaSystem: 'दशा पद्धति', ashtottariTitle: 'अष्टोत्तरी दशा', mahadasha: 'महादशा',
-    subperiod: 'अंतर्दशा', from: 'से', until: 'तक', dashaDaysPerYear: 'दिन प्रति दशा वर्ष', dashaTimeZone: 'समय क्षेत्र',
+    dashaSystem: 'दशा पद्धति', ashtottariTitle: 'अष्टोत्तरी दशा',
+    subperiod: 'भुक्ति', from: 'से', until: 'तक', dashaDaysPerYear: 'दिन प्रति दशा वर्ष', dashaTimeZone: 'समय क्षेत्र',
     utcOffset: 'स्थानीय UTC अंतर', obliquity: 'क्रांतिवृत्त का झुकाव', siderealTime: 'नाक्षत्र समय (घंटे)',
     error: {
       coordinates: 'अक्षांश −90° और 90° के बीच (ध्रुव छोड़कर) तथा देशांतर −180° और 180° के बीच दर्ज करें।',
@@ -164,8 +164,8 @@ export const messages = {
     positions: 'ಗ್ರಹಸ್ಥಿತಿಗಳು', planet: 'ಗ್ರಹ', position: 'ರೇಖಾಂಶ', sign: 'ರಾಶಿ', motion: 'ಗತಿ', retrograde: 'ವಕ್ರ',
     direct: 'ನೇರ', bhavas: 'ಭಾವ ಸ್ಥಿತಿಗಳು', house: 'ಭಾವ', beginning: 'ಆರಂಭ', midpoint: 'ಮಧ್ಯ',
     vargas: 'ವರ್ಗ ಕುಂಡಲಿಗಳ ಗ್ರಹಸ್ಥಿತಿಗಳು', totals: 'ಒಟ್ಟು', ashtakaTitle: 'ಅಷ್ಟಕವರ್ಗ ಬಿಂದುಗಳು', sarvashtakavarga: 'ಸರ್ವಾಷ್ಟಕವರ್ಗ', dashaTitle: 'ವಿಂಶೋತ್ತರಿ ದಶೆ',
-    dashaSystem: 'ದಶಾ ಪದ್ಧತಿ', ashtottariTitle: 'ಅಷ್ಟೋತ್ತರಿ ದಶೆ', mahadasha: 'ಮಹಾದಶೆ',
-    subperiod: 'ಅಂತರ್ದಶೆ', from: 'ಆರಂಭ', until: 'ಅಂತ್ಯ', dashaDaysPerYear: 'ದಿನಗಳ ದಶಾ ವರ್ಷ', dashaTimeZone: 'ಸಮಯ ವಲಯ',
+    dashaSystem: 'ದಶಾ ಪದ್ಧತಿ', ashtottariTitle: 'ಅಷ್ಟೋತ್ತರಿ ದಶೆ',
+    subperiod: 'ಭುಕ್ತಿ', from: 'ಆರಂಭ', until: 'ಅಂತ್ಯ', dashaDaysPerYear: 'ದಿನಗಳ ದಶಾ ವರ್ಷ', dashaTimeZone: 'ಸಮಯ ವಲಯ',
     utcOffset: 'ಸ್ಥಳೀಯ ಸಮಯದ UTC ವ್ಯತ್ಯಾಸ', obliquity: 'ಕ್ರಾಂತಿವೃತ್ತದ ಓರೆ', siderealTime: 'ನಾಕ್ಷತ್ರಿಕ ಸಮಯ (ಗಂಟೆಗಳಲ್ಲಿ)',
     error: {
       coordinates: 'ಅಕ್ಷಾಂಶವನ್ನು −90° ಮತ್ತು 90° ನಡುವೆ (ಧ್ರುವಗಳನ್ನು ಹೊರತುಪಡಿಸಿ), ರೇಖಾಂಶವನ್ನು −180° ಮತ್ತು 180° ನಡುವೆ ನಮೂದಿಸಿ.',

@@ -61,7 +61,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       dasha: {
         title: 'Vimshottari Dasha',
-        detail: 'The Moon’s birth nakshatra determines the opening Mahadasha. The fraction of that nakshatra remaining at birth sets the opening balance. Dasha and Bhukti dates use the full-precision Moon longitude and a year of 365.25 days.',
+        detail: 'The Moon’s birth nakshatra determines the opening Dasha. The fraction of that nakshatra remaining at birth sets the opening balance. Dasha and Bhukti dates use the full-precision Moon longitude and a year of 365.25 days.',
       },
       validation: {
         title: 'How we verify the calculations',
@@ -105,7 +105,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       dasha: {
         title: 'ವಿಂಶೋತ್ತರಿ ದಶಾ',
-        detail: 'ಜನ್ಮ ನಕ್ಷತ್ರವು ಮೊದಲ ಮಹಾದಶೆಯನ್ನು ನಿರ್ಧರಿಸುತ್ತದೆ. ಜನನದ ಸಮಯದಲ್ಲಿ ನಕ್ಷತ್ರದಲ್ಲಿ ಉಳಿದ ಭಾಗದಿಂದ ಆ ಮಹಾದಶೆಯ ಶೇಷವನ್ನು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ದಶಾ ಮತ್ತು ಭುಕ್ತಿಯ ದಿನಾಂಕಗಳಿಗೆ ಚಂದ್ರನ ಪೂರ್ಣ ನಿಖರತೆಯ ರೇಖಾಂಶ ಮತ್ತು 365.25 ದಿನಗಳ ವರ್ಷವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.',
+        detail: 'ಜನ್ಮ ನಕ್ಷತ್ರವು ಮೊದಲ ದಶೆಯನ್ನು ನಿರ್ಧರಿಸುತ್ತದೆ. ಜನನದ ಸಮಯದಲ್ಲಿ ನಕ್ಷತ್ರದಲ್ಲಿ ಉಳಿದ ಭಾಗದಿಂದ ಆ ದಶೆಯ ಶೇಷವನ್ನು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ದಶಾ ಮತ್ತು ಭುಕ್ತಿಯ ದಿನಾಂಕಗಳಿಗೆ ಚಂದ್ರನ ಪೂರ್ಣ ನಿಖರತೆಯ ರೇಖಾಂಶ ಮತ್ತು 365.25 ದಿನಗಳ ವರ್ಷವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ.',
       },
       validation: {
         title: 'ಲೆಕ್ಕಾಚಾರಗಳ ಪರಿಶೀಲನೆ',
@@ -149,7 +149,7 @@ export const conventionMessages: Record<Language, ConventionCopy> = {
       },
       dasha: {
         title: 'विंशोत्तरी दशा',
-        detail: 'जन्म नक्षत्र से पहली महादशा तय होती है। जन्म के समय उस नक्षत्र का बचा हुआ अंश महादशा का शेष तय करता है। दशा और भुक्ति की तारीखों के लिए चंद्रमा के पूर्ण परिशुद्धता वाले देशांतर और 365.25 दिन के वर्ष का उपयोग होता है।',
+        detail: 'जन्म नक्षत्र से पहली दशा तय होती है। जन्म के समय उस नक्षत्र का बचा हुआ अंश दशा का शेष तय करता है। दशा और भुक्ति की तारीखों के लिए चंद्रमा के पूर्ण परिशुद्धता वाले देशांतर और 365.25 दिन के वर्ष का उपयोग होता है।',
       },
       validation: {
         title: 'गणनाओं की जाँच',
