@@ -491,7 +491,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
           <p><strong>{copy.privacyLocalData}</strong> {copy.privacyLocalCalculations}</p>
           <p className="footer-license">
             <span>© {formatDigits('2026')} {copy.brand}</span>
-            <a href={showConventions ? '#calculations' : withBackLink('#calculations', pageHash)}
+            <a href={showConventions ? '#calculations' : withBackLink('#calculations', pageHash)} target="_blank" rel="noopener noreferrer"
               aria-current={showConventions ? 'page' : undefined}>{copy.calculationConventions}</a>
             <a href={`${repositoryUrl}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">{copy.license}</a>
             <a className="footer-github" href={repositoryUrl} target="_blank" rel="noopener noreferrer" aria-label={copy.githubLink}>GitHub</a>
