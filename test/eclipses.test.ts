@@ -1,13 +1,78 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Temporal } from '@js-temporal/polyfill'
-import { calculateEclipses, isObservable } from '../src/astro/eclipses.ts'
+import { calculateEclipses, eclipseContactSunrises, isObservable, lunarEclipseDetails } from '../src/astro/eclipses.ts'
+import { splitVedicTime } from '../src/astro/ghati-time.ts'
 import { displayedCoverage, headlinePeak } from '../src/eclipses/eclipseDisplay.ts'
 
 const bengaluru = { latitude: 12.9716, longitude: 77.5946, timeZone: 'Asia/Kolkata' }
 const sirsi = { latitude: 14.6197, longitude: 74.8354, timeZone: 'Asia/Kolkata' }
 const utc = (iso: string) => Date.parse(iso)
 const minutes = 60_000
+const gokarna = { latitude: 14 + 32 / 60, longitude: 74 + 20 / 60, timeZone: 'Asia/Kolkata' }
+
+test('the 2018 lunar eclipse contacts agree with NASA at Gokarna and Sirsi', () => {
+  // NASA GSFC diagrams LE2018Jan31T and LE2018Jul27T, contact times in UT.
+  const published = [
+    ['2018-01-31', ['10:51:15', '11:48:27', '12:51:47', '13:29:49.6', '14:07:51', '15:11:11', '16:08:27']],
+    ['2018-07-27', ['17:14:49', '18:24:27', '19:30:15', '20:21:43.5', '21:13:12', '22:19:00', '23:28:37']],
+  ] as const
+  for (const location of [gokarna, sirsi]) {
+    const eclipses = calculateEclipses(2018, location, 'lahiri')
+    assert.deepEqual(eclipses.map(eclipse => [eclipse.body, eclipse.type, eclipse.visibility]), [
+      ['moon', 'total', 'partial'], ['sun', 'partial', 'none'], ['sun', 'partial', 'none'],
+      ['moon', 'total', 'full'], ['sun', 'partial', 'none'],
+    ])
+    const lunar = eclipses.filter(eclipse => eclipse.body === 'moon')
+    published.forEach(([date, times], index) => {
+      assert.deepEqual(lunar[index].contacts.map(({ id }) => id),
+        ['penumbralBegin', 'partialBegin', 'totalBegin', 'peak', 'totalEnd', 'partialEnd', 'penumbralEnd'])
+      lunar[index].contacts.forEach(({ id, time }, contact) => {
+        const error = Math.abs(time - utc(`${date}T${times[contact]}Z`))
+        assert.ok(error <= (id === 'peak' ? 5_000 : 45_000), `${date} ${id}: ${error} ms`)
+      })
+    })
+  }
+})
+
+test('eclipse ghatis use the preceding geometric sunrise on both sides of midnight', () => {
+  const eclipse = calculateEclipses(2018, gokarna, 'lahiri').find(eclipse => eclipse.visibility === 'full')!
+  const sunrise = utc('2018-07-27T00:48:25Z')
+  const sunrises = eclipseContactSunrises(eclipse.contacts, gokarna)
+  assert.ok(sunrises.every(value => value && Math.abs(value.getTime() - sunrise) < 1000))
+  assert.equal(eclipse.contacts.map(({ time }, index) => {
+    const { ghati, vighati } = splitVedicTime(time - sunrises[index]!.getTime())
+    return `${ghati}:${vighati}`
+  }).join(', '), '41:5, 43:59, 46:43, 48:53, 51:2, 53:47, 56:41')
+
+  const tromsø = { latitude: 69.65, longitude: 18.96, timeZone: 'Europe/Oslo' }
+  const june = eclipse.contacts.map(contact => ({ ...contact, time: contact.time - 31 * 86_400_000 }))
+  assert.ok(eclipseContactSunrises(june, tromsø).every(value => value === null))
+})
+
+test('lunar contact angles give the shadow direction on the Moon, and the calendar uses the sunrise day', () => {
+  // USNO/HMNAO diagrams L2018Jan31 and L2018Jul27 give position angles at U1 and U4.
+  const publishedAngles = [[83.2, 297.6], [88.6, 255.1]]
+  const eclipses = calculateEclipses(2018, gokarna, 'lahiri')
+  const [january, july] = eclipses.filter(eclipse => eclipse.body === 'moon').map((eclipse, index) => {
+    const sunrises = eclipseContactSunrises(eclipse.contacts, gokarna)
+    const details = lunarEclipseDetails(eclipse, sunrises, 'lahiri')!
+    assert.ok(Math.abs(details.sparshaAngle - publishedAngles[index][0]) < 0.5)
+    assert.ok(Math.abs(details.mokshaAngle - publishedAngles[index][1]) < 0.5)
+    return details
+  })
+  assert.equal(january.node, 'rahu')
+  assert.equal(july.node, 'ketu')
+  assert.deepEqual(july.nakshatras, [20, 21]) // Uttara Ashadha to Shravana.
+  const { sunrise, shakaYear, year, month, tithi } = july.calendar!
+  const sunriseDate = Temporal.Instant.fromEpochMilliseconds(sunrise.getTime()).toZonedDateTimeISO(gokarna.timeZone).toPlainDate()
+  assert.equal(sunriseDate.toString(), '2018-07-27')
+  assert.deepEqual({ shakaYear, year, month, tithi }, { shakaYear: 1940, year: 31, month: 3, tithi: 14 }) // Vilambi, Ashadha Purnima.
+  const solar = eclipses.find(eclipse => eclipse.body === 'sun')!
+  assert.equal(lunarEclipseDetails(solar, [], 'lahiri'), null)
+  const penumbral = calculateEclipses(2027, gokarna, 'lahiri').find(eclipse => eclipse.type === 'penumbral')!
+  assert.equal(lunarEclipseDetails(penumbral, eclipseContactSunrises(penumbral.contacts, gokarna), 'lahiri'), null)
+})
 
 test('2026 has the four published eclipses with the published greatest-eclipse times', () => {
   // NASA eclipse catalogue, greatest eclipse in UTC; the solar times are the Earth-centred instants, so allow two minutes.

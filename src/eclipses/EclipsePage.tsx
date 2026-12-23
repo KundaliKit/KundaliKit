@@ -2,17 +2,19 @@ import { Temporal } from '@js-temporal/polyfill'
 import { useMemo, useState } from 'react'
 import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
 import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
-import { calculateEclipses, isObservable, type Eclipse, type EclipseContactId } from '../astro/eclipses.ts'
+import { calculateEclipses, eclipseContactSunrises, isObservable, lunarEclipseDetails, type Eclipse, type EclipseContactId } from '../astro/eclipses.ts'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { readStoredValue, writeStoredValue } from '../settings/storage.ts'
+import { birthPanchangaWords, ghatiParts } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { formatDateParts } from '../shared/dateFormat.ts'
 import { messages, terms, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
 import { displayedCoverage, headlinePeak } from './eclipseDisplay.ts'
 import { eclipseMessages } from './eclipseLanguage.ts'
+import LunarEclipseDetails from './LunarEclipseDetails.tsx'
 import './eclipses.css'
 
 interface Props {
@@ -57,12 +59,22 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
   const methodKey = JSON.stringify(method)
   const eclipses = useMemo(() => calculateEclipses(year, location, method), [year, location, methodKey])
   const localAt = (epoch: number) => Temporal.Instant.fromEpochMilliseconds(epoch).toZonedDateTimeISO(zone)
-  const clock = (value: Temporal.ZonedDateTime) => formatClockTime(value.toPlainTime(), locale, timeFormat, 'short')
+  const clock = (value: Temporal.ZonedDateTime, style: 'short' | 'medium' = 'short') => formatClockTime(value.toPlainTime(), locale, timeFormat, style)
+  const ghati = (milliseconds: number) => birthPanchangaWords[language].ghatiShort(...ghatiParts(milliseconds, locale))
+  const hourUnit = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour' })
+  const minuteUnit = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute' })
   const observable = eclipses.filter(isObservable)
   const shown = showAll ? eclipses : observable
   const nextPeak = shown.find(eclipse => eclipse.peak > now)?.peak
   const solarCount = eclipses.filter(eclipse => eclipse.body === 'sun').length
   const visibility = { full: words.visible, partial: words.partlyVisible, none: words.notVisible }
+
+  function durationLabel(milliseconds: number) {
+    const durationMinutes = Math.round(milliseconds / 60_000)
+    const hours = Math.floor(durationMinutes / 60)
+    const minutes = durationMinutes % 60
+    return hours > 0 ? `${hourUnit.format(hours)} ${minuteUnit.format(minutes)}` : minuteUnit.format(minutes)
+  }
 
   function contactLabel(eclipse: Eclipse, id: EclipseContactId) {
     const annular = (eclipse.localType ?? eclipse.type) === 'annular'
@@ -92,7 +104,16 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
     <ol className="eclipse-list">
       {shown.map(eclipse => {
         const headline = headlinePeak(eclipse)
-        const peak = localAt(headline.time)
+        const peak = localAt(headline.time).round({ smallestUnit: 'minute', roundingMode: 'halfExpand' })
+        const sunrises = eclipseContactSunrises(eclipse.contacts, location)
+        const lunarDetails = lunarEclipseDetails(eclipse, sunrises, method)
+        // The Sparsha–Moksha span excludes the Moon's penumbral contacts.
+        const start = eclipse.contacts.find(contact => contact.id === 'partialBegin')
+        const end = eclipse.contacts.find(contact => contact.id === 'partialEnd')
+        const duration = start && end ? end.time - start.time : null
+        const totalBegin = lunarDetails && eclipse.contacts.find(contact => contact.id === 'totalBegin')
+        const totalEnd = lunarDetails && eclipse.contacts.find(contact => contact.id === 'totalEnd')
+        const totality = totalBegin && totalEnd ? totalEnd.time - totalBegin.time : null
         // Name the eclipse by what is seen here: a globally total eclipse can be only partial from this place.
         const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
         const completed = Math.max(eclipse.peak, ...eclipse.contacts.map(contact => contact.time)) < now
@@ -120,17 +141,28 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
             </dl>
             {eclipse.contacts.length > 0 && <details className="eclipse-timings">
               <summary>{words.timings(place)}</summary>
+              {sunrises.some(Boolean) && <p className="eclipse-timing-note">{words.ghatiOrigin}</p>}
               <ol>
-                {eclipse.contacts.map(contact => {
+                {eclipse.contacts.map((contact, index) => {
                   const time = localAt(contact.time)
                   const otherDay = !time.toPlainDate().equals(peak.toPlainDate())
+                  const sunrise = sunrises[index]
                   return <li key={contact.id} data-peak={contact.id === 'peak' || undefined} data-below={contact.altitude <= 0 || undefined}>
                     <span>{contactLabel(eclipse, contact.id)}</span>
-                    <span className="eclipse-time">{otherDay && `${formatDateParts(time, dateFormat, locale)} `}{clock(time)}
+                    <span className="eclipse-time"><time dateTime={new Date(contact.time).toISOString()}>
+                      {otherDay && `${formatDateParts(time, dateFormat, locale)} `}{clock(time, 'medium')}
+                    </time>
+                      {sunrise && <small>{ghati(contact.time - sunrise.getTime())}</small>}
                       {contact.altitude <= 0 && <small>{words.belowHorizon}</small>}</span>
                   </li>
                 })}
               </ol>
+              {duration !== null && <dl className="eclipse-facts eclipse-duration">
+                <div><dt>{words.eclipseDuration}</dt><dd>{durationLabel(duration)}</dd></div>
+                {totality !== null && <div><dt>{words.totalityDuration}</dt><dd>{durationLabel(totality)}</dd></div>}
+              </dl>}
+              {lunarDetails && <LunarEclipseDetails details={lunarDetails} language={language} locale={locale}
+                dateFormat={dateFormat} timeZone={zone} />}
             </details>}
           </article>
         </li>

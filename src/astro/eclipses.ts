@@ -1,11 +1,16 @@
 import { Temporal } from '@js-temporal/polyfill'
 import {
-  AngleBetween, Body, Equator, Horizon, KM_PER_AU, NextGlobalSolarEclipse, NextLunarEclipse, Observer, SearchGlobalSolarEclipse, SearchLocalSolarEclipse,
-  SearchLunarEclipse,
+  AngleBetween, Body, Equator, EquatorFromVector, GeoMoon, GeoVector, Horizon, KM_PER_AU, NextGlobalSolarEclipse, NextLunarEclipse,
+  Observer, RotateVector, Rotation_EQJ_EQD, SearchGlobalSolarEclipse, SearchLocalSolarEclipse, SearchLunarEclipse,
 } from 'astronomy-engine'
+import { normalizeDegrees, radians } from './angles.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
-import { calculatePlanetPositions } from './ephemeris.ts'
+import { calculatePlanetPositions, lunarElongation, siderealLuminaryLongitudes } from './ephemeris.ts'
+import { ephemerisTime } from './ephemeris-time.ts'
+import { calculateGhatiTiming } from './geometric-sunrise.ts'
 import { locateZodiac } from './horoscope.ts'
+import { calculateLunarCalendar } from './lunar-calendar.ts'
+import { degreesPerTithi } from './tithi.ts'
 
 export type EclipseType = 'total' | 'annular' | 'partial' | 'penumbral'
 export type EclipseContactId = 'penumbralBegin' | 'partialBegin' | 'totalBegin' | 'peak' | 'totalEnd' | 'partialEnd' | 'penumbralEnd'
@@ -46,6 +51,50 @@ export interface EclipseLocation {
   latitude: number
   longitude: number
   timeZone: string
+}
+
+export function eclipseContactSunrises(contacts: readonly EclipseContact[], location: EclipseLocation) {
+  const observer = new Observer(location.latitude, location.longitude, 0)
+  return contacts.map(({ time }) => calculateGhatiTiming(new Date(time), observer)?.sunrise ?? null)
+}
+
+/** Angle on the Moon's limb, measured from celestial north toward east. */
+function lunarContactAngle(epoch: number) {
+  // Use the same anti-solar axis and geocentric Moon as Astronomy Engine's eclipse search.
+  const time = new Date(epoch)
+  const rotation = Rotation_EQJ_EQD(time)
+  const sun = EquatorFromVector(RotateVector(rotation, GeoVector(Body.Sun, time, true)))
+  const moon = EquatorFromVector(RotateVector(rotation, GeoMoon(time)))
+  const deltaRa = (sun.ra + 12 - moon.ra) * 15 * radians
+  const shadowDec = -sun.dec * radians
+  const moonDec = moon.dec * radians
+  // Project the direction toward the shadow axis onto the Moon-centred celestial tangent plane.
+  const east = Math.cos(shadowDec) * Math.sin(deltaRa)
+  const north = Math.cos(moonDec) * Math.sin(shadowDec) - Math.sin(moonDec) * Math.cos(shadowDec) * Math.cos(deltaRa)
+  return normalizeDegrees(Math.atan2(east, north) / radians)
+}
+
+/** Almanac details for the dark-shadow phase of a lunar eclipse. */
+export function lunarEclipseDetails(eclipse: Eclipse, sunrises: readonly (Date | null)[], method: AyanamsaSelection) {
+  if (eclipse.body !== 'moon') return null
+  const startIndex = eclipse.contacts.findIndex(contact => contact.id === 'partialBegin')
+  const end = eclipse.contacts.find(contact => contact.id === 'partialEnd')
+  if (startIndex < 0 || !end) return null
+  const start = eclipse.contacts[startIndex]
+  const sunrise = sunrises[startIndex]
+  const [begin, finish] = [start, end].map(({ time }) => locateZodiac(siderealLuminaryLongitudes(new Date(time), method)[1]))
+  const planets = calculatePlanetPositions(new Date(eclipse.peak), method)
+  const rahu = planets.find(planet => planet.id === 'rahu')!
+  const delta = normalizeDegrees(planets[1].longitude - rahu.longitude + 90)
+  return {
+    sparshaAngle: lunarContactAngle(start.time), mokshaAngle: lunarContactAngle(end.time),
+    nakshatras: begin.nakshatra === finish.nakshatra ? [begin.nakshatra] : [begin.nakshatra, finish.nakshatra],
+    node: delta < 180 ? 'rahu' as const : 'ketu' as const,
+    calendar: sunrise ? {
+      ...calculateLunarCalendar(sunrise, method), sunrise,
+      tithi: Math.floor(lunarElongation(ephemerisTime(sunrise)) / degreesPerTithi),
+    } : null,
+  }
 }
 
 /** Whether the eclipse can be watched from the place: some of it is above the horizon and it is not a faint penumbral one. */
