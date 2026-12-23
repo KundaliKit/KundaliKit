@@ -90,8 +90,6 @@
   .report-charts .chart { width: 100%; max-width: 228pt; margin-inline: auto; }
   .report-charts .chart-grid { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
   .chart, .facts, .planetary-positions, .report-bhavas, .divisional-placements, .ashtaka-table, tr { break-inside: avoid; }
-  .report-strengths { break-before: page; }
-  .report-section.report-strengths { margin-top: 0; }
   .score-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8pt; }
   .score-chart { width: 100%; max-width: 125pt; margin-inline: auto; --chart-sign-size: 7.5pt; }
   .score-chart figcaption { margin-block-end: 3pt; font-size: 8.5pt; }
