@@ -291,10 +291,26 @@ thead th:first-child, tbody th, tfoot th { position: sticky; inset-inline-start:
 thead th:first-child, tbody th { box-shadow: 1px 0 var(--line); }
 tbody:last-child tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; }
 .numeric { text-align: end; }
-.dasha-convention { margin: -5px 0 12px; }
+.dasha-system { max-width: 300px; margin-bottom: 12px; }
+.dasha-convention { margin: 0 0 12px; }
 .dasha + .dasha { margin-block-start: var(--report-card-gap); }
 .dasha h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; margin-bottom: 6px; }
 .dasha small { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.dasha-toggle {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+  width: 100%; padding: 8px 12px; text-align: start; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--surface-muted);
+}
+.dasha-toggle small { grid-column: 1; grid-row: 2; }
+.dasha-toggle::after {
+  content: ''; grid-column: 2; grid-row: 1 / span 2; width: 7px; height: 7px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.dasha-toggle[aria-expanded='true']::after { transform: rotate(225deg); }
+.dasha-print-heading { display: none; }
+@media screen {
+  .dasha-schedule[data-screen-hidden], .dasha-panel[data-collapsed] { display: none; }
+}
 
 @supports (grid-template-rows: subgrid) {
   .birth-when > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; }

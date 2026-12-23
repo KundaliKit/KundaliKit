@@ -2,7 +2,8 @@ import { Temporal } from '@js-temporal/polyfill'
 import { defaultAyanamsaMethod, isAyanamsaCorrection, isAyanamsaMethod, type AyanamsaSelection } from './astro/ayanamsa.ts'
 import { BirthInputError, maxBirthYear, minBirthYear, readCoordinates, resolveBirth, resolveTimeZone, type BirthInput } from './astro/birth.ts'
 import { calculatePratyantars } from './astro/dasha.ts'
-import { calculateEclipses, isObservable } from './astro/eclipses.ts'
+import { calculateEclipses, eclipseContactSunrises, isObservable, lunarEclipseDetails } from './astro/eclipses.ts'
+import { splitVedicTime } from './astro/ghati-time.ts'
 import { chartPositions, generateHoroscope, type HoroscopeInput } from './astro/horoscope.ts'
 import { calculatePanchangaMonth } from './astro/panchanga-calendar.ts'
 import { commandCatalog, commands, common, helpText, isCommand, parseCliArgs, type CliValues } from './cli/options.ts'
@@ -158,9 +159,19 @@ async function run(args: string[]) {
       const location = locationAt()
       const iso = (time: number) => new Date(time).toISOString()
       const all = calculateEclipses(year, location, method)
-      const eclipses = (values['visible-only'] ? all.filter(isObservable) : all).map(eclipse => ({
-        ...eclipse, peak: iso(eclipse.peak), contacts: eclipse.contacts.map(contact => ({ ...contact, time: iso(contact.time) })),
-      }))
+      const eclipses = (values['visible-only'] ? all.filter(isObservable) : all).map(eclipse => {
+        const sunrises = eclipseContactSunrises(eclipse.contacts, location)
+        return {
+          ...eclipse, peak: iso(eclipse.peak), lunarDetails: lunarEclipseDetails(eclipse, sunrises, method),
+          contacts: eclipse.contacts.map((contact, index) => {
+            const geometricSunrise = sunrises[index]
+            return {
+              ...contact, time: iso(contact.time), geometricSunrise,
+              ghatiReading: geometricSunrise ? splitVedicTime(contact.time - geometricSunrise.getTime()) : null,
+            }
+          }),
+        }
+      })
       write({ mode: command, year, location, eclipses })
       return
     }

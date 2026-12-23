@@ -23,6 +23,8 @@ Birth Details shows the Tithi, Nakshatra, Yoga and Karana at geometric sunrise a
 
 Panchanga shows the civil weekday, lunar day (tithi), nakshatra and pada, yoga, Moon sign, paksha, and karana at the entered time. Rise and set times, including geometric sunrise, use the selected local date. Ghati and Vighati count from the preceding geometric sunrise to the entered time. Before dawn, the report shows the date and time of the sunrise used for that count. The [calculation conventions](calculation-validation.md#calculation-conventions) describe how these values are calculated.
 
+In the horoscope’s **Dasha** tab, expand a Mahadasha to see its Antardashas (Bhuktis) with start and end times in the birth time zone. The Dasha System menu appears for charts eligible for Ashtottari. The PDF includes Antardasha dates for every Mahadasha in each available system.
+
 ## Panchanga Calendar
 
 Choose **Calendar** from the report selector to browse Gregorian months from 1800 to 2199. The calendar starts with the calculator’s location. Under **Calendar Location**, choose a saved place or enter coordinates, and optionally override its time zone.

@@ -114,6 +114,9 @@
   .chart-sign-short { display: none; }
 
   .dasha-list { columns: 3; column-gap: 10pt; }
+  .dasha-system, .dasha-toggle { display: none; }
+  .dasha-print-heading { display: inline; }
+  .dasha-schedule + .dasha-schedule { margin-block-start: 14pt; }
   .screen-date { display: none; }
   .print-date { display: inline; white-space: nowrap; }
   .dasha-convention { break-after: avoid; }

@@ -1,7 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { calculateDailyPeriods, type calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
-import { splitVedicTime } from '../astro/ghati-time.ts'
+import { calculateDailyPeriods, dailyPanchangaGhatis, type calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
 import MoonDisc from '../calendar/MoonDisc.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
@@ -74,34 +73,24 @@ export default function DailyPanchangaCard({ language, digits, timeFormat, dateF
   const month = lunarMonthParts(lunarCalendar, language)
   const periods = useMemo(() => calculateDailyPeriods(Temporal.PlainDate.from(dateKey), zone, location),
     [dateKey, location.latitude, location.longitude, zone])
-  // Ghatis count from the apparent sunrise that starts the period's own Vedic day, so a pre-dawn period such as Brahma Muhurta
-  // belongs to the day before.
-  const sunrise = riseSet.sunrise[0]?.getTime()
-  const previousSunrise = useMemo(() => calculateRiseSet(date.subtract({ days: 1 }).toString(), { ...location, timeZone: zone }).sunrise.at(-1)?.getTime(),
-    [dateKey, location.latitude, location.longitude, zone])
+  const { dinamana, periods: periodGhatis } = useMemo(() => dailyPanchangaGhatis(Temporal.PlainDate.from(dateKey),
+    { ...location, timeZone: zone }, riseSet, periods), [dateKey, location.latitude, location.longitude, zone, riseSet, periods])
   const padded = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false })
-  const ghatiAt = (elapsed: number) => {
-    const { ghati, vighati } = splitVedicTime(elapsed)
-    return `${padded.format(ghati)}:${padded.format(vighati)}`
-  }
-  const ghatiRange = (start: number, end: number) => {
-    const origin = sunrise === undefined || start >= sunrise ? sunrise : previousSunrise
-    return origin === undefined ? undefined : `${ghatiAt(start - origin)} – ${ghatiAt(end - origin)} ${ghatiMessages[language].ghati}`
-  }
-  const periodItems = periods.map(period => ({
-    id: period.id, name: words.periods[period.id], color: periodColors[period.id], ghati: ghatiRange(period.start, period.end),
-    start: formatHorizonTime(new Date(period.start), zone, locale, timeFormat),
-    end: formatHorizonTime(new Date(period.end), zone, locale, timeFormat),
-    active: now !== null && period.start <= now && now < period.end,
-  }))
+  const ghatiAt = ({ ghati, vighati }: { ghati: number; vighati: number }) => `${padded.format(ghati)}:${padded.format(vighati)}`
+  const periodItems = periods.map((period, index) => {
+    const reading = periodGhatis[index]
+    return {
+      id: period.id, name: words.periods[period.id], color: periodColors[period.id],
+      ghati: reading ? `${ghatiAt(reading.start)} – ${ghatiAt(reading.end)} ${ghatiMessages[language].ghati}` : undefined,
+      start: formatHorizonTime(new Date(period.start), zone, locale, timeFormat),
+      end: formatHorizonTime(new Date(period.end), zone, locale, timeFormat),
+      active: now !== null && period.start <= now && now < period.end,
+    }
+  })
   const rows = dailyPanchangaRows(moment, language, date.toLocaleString(locale, { weekday: 'long' }), number.format)
-  // The sunset that follows the sunrise: near the poles, the first one on the civil date can belong to the day before.
-  const sunset = sunrise === undefined ? undefined : riseSet.sunset.find(event => event.getTime() > sunrise)?.getTime()
   const events = horizonEvents.map(id => ({
     id, label: copy[id], value: formatHorizonTimes(riseSet[id], zone, locale, timeFormat, copy.noRiseSet),
-    // The sunset, in ghatis since sunrise, is the Dinamana.
-    detail: id === 'sunset' && sunrise !== undefined && sunset !== undefined
-      ? `${ghatiAt(sunset - sunrise)} ${ghatiMessages[language].ghati}` : undefined,
+    detail: id === 'sunset' && dinamana ? `${ghatiAt(dinamana.reading)} ${ghatiMessages[language].ghati}` : undefined,
   }))
   const vara = rows.find(row => row.id === 'vara')?.value
 

@@ -111,9 +111,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
         const start = eclipse.contacts.find(contact => contact.id === 'partialBegin')
         const end = eclipse.contacts.find(contact => contact.id === 'partialEnd')
         const duration = start && end ? end.time - start.time : null
-        const totalBegin = lunarDetails && eclipse.contacts.find(contact => contact.id === 'totalBegin')
-        const totalEnd = lunarDetails && eclipse.contacts.find(contact => contact.id === 'totalEnd')
-        const totality = totalBegin && totalEnd ? totalEnd.time - totalBegin.time : null
+        const totality = lunarDetails?.totalityMilliseconds ?? null
         // Name the eclipse by what is seen here: a globally total eclipse can be only partial from this place.
         const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
         const completed = Math.max(eclipse.peak, ...eclipse.contacts.map(contact => contact.time)) < now
@@ -158,7 +156,7 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
               </span>
             </header>
             {lunarDetails && start && end ? <LunarEclipseDiagram details={lunarDetails} language={language} locale={locale}
-              total={eclipse.type === 'total'} duration={durationLabel(end.time - start.time)}
+              total={eclipse.type === 'total'} duration={durationLabel(lunarDetails.durationMilliseconds)}
               sparshaTime={<>{diagramContactTime(start.time)}{start.altitude <= 0 && <small>{words.belowHorizon}</small>}</>}
               mokshaTime={<>{diagramContactTime(end.time)}{end.altitude <= 0 && <small>{words.belowHorizon}</small>}</>}
             /> : facts}

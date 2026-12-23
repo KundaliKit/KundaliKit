@@ -8,6 +8,16 @@ const refinementDays = 3 / 1440
 const kaliYearOffset = 3101
 const shakaYearOffset = 78
 
+/** Nirayana Sun in Makara through Mithuna is Uttarayana (0); Karka through Dhanus is Dakshinayana (1). */
+export function ayanaOf(sunLongitude: number) {
+  return (Math.floor(sunLongitude / 30) + 3) % 12 < 6 ? 0 : 1
+}
+
+/** Lunar months pair into six ritus: Vasanta, Grishma, Varsha, Sharad, Hemanta, Shishira. */
+export function rituOf(lunarMonth: number) {
+  return Math.floor(lunarMonth / 2)
+}
+
 function newMoon(from: AstroTime, direction: 1 | -1) {
   const estimate = SearchMoonPhase(0, from, 35 * direction)
   if (!estimate) throw new RangeError('A lunation should contain a new moon')

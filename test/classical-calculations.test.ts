@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { calculateAshtakavarga } from '../src/astro/ashtakavarga.ts'
-import { calculateDashas } from '../src/astro/dasha.ts'
+import { calculateAshtottari, calculateDashas } from '../src/astro/dasha.ts'
 import { calculatePanchanga, calculateVargas, locateZodiac } from '../src/astro/horoscope.ts'
 
 test('published Jyotisha chart matches Nakshatra, Pada, Navamsa and selected Dasamsa placements', () => {
@@ -117,4 +117,45 @@ test('Vimshottari birth balance preserves the remaining part of a running subper
   assert.equal(rahu.end.toISOString(), '2008-12-31T06:00:00.000Z')
   assert.equal(jupiter.lord, 'jupiter')
   assert.deepEqual(jupiter.start, rahu.end)
+})
+
+test('Ashtottari applies the Rahu condition and preserves the birth balance and Antardasha order', () => {
+  const birth = new Date('2000-01-01T00:00:00Z')
+  const year = 365.25 * 86_400_000
+  const signs = { ascendant: 0, mars: 6, rahu: 9, ketu: 3, sun: 1, moon: 4, mercury: 1, jupiter: 2, saturn: 3, venus: 2 }
+  // Rahu is fourth from Mars, the lord of Aries Lagna. Rahu in Lagna is excluded even when seventh from Mars.
+  assert.equal(calculateAshtottari(144, birth, { ...signs, rahu: 0 }), null)
+  assert.equal(calculateAshtottari(144, birth, { ...signs, rahu: 1 }), null)
+  // Rao, example 59: Moon at 24° Leo leaves six years of Moon Mahadasha.
+  const [moon, mars, ...following] = calculateAshtottari(144, birth, signs)!
+  assert.deepEqual([moon.lord, mars.lord], ['moon', 'mars'])
+  assert.equal(moon.start.getTime(), birth.getTime())
+  assert.equal(moon.end.getTime(), birth.getTime() + 6 * year)
+  assert.equal(moon.subperiods[0].lord, 'jupiter')
+  assert.equal(moon.subperiods[0].end.getTime(), birth.getTime() + (7 / 12) * year)
+  assert.deepEqual(mars.subperiods.map(({ lord }) => lord), ['mars', 'mercury', 'saturn', 'jupiter', 'rahu', 'venus', 'sun', 'moon'])
+  assert.equal(mars.subperiods[0].end.getTime(), mars.start.getTime() + (8 * 8 / 108) * year)
+  const all = [moon, mars, ...following]
+  for (const [index, period] of all.entries()) {
+    if (index > 0) assert.equal(period.start.getTime(), all[index - 1].end.getTime())
+    assert.equal(period.subperiods[0].start.getTime(), period.start.getTime())
+    assert.equal(period.subperiods.at(-1)!.end.getTime(), period.end.getTime())
+    assert.ok(period.subperiods.every((part, i, parts) => i === 0 || part.start.getTime() === parts[i - 1].end.getTime()))
+  }
+})
+
+test('Ashtottari Rahu spans the Pisces to Aries wrap and ends at Krittika', () => {
+  const birth = new Date('2000-01-01T00:00:00Z')
+  const year = 365.25 * 86_400_000
+  const signs = { ascendant: 0, mars: 6, rahu: 9, ketu: 3, sun: 1, moon: 0, mercury: 1, jupiter: 2, saturn: 3, venus: 2 }
+  for (const [longitude, balance] of [[350, 8.25], [0, 6], [10, 3.75]]) {
+    const [rahu, venus] = calculateAshtottari(longitude, birth, signs)!
+    assert.equal(rahu.lord, 'rahu')
+    assert.equal(rahu.end.getTime(), birth.getTime() + balance * year)
+    assert.equal(venus.lord, 'venus')
+  }
+  assert.equal(calculateAshtottari(80 / 3, birth, signs)![0].lord, 'venus')
+  const lateVenus = calculateAshtottari(66, birth, signs)!
+  assert.deepEqual([lateVenus[0].lord, lateVenus.at(-1)?.lord], ['venus', 'venus'])
+  assert.ok(lateVenus.at(-1)!.end.getTime() > birth.getTime() + 100 * year)
 })

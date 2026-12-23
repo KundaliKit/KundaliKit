@@ -2,7 +2,6 @@ import { Temporal } from '@js-temporal/polyfill'
 import { Fragment, type ReactNode } from 'react'
 import { civilWeekdayLord } from '../astro/birth-panchanga.ts'
 import type { HoroscopeReport } from '../astro/horoscope.ts'
-import { ayanaOf, rituOf } from '../astro/panchanga-moment.ts'
 import type { DateFormat, TimeFormat } from '../settings/settings.ts'
 import { ayanamsaLabel } from '../shared/ayanamsaLabels.ts'
 import { birthPanchangaWords, formatGhatiTime, ghatiParts, lunarMonthName } from '../shared/birthPanchangaLanguage.ts'
@@ -137,7 +136,7 @@ export function birthFacts(report: HoroscopeReport, language: Language, locale: 
       </>],
       [labels.yearMonth, `${labels.years[year]} · ${monthName}`],
       [together(eras.shaka, eras.kali), together(integer.format(shakaYear), integer.format(kaliYear))],
-      [together(eras.ayana, eras.ritu), together(daily.ayanas[ayanaOf(sun.longitude)], daily.ritus[rituOf(details.lunarCalendar.month)])],
+      [together(eras.ayana, eras.ritu), together(daily.ayanas[details.ayana], daily.ritus[details.ritu])],
     ],
     [
       [together(copy.sunrise, copy.sunset), <>{riseSetTimes(riseSet.sunrise)} · {riseSetTimes(riseSet.sunset)}</>],

@@ -6,7 +6,7 @@ import { parseBirthDate, resolveBirth, type BirthInput } from '../astro/birth.ts
 import { calculateVedicDayClock, segmentAt } from '../astro/day-segments.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate, resolveGhatiReading, type SunriseLocation } from '../astro/geometric-sunrise.ts'
 import { splitVedicTime } from '../astro/ghati-time.ts'
-import { calculateDailyPanchanga, calculatePanchangaMoment, panchangaDateSample } from '../astro/panchanga-moment.ts'
+import { calculateDailyPanchanga, calculatePanchangaMoment, dailyPanchangaGhatis, panchangaDateSample } from '../astro/panchanga-moment.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { Language } from '../shared/language.ts'
@@ -32,11 +32,13 @@ function dateAndInstant(selection: DateSelection, location: SunriseLocation) {
 export function dailyPanchanga(selection: DateSelection, location: SunriseLocation, method: AyanamsaSelection) {
   const { date, instant } = dateAndInstant(selection, location)
   const { timeZone, latitude, longitude } = location
+  const day = calculateDailyPanchanga(date, timeZone, method, location)
+  const riseSet = calculateRiseSet(date.toString(), location)
   return {
     mode: 'daily-panchanga', date, location, method, instant,
     moment: instant && calculatePanchangaMoment(instant, method, date.dayOfWeek % 7),
-    day: calculateDailyPanchanga(date, timeZone, method, location),
-    riseSet: calculateRiseSet(date.toString(), location),
+    day, riseSet,
+    apparentGhatis: dailyPanchangaGhatis(date, location, riseSet, day.periods),
     geometricSunrises: geometricSunrisesOnDate(date, location),
     ghatiTiming: instant && calculateGhatiTiming(instant, new Observer(latitude, longitude, 0)),
   }

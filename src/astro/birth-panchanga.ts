@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { Body, Observer, SearchAltitude } from 'astronomy-engine'
 import { fraction } from './angles.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
-import { calculateLunarCalendar } from './lunar-calendar.ts'
+import { ayanaOf, calculateLunarCalendar, rituOf } from './lunar-calendar.ts'
 import { calculateGhatiTiming, searchGeometricSunrise } from './geometric-sunrise.ts'
 import { calculateUpagrahaInstants } from './upagraha.ts'
 
@@ -102,13 +102,13 @@ interface PanchangaPhase {
   karana: number
 }
 
-export function calculateBirthPanchanga(birth: BirthClock, selection: AyanamsaSelection, phase: PanchangaPhase) {
+export function calculateBirthPanchanga(birth: BirthClock, selection: AyanamsaSelection, phase: PanchangaPhase, sunLongitude: number) {
   const lunarCalendar = calculateLunarCalendar(birth.instant, selection)
   const timing = calculateBirthTiming(birth)
   const tithiInPaksha = phase.tithi % 15
   const tithiLord = phase.tithi === 29 ? 'rahu' : tithiLords[tithiInPaksha % 8]
   return {
-    lunarCalendar, ...timing,
+    lunarCalendar, ayana: ayanaOf(sunLongitude), ritu: rituOf(lunarCalendar.month), ...timing,
     tithi: { nitya: tithiInPaksha, lord: tithiLord, remaining: 1 - fraction(phase.tithiValue) },
     nakshatra: { lord: nakshatraLords[phase.nakshatra % 9], remaining: 1 - fraction(phase.nakshatraValue) },
     yoga: { lord: nakshatraLords[(phase.yoga + 7) % 9], remaining: 1 - fraction(phase.yogaValue) },

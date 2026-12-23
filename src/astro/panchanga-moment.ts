@@ -5,9 +5,10 @@ import { civilDayWindows } from './civil-days.ts'
 import { isCombust } from './combustion.ts'
 import { calculatePlanetPositions, siderealLuminaryLongitudes } from './ephemeris.ts'
 import { ephemerisTime } from './ephemeris-time.ts'
+import { splitVedicTime } from './ghati-time.ts'
 import { calculatePanchanga, locateZodiac } from './horoscope.ts'
-import { calculateLunarCalendar } from './lunar-calendar.ts'
-import { calculateRiseSetInWindows, settleSunEvent } from './rise-set.ts'
+import { ayanaOf, calculateLunarCalendar, rituOf } from './lunar-calendar.ts'
+import { calculateRiseSet, calculateRiseSetInWindows, settleSunEvent } from './rise-set.ts'
 import { findPhaseChanges, karanaFromHalfTithi } from './tithi.ts'
 
 export interface PanchangaInterval {
@@ -87,16 +88,6 @@ export function panchangaDateSample(date: Temporal.PlainDate, timeZone: string) 
   return windows.length ? new Date(windows[0].start) : null
 }
 
-/** Nirayana Sun in Makara through Mithuna is Uttarayana (0); Karka through Dhanus is Dakshinayana (1). */
-export function ayanaOf(sunLongitude: number) {
-  return (Math.floor(sunLongitude / 30) + 3) % 12 < 6 ? 0 : 1
-}
-
-/** Lunar months pair into six ritus: Vasanta, Grishma, Varsha, Sharad, Hemanta, Shishira. */
-export function rituOf(lunarMonth: number) {
-  return Math.floor(lunarMonth / 2)
-}
-
 export function calculatePanchangaMoment(instant: Date, selection: AyanamsaSelection, weekday: number) {
   const planets = calculatePlanetPositions(instant, selection)
   const phase = calculatePanchanga(planets[0].longitude, planets[1].longitude, weekday)
@@ -117,6 +108,25 @@ export function calculatePanchangaMoment(instant: Date, selection: AyanamsaSelec
 export function calculateDailyPeriods(date: Temporal.PlainDate, timeZone: string, location: DailyLocation) {
   const [windows] = civilDayWindows(date, 1, timeZone)
   return dailyPeriodsFor(windows, date.dayOfWeek % 7, location.latitude, location.longitude)
+}
+
+/** Read the card's daily periods and Dinamana from apparent sunrise. */
+export function dailyPanchangaGhatis(date: Temporal.PlainDate, location: DailyLocation & { timeZone: string },
+  riseSet: ReturnType<typeof calculateRiseSet>, periods: readonly DailyPeriod[]) {
+  const sunrise = riseSet.sunrise[0]
+  const sunriseTime = sunrise?.getTime()
+  const previousSunrise = sunriseTime !== undefined && periods.some(period => period.start < sunriseTime)
+    ? calculateRiseSet(date.subtract({ days: 1 }).toString(), location).sunrise.at(-1) : undefined
+  const sunset = sunriseTime === undefined ? undefined : riseSet.sunset.find(event => event.getTime() > sunriseTime)
+  return {
+    dinamana: sunrise && sunset ? { sunrise, sunset, reading: splitVedicTime(sunset.getTime() - sunrise.getTime()) } : null,
+    periods: periods.map(({ start, end }) => {
+      const origin = sunriseTime !== undefined && start < sunriseTime ? previousSunrise : sunrise
+      return origin ? {
+        sunrise: origin, start: splitVedicTime(start - origin.getTime()), end: splitVedicTime(end - origin.getTime()),
+      } : null
+    }),
+  }
 }
 
 export function calculateDailyPanchanga(date: Temporal.PlainDate, timeZone: string, selection: AyanamsaSelection,

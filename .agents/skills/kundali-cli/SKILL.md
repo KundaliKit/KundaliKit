@@ -19,11 +19,11 @@ Use `commands` as the JSON catalog of current flags and invocation forms. Add `-
 
 | Command | Use and key options |
 | --- | --- |
-| `horoscope` | Birth report with charts, Ashtakavarga, and Dasha. Use `--date`, `--time`, and optional `--pratyantars` for nested periods. |
+| `horoscope` | Birth report with charts, Ashtakavarga, Vimshottari, and conditional Ashtottari. Antardashas are in `subperiods`. `--pratyantars` adds a third level to Vimshottari. |
 | `panchanga` | Panchanga at a specific local date and time. |
 | `daily-panchanga` | Day timeline and muhurtas. Use `--date`, optionally add `--time`, or use `--now`. |
 | `calendar` | Monthly tithi intervals, Moon phases, and rise/set times. Use `--month YYYY-MM`. |
-| `eclipses` | Use `--year YYYY` and optionally `--visible-only` for local visibility. |
+| `eclipses` | Use `--year YYYY` and optionally `--visible-only` for local visibility. Includes per-contact Ghati readings and umbral lunar eclipse details. |
 | `vedic-clock` | Horas, muhurtas, and Ghati readings. Use `--date` with optional `--time`, or `--now`. |
 | `ghati` | Convert `--date` and `--time` or `--now` to Ghati, Vighati, and Vipala. To reverse, use the returned `sunriseDate` with `--date`, plus `--ghati` and optional `--vighati` and `--vipala`. |
 | `sky` | Choose `--view sky`, `zodiac`, or `system`. Use `--orbits` with `--view system`. |

@@ -7,7 +7,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Temporal } from '@js-temporal/polyfill'
 import { calculateVedicDayClock } from '../src/astro/day-segments.ts'
-import { isObservable } from '../src/astro/eclipses.ts'
+import { calculateEclipses, eclipseContactSunrises, isObservable, lunarEclipseDetails } from '../src/astro/eclipses.ts'
+import { splitVedicTime } from '../src/astro/ghati-time.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
 import { calculateDailyPanchanga, calculatePanchangaMoment } from '../src/astro/panchanga-moment.ts'
 
@@ -45,7 +46,9 @@ test('CLI horoscope and Panchanga serialize the web calculations', () => {
         '--lon', String(input.longitude), '--time-zone', input.timeZone)
       assert.equal(result.status, 0, result.stderr)
       assert.equal(result.stderr, '')
-      assert.deepEqual(JSON.parse(result.stdout), expected)
+      const output = JSON.parse(result.stdout)
+      assert.deepEqual(output, expected)
+      if (mode === 'horoscope') assert.equal(output.ashtottariDashas, null)
     }
   }
 })
@@ -59,6 +62,15 @@ test('CLI horoscope distinguishes the sunrise Panchanga from the birth Panchanga
   const report = JSON.parse(result.stdout)
   assert.equal(report.birth.instant, '2016-03-20T09:26:00.000Z')
   assert.equal(report.birthPanchanga.vedicWeekday, 0)
+  assert.equal(report.birthPanchanga.ayana, 0) // Uttarayana
+  assert.equal(report.birthPanchanga.ritu, 5) // Shishira in Phalguna
+  assert.ok(report.birthPanchanga.janmaGhatis > 0)
+  assert.equal(report.ashtottariDashas[0].lord, 'moon')
+  assert.equal(report.ashtottariDashas[0].subperiods[0].start, report.birth.instant)
+  assert.deepEqual(report.ashtottariDashas[1].subperiods.map(({ lord }: { lord: string }) => lord),
+    ['mars', 'mercury', 'saturn', 'jupiter', 'rahu', 'venus', 'sun', 'moon'])
+  assert.equal(report.ashtakavarga.ascendantScores.length, 12)
+  assert.equal(report.ashtakavarga.ascendantScores.reduce((sum: number, score: number) => sum + score, 0), 49)
   assert.equal(report.panchanga.tithi, 12) // Shukla Trayodashi
   assert.equal(report.panchanga.karana, 3) // Kaulava
   assert.equal(report.birthPhaseTiming.tithi.atSunrise, 11) // Shukla Dvadashi
@@ -142,6 +154,16 @@ test('CLI eclipses lists the year in the place’s time zone with local contacts
   assert.equal(march.peak.slice(0, 10), '2026-03-03')
   assert.equal(march.visibility, 'partial')
   assert.ok(march.contacts.every((contact: { time: string }) => /^\d{4}-\d\d-\d\dT.*Z$/.test(contact.time)))
+  const reference = calculateEclipses(2026, bengaluru, 'lahiri').find(eclipse => eclipse.body === 'moon' && eclipse.type === 'total')!
+  const sunrises = eclipseContactSunrises(reference.contacts, bengaluru)
+  assert.deepEqual(march.lunarDetails, JSON.parse(JSON.stringify(lunarEclipseDetails(reference, sunrises, 'lahiri'))))
+  const sparsha = march.contacts.find((contact: { id: string }) => contact.id === 'partialBegin')
+  const moksha = march.contacts.find((contact: { id: string }) => contact.id === 'partialEnd')
+  assert.equal(march.lunarDetails.calendar.sunrise, sparsha.geometricSunrise)
+  assert.equal(march.lunarDetails.durationMilliseconds, Date.parse(moksha.time) - Date.parse(sparsha.time))
+  assert.ok(march.lunarDetails.totalityMilliseconds > 0)
+  assert.deepEqual(sparsha.ghatiReading, splitVedicTime(Date.parse(sparsha.time) - Date.parse(sparsha.geometricSunrise)))
+  assert.equal(data.eclipses[0].lunarDetails, null)
   assert.ok(cli('eclipses', '--year', '2026', '--lat', '12.97', '--lon', '77.59', '--help').stdout.includes('eclipses --year YYYY'))
   const visible = json('eclipses', '--year', '2026', ...coordinates, '--visible-only')
   assert.deepEqual(visible.eclipses, data.eclipses.filter(isObservable))
@@ -181,10 +203,25 @@ test('CLI daily Panchanga uses the web timeline and moment calculations', () => 
   assert.deepEqual(result.moment, JSON.parse(JSON.stringify(calculatePanchangaMoment(new Date(result.instant), method, date.dayOfWeek % 7))))
   assert.deepEqual(result.day, calculateDailyPanchanga(date, bengaluru.timeZone, method, bengaluru))
   assert.ok(result.ghatiTiming.sunrise < result.geometricSunrises[0])
+  const { dinamana, periods } = result.apparentGhatis
+  assert.equal(dinamana.sunrise, result.riseSet.sunrise[0])
+  assert.equal(dinamana.sunset, result.riseSet.sunset[0])
+  assert.deepEqual(dinamana.reading, splitVedicTime(Date.parse(dinamana.sunset) - Date.parse(dinamana.sunrise)))
+  assert.equal(periods.length, result.day.periods.length)
+  for (const [index, period] of result.day.periods.entries()) {
+    const reading = periods[index]
+    const sunrise = Date.parse(reading.sunrise)
+    assert.ok(sunrise <= period.start)
+    assert.deepEqual(reading.start, splitVedicTime(period.start - sunrise))
+    assert.deepEqual(reading.end, splitVedicTime(period.end - sunrise))
+    if (period.id === 'brahma') assert.ok(reading.sunrise < result.ghatiTiming.sunrise)
+    else assert.equal(reading.sunrise, dinamana.sunrise)
+  }
 
   const skipped = json('daily-panchanga', '--date', '2011-12-30', '--lat', '-13.83', '--lon', '-171.75', '--time-zone', 'Pacific/Apia')
   assert.equal(skipped.moment, null)
   assert.deepEqual(skipped.day.windows, [])
+  assert.deepEqual(skipped.apparentGhatis, { dinamana: null, periods: [] })
 })
 
 test('CLI Vedic Clock exposes both horizons, and timezone preserves ambiguous-time selection', () => {

@@ -82,12 +82,16 @@ export function lunarEclipseDetails(eclipse: Eclipse, sunrises: readonly (Date |
   if (startIndex < 0 || !end) return null
   const start = eclipse.contacts[startIndex]
   const sunrise = sunrises[startIndex]
+  const totalBegin = eclipse.contacts.find(contact => contact.id === 'totalBegin')
+  const totalEnd = eclipse.contacts.find(contact => contact.id === 'totalEnd')
   const [begin, finish] = [start, end].map(({ time }) => locateZodiac(siderealLuminaryLongitudes(new Date(time), method)[1]))
   const planets = calculatePlanetPositions(new Date(eclipse.peak), method)
   const rahu = planets.find(planet => planet.id === 'rahu')!
   const delta = normalizeDegrees(planets[1].longitude - rahu.longitude + 90)
   return {
     sparshaAngle: lunarContactAngle(start.time), mokshaAngle: lunarContactAngle(end.time),
+    durationMilliseconds: end.time - start.time,
+    totalityMilliseconds: totalBegin && totalEnd ? totalEnd.time - totalBegin.time : null,
     nakshatras: begin.nakshatra === finish.nakshatra ? [begin.nakshatra] : [begin.nakshatra, finish.nakshatra],
     node: delta < 180 ? 'rahu' as const : 'ketu' as const,
     calendar: sunrise ? {

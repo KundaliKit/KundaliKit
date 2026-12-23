@@ -16,6 +16,7 @@ React, TypeScript, and Vite app for Vedic horoscopes and Panchanga. The browser 
 
 - Follow existing TypeScript and React patterns; keep calculations separate from presentation.
 - Put calculation changes in `src/astro/` so both interfaces use them. Preserve existing CLI JSON fields and keep calculation results on stdout and errors on stderr.
+- Expose new or changed report data through the corresponding CLI command and update its output documentation and regression coverage in the same change.
 - Update all three languages for user-visible text. Preserve Unicode, accessibility, and responsive layouts.
 - Preserve saved browser preferences and places when changing storage formats.
 - Keep time-zone conversion date-aware and preserve explicit overrides and ambiguous-time handling.

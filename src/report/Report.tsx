@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill'
 import { lazy, Suspense, useId, useMemo, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
-import { dashaYearDays } from '../astro/dasha.ts'
+import { dashaYearDays, type DashaPeriod } from '../astro/dasha.ts'
 import { calculateDailyPanchanga, calculatePanchangaMoment } from '../astro/panchanga-moment.ts'
 import DailyPanchangaCard from '../mobile/DailyPanchangaCard.tsx'
 import DailyPanchangaTimeline from '../mobile/DailyPanchangaTimeline.tsx'
@@ -190,6 +190,38 @@ function DataTable({ title, headings, rows, footer, numeric = [] }: DataTablePro
   )
 }
 
+function DashaSchedule({ title, periods, language, visible, dateDisplay, dateTime }: {
+  title: string; periods: readonly DashaPeriod[]; language: Language; visible: boolean
+  dateDisplay: (value: Date) => ReactNode; dateTime: (value: Date, precision?: 'short' | 'medium') => string
+}) {
+  const [expanded, setExpanded] = useState<number | null>(0)
+  const scheduleId = useId()
+  const copy = messages[language]
+  const { planets } = terms[language]
+  return <div className="dasha-schedule" data-screen-hidden={!visible || undefined}>
+    <h3>{title}</h3>
+    <div className="dasha-list">
+      {periods.map(({ lord, start, end, subperiods }, index) => {
+        const panelId = `${scheduleId}-${index}`
+        const open = expanded === index
+        return <section className="dasha" key={start.getTime()}>
+          <h4>
+            <button className="dasha-toggle" type="button" aria-expanded={open} aria-controls={panelId}
+              onClick={() => setExpanded(open ? null : index)}><span>{planets[lord]} {copy.mahadasha}</span>
+              <small>{dateTime(start)} – {dateTime(end)}</small>
+            </button>
+            <span className="dasha-print-heading">{planets[lord]} <small>{dateTime(start, 'short')} – {dateTime(end, 'short')}</small></span>
+          </h4>
+          <div id={panelId} className="dasha-panel" data-collapsed={!open || undefined}>
+            <DataTable title={`${planets[lord]} · ${copy.subperiod}`} headings={[copy.subperiod, copy.from, copy.until]}
+              rows={subperiods.map(period => [planets[period.lord], dateDisplay(period.start), dateDisplay(period.end)])} />
+          </div>
+        </section>
+      })}
+    </div>
+  </div>
+}
+
 function Facts({ entries, className = '', printEntries = [] }: { entries: Fact[]; className?: string; printEntries?: Fact[] }) {
   return <dl className={`facts${className ? ` ${className}` : ''}`}>{[...entries, ...printEntries].map(([label, value], index) => (
     <div key={label} className={index >= entries.length ? 'print-fact' : undefined}><dt>{label}</dt><dd>{value}</dd></div>
@@ -198,6 +230,7 @@ function Facts({ entries, className = '', printEntries = [] }: { entries: Fact[]
 
 export default function Report({ report, language, digits, dateFormat, timeFormat, chartStyle, reportRef }: ReportProps) {
   const [section, setSection] = useState<ReportSection>('summary')
+  const [showAshtottari, setShowAshtottari] = useState(false)
   const reportId = useId()
   const copy = messages[language]
   const words = terms[language]
@@ -223,8 +256,8 @@ export default function Report({ report, language, digits, dateFormat, timeForma
     }
   }, [report])
   // A wall time that occurs twice when clocks go back carries its UTC offset.
-  const dashaDate = (value: Date) =>
-    `${formatDateParts(atReportLocation(value), dateFormat, locale)} ${formatCivilTime(value.getTime(), birth.timeZone, locale, timeFormat, false, 'short')}`
+  const dashaDate = (value: Date, precision: 'short' | 'medium' = 'medium') =>
+    `${formatDateParts(atReportLocation(value), dateFormat, locale)} ${formatCivilTime(value.getTime(), birth.timeZone, locale, timeFormat, false, precision)}`
   const printDate = (value: Date) => formatDateParts(atReportLocation(value), dateFormat, locale)
   const dashaDateDisplay = (value: Date) => <><span className="screen-date">{dashaDate(value)}</span><span className="print-date">{printDate(value)}</span></>
   const active = (key: ReportSection) => `report-section${section === key ? '' : ' inactive'}`
@@ -407,17 +440,19 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         </section>
 
         <section className={active('periods') + ' report-periods'} {...panelProps('periods')}>
-          <h3>{copy.dashaTitle}</h3>
+          {report.ashtottariDashas && <div className="dasha-system">
+            <label htmlFor={`${reportId}-dasha-system`}>{copy.dashaSystem}</label>
+            <select id={`${reportId}-dasha-system`} value={showAshtottari ? 'ashtottari' : 'vimshottari'}
+              onChange={event => setShowAshtottari(event.target.value === 'ashtottari')}>
+              <option value="vimshottari">{copy.dashaTitle}</option>
+              <option value="ashtottari">{copy.ashtottariTitle}</option>
+            </select>
+          </div>}
           <p className="hint dasha-convention">{number.format(dashaYearDays)} {copy.dashaDaysPerYear} · {copy.dashaTimeZone} {/^[+-]\d{2}:\d{2}$/.test(birth.timeZone) ? localizeDigits(birth.timeZone, locale) : birth.timeZone}</p>
-          <div className="dasha-list">
-            {report.dashas.map(({ lord, start, end, subperiods }) => (
-              <section className="dasha" key={lord}>
-                <h4>{words.planets[lord]} <small>{dashaDate(start)} – {dashaDate(end)}</small></h4>
-                <DataTable title={`${words.planets[lord]} · ${copy.subperiod}`} headings={[copy.subperiod, copy.from, copy.until]}
-                  rows={subperiods.map((period) => [words.planets[period.lord], dashaDateDisplay(period.start), dashaDateDisplay(period.end)])} />
-              </section>
-            ))}
-          </div>
+          <DashaSchedule title={copy.dashaTitle} periods={report.dashas} language={language}
+            visible={!showAshtottari || !report.ashtottariDashas} dateDisplay={dashaDateDisplay} dateTime={dashaDate} />
+          {report.ashtottariDashas && <DashaSchedule title={copy.ashtottariTitle} periods={report.ashtottariDashas}
+            language={language} visible={showAshtottari} dateDisplay={dashaDateDisplay} dateTime={dashaDate} />}
         </section>
       </>}
     </article>

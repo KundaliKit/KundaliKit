@@ -5,7 +5,7 @@ import { calculateAshtakavarga } from './ashtakavarga.ts'
 import type { AyanamsaSelection } from './ayanamsa.ts'
 import { resolveBirth, type BirthInput } from './birth.ts'
 import { calculateBirthPanchanga } from './birth-panchanga.ts'
-import { calculateDashas, dashaYearDays } from './dasha.ts'
+import { calculateAshtottari, calculateDashas, dashaYearDays } from './dasha.ts'
 import { ayanamsaAt, calculatePlanetPositions, type PlanetId, type PlanetPosition } from './ephemeris.ts'
 import { calculateGhatiTiming, geometricSunrisesOnDate } from './geometric-sunrise.ts'
 import { calculateRiseSet } from './rise-set.ts'
@@ -93,6 +93,7 @@ interface HoroscopeReport extends ReportDetails {
   bhavaChart: ChartPlacement[]
   ashtakavarga: ReturnType<typeof calculateAshtakavarga>
   dashas: ReturnType<typeof calculateDashas>
+  ashtottariDashas: ReturnType<typeof calculateAshtottari>
   birthPhaseTiming: ReturnType<typeof calculateBirthPhaseTiming>
   birthSiderealTiming: ReturnType<typeof calculateBirthSiderealTiming>
   dashaBalance: Pick<ReturnType<typeof calculateDashas>[number], 'lord' | 'end'> & { remainingDays: number; yearDays: number }
@@ -238,7 +239,7 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
 
   const { bhavas, positions } = chartPositions(birth.instant, birth, ayanamsa, planets)
   const signs = Object.fromEntries(positions.map(({ id, sign }) => [id, sign])) as Record<ChartPoint, number>
-  const { upagrahaInstants, ...birthPanchanga } = calculateBirthPanchanga(birth, method, panchanga)
+  const { upagrahaInstants, ...birthPanchanga } = calculateBirthPanchanga(birth, method, panchanga, planets[0].longitude)
   const upagrahas: UpagrahaPosition[] = upagrahaInstants.map(({ id, instant }) => {
     const { ascendant } = calculateBhavas(instant, birth.latitude, birth.longitude, ayanamsaAt(instant, method))
     return { id, instant, retrograde: null, ...placeChartPoint(ascendant, bhavas.houses) }
@@ -260,5 +261,6 @@ export function generateHoroscope(input: HoroscopeInput, mode: ReportMode = 'hor
     bhavaChart: chartPoints.map(({ id, house }) => ({ id, cell: house - 1 })),
     ashtakavarga: calculateAshtakavarga(signs),
     dashas,
+    ashtottariDashas: calculateAshtottari(moon, birth.instant, signs),
   }
 }
