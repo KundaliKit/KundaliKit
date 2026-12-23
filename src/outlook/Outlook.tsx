@@ -2,7 +2,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { maxBirthYear } from '../astro/birth.ts'
 import type { Graha } from '../astro/gochara.ts'
-import type { ChartPlacement, HoroscopeReport } from '../astro/horoscope.ts'
+import type { ChartPlacement, ChartPoint, HoroscopeReport } from '../astro/horoscope.ts'
 import { MobileIcon } from '../mobile/MobileNavigation.tsx'
 import {
   allLayers, calculateOutlook, outlookPlanets, sampleSky, type LifeArea, type OutlookOptions,
@@ -15,6 +15,7 @@ import type { Words } from './format.ts'
 import MonthReading from './MonthReading.tsx'
 import { outlookMessages } from './outlookLanguage.ts'
 import PlanetTracks from './PlanetTracks.tsx'
+import RashiMotion from './RashiMotion.tsx'
 import SkyWheel from './SkyWheel.tsx'
 import WhyPanel from './WhyPanel.tsx'
 import YearMap from './YearMap.tsx'
@@ -33,7 +34,7 @@ interface Props {
   locale: string
   dateFormat: DateFormat
   timeFormat: TimeFormat
-  renderChart: (title: string, placements: ChartPlacement[]) => ReactNode
+  renderChart: (title: string, placements: ChartPlacement[], highlight?: ChartPoint) => ReactNode
   /** The month to open on, as YYYY-MM. Defaults to the current month at the birthplace. */
   initialMonth?: string
 }
@@ -54,7 +55,7 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
   const [area, setArea] = useState<LifeArea | null>(null)
   const [planet, setPlanet] = useState<Graha>('saturn')
   const [expert, setExpert] = useState(false)
-  const [kundali, setKundali] = useState(false)
+  const [view, setView] = useState<'motion' | 'wheel' | 'chart'>('motion')
   const [options, setOptions] = useState<OutlookOptions>(allLayers)
 
   // Earlier pages let past months be checked against what happened, back to the birth month.
@@ -102,7 +103,7 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
   const anyOpen = open.year || open.month || open.about
   const toggle = (key: Section) => setOpen(value => ({ ...value, [key]: !value[key] }))
   // For choices that lead to the month or its reasons: open it, then move focus and view there.
-  const goTo = (key: 'month' | 'why') => {
+  const goTo = (key: 'month' | 'sky' | 'why') => {
     setOpen(value => ({ ...value, month: true, [key]: true }))
     setJumpTo({ section: key })
   }
@@ -137,6 +138,9 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
     <div className="outlook-head">
       <h3>{copy.title}</h3>
       <div className="outlook-controls">
+        <button type="button" className="button secondary" onClick={() => { setView('motion'); goTo('sky') }}>
+          <span aria-hidden="true">▷</span>{copy.motion}
+        </button>
         <button type="button" className="button secondary" onClick={() => setOpen(everySection(!anyOpen))}>{anyOpen ? copy.collapseAll : copy.expandAll}</button>
         <div className="segments" role="group" aria-label={copy.detail}>
           <button type="button" aria-pressed={!expert} onClick={() => setExpert(false)}>{copy.simple}</button>
@@ -180,10 +184,13 @@ export default function Outlook({ report, language, locale, dateFormat, timeForm
 
       {section('sky', <>
         <div className="segments outlook-sky-view" role="group" aria-label={copy.sky}>
-          <button type="button" aria-pressed={!kundali} onClick={() => setKundali(false)}>{copy.wheel}</button>
-          <button type="button" aria-pressed={kundali} onClick={() => setKundali(true)}>{copy.chart}</button>
+          {(['motion', 'wheel', 'chart'] as const).map(key => <button type="button" key={key}
+            aria-pressed={view === key} onClick={() => setView(key)}>{copy[key]}</button>)}
         </div>
-        {kundali ? <div className="outlook-kundali">{renderChart(`${copy.transitChart} · ${words.monthName(month.key, true)}`, transitPlacements)}</div> : <>
+        {view === 'motion' && open.month && open.sky && <RashiMotion key={month.key} month={month} report={report}
+          language={language} locale={locale} timeFormat={timeFormat} words={words} renderChart={renderChart} />}
+        {view === 'chart' && <div className="outlook-kundali">{renderChart(`${copy.transitChart} · ${words.monthName(month.key, true)}`, transitPlacements)}</div>}
+        {view === 'wheel' && <>
           <SkyWheel outlook={outlook} month={month} planet={planet} onSelect={setPlanet} words={words} vedha={options.vedha} />
           <p className="hint">{copy.wheelHint} {copy.wheelKey}</p>
         </>}

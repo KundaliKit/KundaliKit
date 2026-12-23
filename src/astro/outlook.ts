@@ -17,6 +17,7 @@ import {
   ownedHouses, placementValue, signLords, signOfHouse, vedhaBy, type Dignity, type Graha,
 } from './gochara.ts'
 import type { HoroscopeReport } from './horoscope.ts'
+import { rashiFrame } from './rashi.ts'
 
 export const outlookPlanets: readonly Graha[] = ['saturn', 'jupiter', 'rahu', 'ketu', 'mars', 'sun', 'venus', 'mercury']
 /** Slow planets set the tone, so they weigh more. The Moon moves too fast for a monthly view. */
@@ -147,6 +148,22 @@ export interface Outlook {
   moonSign: number
   ascendantSign: number
   periods: { level: PeriodLevel; lord: Graha; start: Date; end: Date }[]
+}
+
+/** A single frame of the transit wheel. All three house counts use whole signs. */
+export function transitFrame(report: HoroscopeReport, instant: Date) {
+  const { rising, planets } = rashiFrame(instant, report.birth, report.input.method)
+  const birthLagna = report.positions.find(point => point.id === 'ascendant')!.sign
+  const birthMoon = report.positions.find(point => point.id === 'moon')!.sign
+  return {
+    instant, rising, birthLagna, birthMoon,
+    planets: planets.map(({ id, longitude, sign, retrograde, houseFromRising }) => ({
+      id, longitude, sign, retrograde,
+      houseFromLagna: houseFrom(sign, birthLagna),
+      houseFromMoon: houseFrom(sign, birthMoon),
+      houseFromRising,
+    })),
+  }
 }
 
 export interface SkyDay {

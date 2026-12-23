@@ -44,6 +44,22 @@ npm run --silent cli -- ghati --date 2026-12-18 --ghati 10 --vighati 12 --vipala
 npm run --silent cli -- horoscope --date 2000-01-01 --time 13:30 --lat 12.97 --lon 77.59 > horoscope.json
 ```
 
+### Live Rashi Chakra
+
+`daily-panchanga` returns the home wheel in `chakra` at the sampled instant, or `null` on a skipped date. The `rising` object gives the local Lagna sign and sidereal longitude. Each of the nine `planets` includes its ID, longitude, sign, retrograde flag, nakshatra, pada and whole-sign `houseFromRising`. Signs and nakshatras start at 0. Padas and houses start at 1.
+
+`chakra.next` gives the next `rising`, `moonSign` and `nakshatra` changes strictly after the sample, including changes beyond local midnight. Each has a UTC `instant` and the new zero-based `phase` index, or is `null` if no change was found. The wheel uses the selected location and ayanamsa and requires no birth data.
+
+### Outlook animation frames
+
+Use `outlook --at` to get a single Rashi Motion frame alongside the monthly readings. Supply an ISO timestamp with a UTC offset or `Z` inside the requested months in the birthplace time zone. For example
+
+```sh
+npm run --silent cli -- outlook --date 1990-05-17 --time 08:30 --lat 12.9716 --lon 77.5946 --from 2026-12 --months 1 --at 2026-12-23T12:00:00+05:30
+```
+
+The optional `frame` contains the UTC `instant`, `birthLagna` and `birthMoon` sign indices, the current `rising` sign and longitude, and nine `planets`. Each includes `id`, `longitude`, `sign`, `retrograde`, `houseFromLagna`, `houseFromMoon` and `houseFromRising`. Signs start at 0 for Aries. Longitudes are sidereal degrees from Aries. The three whole-sign house counts start at 1 from the birth Lagna, birth Moon and current Lagna respectively.
+
 ## Local CLI profiles
 
 A profile stores reusable places, a default place, the CLI message language, and an ayanamsa with an optional correction. Birth dates, times, and report details stay in each command. The CLI loads a profile only when you pass `--profile FILE`.

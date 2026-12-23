@@ -1,0 +1,128 @@
+.outlook-sky-view { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+
+.rashi-motion {
+  --ink: #f5f2ec;
+  --muted: #bdc8dc;
+  --accent: #ffda92;
+  --surface: #25314c;
+  --surface-muted: #10192f;
+  --control: #131e37;
+  --line: #384661;
+  --control-line: #465475;
+  --accent-soft: #343956;
+  --accent-outline: #725e40;
+  --chart-line: #867557;
+  --chart-marker: var(--accent);
+  --chart-highlight: #3c3440;
+  color-scheme: dark;
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 35%, 390px);
+  align-items: center;
+  background: radial-gradient(ellipse at 28% 46%, #0d1632 0%, #070b1c 56%, #0e172b 100%);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.rashi-wheel {
+  position: relative;
+  width: 100%;
+  max-width: 670px;
+  aspect-ratio: 1;
+  margin: auto;
+  isolation: isolate;
+}
+.rashi-wheel > :is(canvas, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rashi-wheel > canvas { mask-image: radial-gradient(circle, black 68%, transparent 78%); }
+.rashi-wheel text { text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.rashi-rim { filter: drop-shadow(0 0 4px #ffc67488); }
+.rashi-wheel :is(button, .rashi-earth) {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  display: grid; place-items: center; padding: 0; width: 8.2%; aspect-ratio: 1;
+  background: transparent; border: 1.5px solid transparent; border-radius: 50%;
+}
+.rashi-wheel :is(button, .rashi-earth) canvas {
+  position: absolute; width: 260%; pointer-events: none;
+}
+.rashi-wheel button:hover, .rashi-wheel button:focus-visible { border-color: #fff9; z-index: 1; }
+.rashi-wheel button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 15px #ffce6755, inset 0 0 10px #ffce6733; }
+
+.rashi-panel { margin: 18px 20px 18px 4px; min-width: 0; font-size: .86rem; }
+.rashi-panel :is(.rashi-clock, .rashi-playback, .rashi-detail) {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+}
+.rashi-clock strong { font-size: 1rem; }
+.rashi-clock small { display: block; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.rashi-clock button {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--control);
+  color: var(--ink); padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 18px;
+}
+.rashi-clock button[aria-pressed="true"] { color: #9ef1cb; background: #103034; border-color: #255553; }
+.rashi-clock button[aria-pressed="true"]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.rashi-panel input[type="range"] { padding: 0; margin: 4px 0; height: 26px; cursor: pointer; accent-color: var(--accent); }
+.rashi-playback button {
+  flex: none; display: grid; place-items: center; border: 1px solid var(--line);
+  border-radius: 50%; background: var(--control); color: var(--ink); width: 38px; height: 38px;
+}
+.rashi-playback button:disabled { cursor: default; opacity: .45; }
+.rashi-playback button.rashi-play { color: #201d29; background: var(--accent); width: 44px; height: 44px; }
+.rashi-playback button:enabled:hover, .rashi-clock button:hover { border-color: var(--accent); filter: brightness(1.2); }
+.rashi-playback svg { width: 20px; fill: currentColor; }
+.rashi-panel select { height: 38px; font-size: .83rem; font-weight: 600; }
+.rashi-playback select { flex: 1 1 142px; }
+.rashi-panel .segments { margin: 16px 0 10px; }
+.rashi-panel .segments button { flex: 1; padding-inline: 4px; }
+.rashi-panel .segments button[aria-pressed="true"] { color: var(--accent); }
+.rashi-detail select { width: 43%; }
+.rashi-detail strong { color: var(--accent); font-size: .95rem; }
+.rashi-panel p { color: var(--muted); margin: 6px 0 14px; text-align: center; }
+.rashi-chart { width: min(100%, 285px); margin: auto; }
+.rashi-chart .chart-sign-full { display: none; }
+.rashi-chart .chart-sign-short { display: inline; }
+.rashi-chart .chart-grid { aspect-ratio: 1; }
+.rashi-chart abbr[data-highlight] { background: var(--accent); box-shadow: 0 0 0 2px var(--accent); color: #1c2132; border-radius: 2px; }
+
+.home-chakra .rashi-motion { border-radius: 22px; }
+.chakra-heading {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 4px 14px; border-bottom: 1px solid var(--line); padding: 16px 22px;
+}
+.chakra-heading h2 { font-family: var(--font-display); color: var(--accent); font-size: 1.35rem; }
+.chakra-heading span { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+.home-chakra .rashi-clock button {
+  background: var(--accent); color: #191b25; font-weight: 650; border: 0; border-radius: var(--radius); min-height: 40px;
+}
+.home-chakra .rashi-clock button svg { width: 15px; fill: currentColor; }
+.chakra-live, .chakra-simulation { margin-inline-start: 8px; font-size: .78rem; color: var(--accent); }
+.chakra-live { color: #9ef1cb; }
+.chakra-live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 5px 2px 0; background: currentColor; border-radius: 50%; }
+.chakra-changes { width: 100%; table-layout: fixed; margin-block: 14px; border-collapse: collapse; font-size: .84rem; }
+.chakra-changes :is(th, td) {
+  text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere;
+  white-space: normal; background: transparent; position: static; box-shadow: none;
+}
+.chakra-changes th, .chakra-changes small { color: var(--muted); font-size: .76rem; font-weight: 500; }
+.chakra-changes small { display: block; }
+.chakra-changes td:last-child small { display: flex; flex-wrap: wrap; justify-content: end; column-gap: .5em; }
+.chakra-changes time { font-variant-numeric: tabular-nums; }
+.chakra-changes th:first-child { width: 25%; padding-inline-start: 0; }
+.chakra-changes td:first-of-type { font-weight: 650; }
+.chakra-changes :is(th, td):last-child { width: 40%; text-align: end; padding-inline-end: 0; }
+.home-chakra .rashi-chart { max-width: 255px; }
+
+.outlook, .home-chakra { container: rashi / inline-size; }
+@container rashi (max-width: 765px) {
+  .rashi-motion { grid-template-columns: 1fr; }
+  .rashi-wheel { max-width: 530px; }
+  .rashi-panel { width: min(100% - 24px, 420px); margin: 8px auto 16px; }
+  .rashi-chart .chart-grid { aspect-ratio: auto; }
+  .chakra-heading { padding: 12px 16px; }
+  .chakra-heading h2 { font-size: 1.12rem; }
+}
+@container rashi (max-width: 365px) {
+  .outlook-sky-view button { padding-inline: 6px; }
+  .rashi-playback { justify-content: center; }
+  .rashi-clock strong, .rashi-detail strong { font-size: .85rem; }
+  .rashi-panel select { padding-inline-start: 6px; font-size: .78rem; }
+}

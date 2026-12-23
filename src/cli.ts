@@ -194,7 +194,7 @@ async function run(args: string[]) {
       if (last.year > maxBirthYear) invalid('months')
       const report = generateHoroscope({ ...input, method }, 'horoscope')
       if (from < input.date.slice(0, 7)) invalid('from')
-      const { allLayers, calculateOutlook, sampleSky, drivers, lifeAreas } = await import('./astro/outlook.ts')
+      const { allLayers, calculateOutlook, sampleSky, drivers, lifeAreas, transitFrame } = await import('./astro/outlook.ts')
       const options = { ...allLayers }
       if (values.layers !== undefined) {
         const names = Object.keys(allLayers) as (keyof typeof allLayers)[]
@@ -203,12 +203,23 @@ async function run(args: string[]) {
         for (const name of names) options[name] = requested.includes(name)
       }
       const sky = sampleSky(Temporal.PlainYearMonth.from(from), count, report.birth.timeZone, method)
+      let frame
+      if (values.at !== undefined) {
+        let instant
+        try {
+          instant = new Date(Temporal.Instant.from(values.at).epochMilliseconds)
+        } catch {
+          return invalid('at')
+        }
+        if (instant < sky[0].start || instant >= sky.at(-1)!.end) invalid('at')
+        frame = transitFrame(report, instant)
+      }
       const outlook = calculateOutlook(report, sky, options)
       const explanation = values.drivers ? outlook.months.map(month => ({
         month: month.key, overall: drivers(outlook.natal, month, undefined, options),
         areas: Object.fromEntries(lifeAreas.map(area => [area, drivers(outlook.natal, month, area, options)])),
       })) : undefined
-      write({ mode: command, from, birth: report.birth, ...outlook,
+      write({ mode: command, from, birth: report.birth, ...outlook, frame,
         options: values.layers !== undefined || values.drivers ? options : undefined, drivers: explanation })
       return
     }

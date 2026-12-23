@@ -172,6 +172,25 @@ test('CLI eclipses lists the year in the place’s time zone with local contacts
   assert.match(invalid.stderr, /--year/)
 })
 
+test('Outlook --at uses the requested instant and checks local month boundaries', () => {
+  const args = ['outlook', '--date', '1990-05-17', '--time', '08:30', ...coordinates, '--from', '2026-12', '--months', '1']
+  const { frame } = json(...args, '--at', '2026-12-01T00:00+05:30')
+  assert.equal(frame.instant, '2026-11-30T18:30:00.000Z')
+  const { data } = json('sky', '--view', 'zodiac', ...coordinates, '--date', '2026-12-01', '--time', '00:00')
+  assert.equal(frame.rising.longitude, data.bhavas.ascendant)
+  for (const planet of frame.planets) {
+    const position = data.positions.find((point: { id: string }) => point.id === planet.id)
+    assert.equal(planet.longitude, position.longitude)
+    assert.equal(planet.houseFromRising, (position.sign - frame.rising.sign + 12) % 12 + 1)
+  }
+  for (const at of ['2027-01-01T00:00+05:30', '2026-12-01T01:00']) {
+    const result = cli(...args, '--at', at)
+    assert.equal(result.status, 1)
+    assert.equal(result.stdout, '')
+    assert.match(result.stderr, /--at/)
+  }
+})
+
 test('CLI publishes callable forms and can return one compact JSON line', () => {
   const result = cli('commands', '--compact')
   assert.equal(result.status, 0, result.stderr)
@@ -202,6 +221,11 @@ test('CLI daily Panchanga uses the web timeline and moment calculations', () => 
   assert.equal(result.instant, '2026-12-17T20:30:00.000Z')
   assert.deepEqual(result.moment, JSON.parse(JSON.stringify(calculatePanchangaMoment(new Date(result.instant), method, date.dayOfWeek % 7))))
   assert.deepEqual(result.day, calculateDailyPanchanga(date, bengaluru.timeZone, method, bengaluru))
+  assert.equal(result.chakra.instant, result.instant)
+  assert.equal(result.chakra.planets[1].longitude, result.moment.planets[1].longitude)
+  assert.equal(result.chakra.next.rising.phase, (result.chakra.rising.sign + 1) % 12)
+  assert.ok(result.chakra.next.nakshatra.instant > result.instant)
+  assert.ok(result.chakra.next.moonSign.instant > result.instant)
   assert.ok(result.ghatiTiming.sunrise < result.geometricSunrises[0])
   const { dinamana, periods } = result.apparentGhatis
   assert.equal(dinamana.sunrise, result.riseSet.sunrise[0])
@@ -220,6 +244,7 @@ test('CLI daily Panchanga uses the web timeline and moment calculations', () => 
 
   const skipped = json('daily-panchanga', '--date', '2011-12-30', '--lat', '-13.83', '--lon', '-171.75', '--time-zone', 'Pacific/Apia')
   assert.equal(skipped.moment, null)
+  assert.equal(skipped.chakra, null)
   assert.deepEqual(skipped.day.windows, [])
   assert.deepEqual(skipped.apparentGhatis, { dinamana: null, periods: [] })
 })

@@ -34,6 +34,24 @@ export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   ctx.fillRect(x - size, y - size, 2 * size, 2 * size)
 }
 
+export function space(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  glow(ctx, -width * 0.3, height * 0.25, width * 0.7, '#15407052')
+  glow(ctx, width * 0.35, -height * 0.25, width * 0.6, '#45357246')
+  let seed = 423
+  function random() {
+    seed = (1664525 * seed + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let i = 0; i < width * height / 440; i++) {
+    const x = (random() - 0.5) * width
+    const y = (random() - 0.5) * height
+    const power = random() ** 6
+    if (power > 0.94) glow(ctx, x, y, 5, '#92c4ff50')
+    ctx.fillStyle = 'rgba(204,224,255,' + (0.18 + power * 0.58) + ')'
+    ctx.fillRect(x, y, 0.7 + power, 0.7 + power)
+  }
+}
+
 const sprite = document.createElement('canvas')
 const surface = sprite.getContext('2d')!
 sprite.width = sprite.height = 96

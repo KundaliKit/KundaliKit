@@ -5,12 +5,33 @@ import { calculateDashas, calculatePratyantars } from '../src/astro/dasha.ts'
 import { gocharaRules, isGocharaFavourable, lordshipValue, ownedHouses, signLords, vedhaBy, type Graha } from '../src/astro/gochara.ts'
 import { calculatePlanetPositions } from '../src/astro/ephemeris.ts'
 import { generateHoroscope } from '../src/astro/horoscope.ts'
-import { allLayers, areaFit, areaRules, calculateOutlook, chandrashtama, conditionReasons, drivers, lifeAreas, natalPlanets, sampleSky } from '../src/astro/outlook.ts'
+import { allLayers, areaFit, areaRules, calculateOutlook, chandrashtama, conditionReasons, drivers, lifeAreas, natalPlanets, sampleSky, transitFrame } from '../src/astro/outlook.ts'
 import { factorBand } from '../src/outlook/format.ts'
 
 const report = generateHoroscope({ date: '1990-05-17', time: '08:30', latitude: 12.9716, longitude: 77.5946, method: 'true-lahiri' })
 const sky = sampleSky(Temporal.PlainYearMonth.from('2027-01'), 3, report.birth.timeZone, 'true-lahiri')
 const outlook = calculateOutlook(report, sky)
+
+test('Rashi Motion agrees with the monthly sky at noon and keeps the natal houses anchored', () => {
+  for (const month of outlook.months) {
+    const frame = transitFrame(report, month.asOf)
+    assert.equal(frame.birthMoon, outlook.moonSign)
+    assert.equal(frame.birthLagna, outlook.ascendantSign)
+    assert.equal(frame.planets.length, 9)
+    assert.deepEqual(frame.planets.map(({ id, longitude, sign, retrograde }) =>
+      ({ id, longitude, sign, retrograde })), month.sky)
+    for (const transit of month.transits) {
+      const point = frame.planets.find(planet => planet.id === transit.id)!
+      assert.equal(point.houseFromMoon, transit.houseFromMoon)
+      assert.equal(point.houseFromLagna, transit.houseFromLagna)
+    }
+  }
+  const birth = transitFrame(report, report.birth.instant)
+  assert.equal(birth.rising.sign, outlook.ascendantSign)
+  assert.equal(birth.planets.find(planet => planet.id === 'moon')!.houseFromMoon, 1)
+  for (const planet of birth.planets) assert.equal(planet.houseFromRising, planet.houseFromLagna)
+})
+
 const houses = (values: Partial<Record<Graha, number>>) =>
   ({ sun: 0, moon: 0, mars: 0, mercury: 0, jupiter: 0, venus: 0, saturn: 0, rahu: 0, ketu: 0, ...values })
 

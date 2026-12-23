@@ -4,14 +4,16 @@ import { maxBirthYear, minBirthYear } from '../astro/birth.ts'
 import { calculateBirthTiming } from '../astro/birth-panchanga.ts'
 import { calculateVedicDayClock } from '../astro/day-segments.ts'
 import type { AyanamsaSelection } from '../astro/ayanamsa.ts'
+import { civilDayWindows } from '../astro/civil-days.ts'
 import type { PlanetId } from '../astro/ephemeris.ts'
 import { millisecondsPerVipala, splitVedicTime } from '../astro/ghati-time.ts'
 import { calculateDailyPanchanga, calculatePanchangaMoment, panchangaDateSample } from '../astro/panchanga-moment.ts'
+import { livePanchangaSample, lunarChanges, rashiChanges } from '../astro/rashi.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
 import DailyLocationPanel, { type DailyLocationSelection } from '../calculator/DailyLocationPanel.tsx'
 import { calendarMessages } from '../calendar/calendarLanguage.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
-import type { DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
+import type { ChartStyle, DateFormat, Digits, TimeFormat } from '../settings/settings.ts'
 import { birthPanchangaWords } from '../shared/birthPanchangaLanguage.ts'
 import { formatClockTime } from '../shared/clockTime.ts'
 import { localizeDigits } from '../shared/digits.ts'
@@ -28,6 +30,7 @@ import { mobileMessages } from './mobileLanguage.ts'
 import { parseMobileDate, withBackLink } from './mobileRoute.ts'
 
 const CalendarMonth = memo(lazy(() => import('../calendar/CalendarMonth.tsx')))
+const LiveRashiChakra = memo(lazy(() => import('./LiveRashiChakra.tsx')))
 
 const firstDate = Temporal.PlainDate.from({ year: minBirthYear, month: 1, day: 1 })
 const lastDate = Temporal.PlainDate.from({ year: maxBirthYear, month: 12, day: 31 })
@@ -42,10 +45,11 @@ interface Props {
   digits: Digits
   dateFormat: DateFormat
   timeFormat: TimeFormat
+  chartStyle: ChartStyle
   method: AyanamsaSelection
 }
 
-export default function MobileAstro({ view, pageHash, date: requestedDate, dailyLocation, language, digits, dateFormat, timeFormat, method }: Props) {
+export default function MobileAstro({ view, pageHash, date: requestedDate, dailyLocation, language, digits, dateFormat, timeFormat, method, chartStyle }: Props) {
   const [now, setNow] = useState(Date.now)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const calendarId = useId()
@@ -64,8 +68,15 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
   const date = parsedDate ?? today
   const dateKey = date.toString()
   const current = date.equals(today)
-  const liveMinute = current ? Math.floor(now / 60_000) * 60_000 : null
-  const epoch = useMemo(() => liveMinute ?? panchangaDateSample(Temporal.PlainDate.from(dateKey), zone)?.getTime(), [dateKey, liveMinute, zone])
+  const windows = useMemo(() => current && view !== 'clock' && location
+    ? civilDayWindows(Temporal.PlainDate.from(dateKey), 1, zone)[0] : [], [current, dateKey, zone, location, view])
+  const todayWindow = windows.find(({ start, end }) => start <= now && now < end)
+  const changes = useMemo(() => view === 'home' && todayWindow && location
+    ? rashiChanges(todayWindow.start, todayWindow.end, location, method) : null, [view, todayWindow, location, method])
+  const lunar = useMemo(() => changes ?? (todayWindow && lunarChanges(todayWindow.start, todayWindow.end, method)),
+    [changes, todayWindow, method])
+  const liveSample = lunar ? livePanchangaSample(now, lunar) : current ? Math.floor(now / 60_000) * 60_000 : null
+  const epoch = useMemo(() => liveSample ?? panchangaDateSample(Temporal.PlainDate.from(dateKey), zone)?.getTime(), [dateKey, liveSample, zone])
 
   useEffect(() => {
     const update = () => setNow(Date.now())
@@ -164,6 +175,11 @@ export default function MobileAstro({ view, pageHash, date: requestedDate, daily
 
     {view === 'home' && <>
       {card}
+      {location && todayWindow && changes && <Suspense fallback={<p className="panel mobile-inset" role="status">{copy.working}</p>}>
+        <LiveRashiChakra key={`${todayWindow.start}-${location.latitude}-${location.longitude}-${zone}`}
+          window={todayWindow} changes={changes} location={location} place={place.place} method={method}
+          language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat} chartStyle={chartStyle} />
+      </Suspense>}
       <section className="home-tools" aria-label={words.destinations}>
         <div className="mobile-shortcuts">
           <a className="panel mobile-shortcut home-create" href="#horoscope">

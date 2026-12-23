@@ -15,6 +15,7 @@ export const options = {
   month: text('YYYY-MM'), year: text('YYYY'), 'visible-only': flag,
   view: text('sky|zodiac|system'), orbits: { ...flag, requires: { view: 'system' } },
   from: text('YYYY-MM'), months: text('1-24'), layers: text('promise,period,transit,vedha,ashtakavarga|none'), drivers: flag,
+  at: text('ISO-8601-with-offset'),
   ghati: text('N'), vighati: text('0-59'), vipala: text('0-59'),
 } as const
 
@@ -55,7 +56,7 @@ export const commands = {
   'vedic-clock': locatedForms(form(date, zone), form(moment, momentOptions), form(now, zone)),
   ghati: locatedForms(form(moment, momentOptions), form(['date', 'ghati'], [...zone, 'vighati', 'vipala']), form(now, zone)),
   sky: locatedForms(form(moment, [...momentOptions, ...method, 'view', 'orbits'])),
-  outlook: locatedForms(form([...moment, 'from'], [...momentOptions, ...method, 'months', 'layers', 'drivers'])),
+  outlook: locatedForms(form([...moment, 'from'], [...momentOptions, ...method, 'months', 'layers', 'drivers', 'at'])),
   timezone: locatedForms(form([], zone), form(moment, momentOptions)),
   profile: [form(['profile']), form(['profile', 'write'])],
   commands: [form([])],

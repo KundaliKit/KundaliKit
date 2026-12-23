@@ -14,6 +14,14 @@ The **Outlook** tab of a horoscope report shows 12 months at a time. It is on sc
 
 Every month is read at local noon on its **1st**, in the birthplace time zone: the transit signs, retrograde state, Vedha and the running Dasha, Bhukti and Pratyantar. A planet or period that changes later (up to noon on the next 1st) is listed under "Changes this month" and counts from the next month; a change before noon on the 1st is already in that month's reading. In the month of birth the periods are read from the birth instant, while the transits are still those of the 1st. The planet tracks show the same readings, one column per month. The Moon's Vedha is left out, because the Moon changes sign about every two days.
 
+## Rashi Motion
+
+Open **Outlook → Rashi Motion** to see all nine grahas, including the Moon. The current month opens live. Other months open at local noon on the first day. Select a planet, drag the timeline or play through the selected calendar month. The clock uses the birthplace time zone and displays the UTC offset, including during repeated hours. Playback stops at the end of the month. Press Play again to restart.
+
+Each frame uses the horoscope's ayanamsa at the displayed instant. The angle from Earth shows the sidereal longitude. Planet sizes and distances are illustrative, and nearby markers move apart along their rays. Signs run counterclockwise. **Birth Lagna** fixes house 1 at the birth ascendant sign on the left. **Rising Lagna** aligns the current ascendant at the birthplace with the left pointer. Its whole sign is house 1. The adjoining Kundali uses the selected reference, and the Moon count always starts at the natal Moon sign.
+
+Playback leaves the monthly scores, Wheel and Kundali snapshots unchanged.
+
 ## Scores
 
 Each of seven life areas is scored from −1 to +1. **Overall** is the average of the seven. Bands: ±0.05 for supportive or careful, ±0.15 for very supportive or extra care.

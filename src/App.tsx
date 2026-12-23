@@ -366,7 +366,7 @@ export default function App({ appearance }: { appearance: Appearance }) {
         dateFormat={dateFormat} onChangeDateFormat={changeDateFormat} timeFormat={timeFormat} onChangeTimeFormat={changeTimeFormat} chartStyle={chartStyle} onChangeChartStyle={changeChartStyle} />}
       {astroView && <Suspense fallback={loadingPage}>
         <MobileAstro key={astroView === 'planets' ? pageHash : astroView} view={astroView}
-          pageHash={pageHash} date={astroView === 'planets' ? routeDate : subroute} dailyLocation={locationSelection}
+          pageHash={pageHash} date={astroView === 'planets' ? routeDate : subroute} dailyLocation={locationSelection} chartStyle={chartStyle}
           language={language} digits={digits} dateFormat={dateFormat} timeFormat={timeFormat}
           method={resolveAyanamsa(defaultAyanamsa, customAyanamsas)} />
       </Suspense>}

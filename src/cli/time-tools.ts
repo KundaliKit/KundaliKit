@@ -8,6 +8,7 @@ import { calculateGhatiTiming, geometricSunrisesOnDate, resolveGhatiReading, typ
 import { splitVedicTime } from '../astro/ghati-time.ts'
 import { calculateDailyPanchanga, calculatePanchangaMoment, dailyPanchangaGhatis, panchangaDateSample } from '../astro/panchanga-moment.ts'
 import { calculateRiseSet } from '../astro/rise-set.ts'
+import { nextRashiChanges, rashiChanges, rashiFrame } from '../astro/rashi.ts'
 import { ghatiMessages } from '../ghati/ghatiLanguage.ts'
 import type { Language } from '../shared/language.ts'
 
@@ -34,9 +35,14 @@ export function dailyPanchanga(selection: DateSelection, location: SunriseLocati
   const { timeZone, latitude, longitude } = location
   const day = calculateDailyPanchanga(date, timeZone, method, location)
   const riseSet = calculateRiseSet(date.toString(), location)
+  const window = day.windows.find(({ start, end }) => instant && start <= instant.getTime() && instant.getTime() < end)
   return {
     mode: 'daily-panchanga', date, location, method, instant,
     moment: instant && calculatePanchangaMoment(instant, method, date.dayOfWeek % 7),
+    chakra: instant && window ? {
+      ...rashiFrame(instant, location, method),
+      next: nextRashiChanges(rashiChanges(window.start, window.end, location, method), instant.getTime()),
+    } : null,
     day, riseSet,
     apparentGhatis: dailyPanchangaGhatis(date, location, riseSet, day.periods),
     geometricSunrises: geometricSunrisesOnDate(date, location),

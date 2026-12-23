@@ -30,6 +30,7 @@ const sections = ['summary', 'charts', 'tables', 'strengths', 'periods', 'outloo
 type ReportSection = (typeof sections)[number]
 
 interface ChartProps {
+  highlight?: ChartPlacement['id']
   title?: string
   note?: string
   division?: DivisionalChart['division']
@@ -72,7 +73,7 @@ function NorthChartOutline() {
   </svg>
 }
 
-function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseNumbers = false }: ChartProps) {
+export function Chart({ title, note, division, placements, labels, shortLabels, words, degrees, style, formatNumber, houseLabel, houseNumbers = false, highlight }: ChartProps) {
   const ascendant = placements.find(({ id }) => id === 'ascendant')?.cell
   if (style === 'north' && ascendant !== undefined) {
     const houses = northChartHouses(placements)
@@ -99,7 +100,7 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
             style={{ left: `${(x > 200 ? x - extraWidth : x) / 4}%`, top: `${(y + extraWidth) / 4}%`, width: `${width / 4}%`, height: `${height / 4}%` }}>
             <span className="north-sign">{formatNumber(cell + 1)}</span>
             <span className={`north-planets${stackedDegrees ? ' stacked-degrees' : ''}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, fontSize }}>
-              {points.map(({ id }) => <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>
+              {points.map(({ id }) => <abbr key={id} data-highlight={id === highlight || undefined} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`}>
                 {words.planetShort[id]}{degrees?.[id] && <span>{stackedDegrees ? '' : ' '}{degrees[id]}</span>}
               </abbr>)}
             </span>
@@ -126,7 +127,7 @@ function Chart({ title, note, division, placements, labels, shortLabels, words, 
                 </> : labels[cell]}
               </span>
               <span className="chart-planets">{placements.filter((placement) => placement.cell === cell).map(({ id }) => (
-                <abbr key={id} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`} aria-label={`${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>
+                <abbr key={id} data-highlight={id === highlight || undefined} title={`${words.planets[id]}${degrees?.[id] ? ` · ${degrees[id]}` : ''}`} aria-label={`${words.planets[id]}${degrees?.[id] ? ` ${degrees[id]}` : ''}`}>{words.planetShort[id]}{degrees?.[id] && ` ${degrees[id]}`}</abbr>
               ))}</span>
             </div>
           )
@@ -376,7 +377,7 @@ export default function Report({ report, language, digits, dateFormat, timeForma
         <section className={`${active('outlook')} report-outlook`} {...panelProps('outlook')}>
           {section === 'outlook' && <Suspense fallback={<p className="hint">{copy.working}</p>}>
             <Outlook report={report} language={language} locale={locale} dateFormat={dateFormat} timeFormat={timeFormat}
-              renderChart={(title, placements) => <Chart title={title} placements={placements} labels={words.signs} shortLabels={words.signShort}
+              renderChart={(title, placements, highlight) => <Chart title={title} placements={placements} highlight={highlight} labels={words.signs} shortLabels={words.signShort}
                 words={words} style={chartStyle} formatNumber={number.format} houseLabel={copy.house} />} />
           </Suspense>}
         </section>

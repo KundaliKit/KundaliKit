@@ -1,5 +1,7 @@
 export const mobileMessages = {
   en: {
+    chakra: { title: 'Live Rashi Chakra', explore: 'Explore Time', back: 'Back to Now', lagna: 'Lagna', next: 'Next Change',
+      position: 'Position', kundali: 'Kundali', second: 's', simulation: 'Playback' },
     home: 'Home', todayPanchanga: 'Today’s Panchanga', panchanga: 'Panchanga', clock: 'Vedic Clock',
     destinations: 'Explore', more: 'More', navigation: 'App Navigation', back: 'Back',
     tools: 'Calculation Tools', preferences: 'Preferences and Reference',
@@ -28,6 +30,8 @@ export const mobileMessages = {
     monthView: 'Month', dayList: 'Daily List',
   },
   hi: {
+    chakra: { title: 'लाइव राशि चक्र', explore: 'समय बदलें', back: 'अभी पर लौटें', lagna: 'लग्न', next: 'अगला बदलाव',
+      position: 'स्थिति', kundali: 'कुंडली', second: 'से.', simulation: 'समय दर्शन' },
     home: 'होम', todayPanchanga: 'आज का पंचांग', panchanga: 'पंचांग', clock: 'वैदिक घड़ी',
     destinations: 'अन्वेषण', more: 'अन्य', navigation: 'ऐप नेविगेशन', back: 'वापस',
     tools: 'गणना उपकरण', preferences: 'प्राथमिकताएँ और संदर्भ',
@@ -56,6 +60,8 @@ export const mobileMessages = {
     monthView: 'महीना', dayList: 'दैनिक सूची',
   },
   kn: {
+    chakra: { title: 'ಲೈವ್ ರಾಶಿ ಚಕ್ರ', explore: 'ಸಮಯ ಬದಲಿಸಿ', back: 'ಈಗಕ್ಕೆ ಮರಳಿ', lagna: 'ಲಗ್ನ', next: 'ಮುಂದಿನ ಬದಲಾವಣೆ',
+      position: 'ಸ್ಥಿತಿ', kundali: 'ಕುಂಡಲಿ', second: 'ಸೆ.', simulation: 'ಸಮಯ ವೀಕ್ಷಣೆ' },
     home: 'ಮುಖಪುಟ', todayPanchanga: 'ಇಂದಿನ ಪಂಚಾಂಗ', panchanga: 'ಪಂಚಾಂಗ', clock: 'ವೈದಿಕ ಗಡಿಯಾರ',
     destinations: 'ಅನ್ವೇಷಿಸಿ', more: 'ಇನ್ನಷ್ಟು', navigation: 'ಆ್ಯಪ್ ಸಂಚರಣೆ', back: 'ಹಿಂದೆ',
     tools: 'ಗಣನಾ ಸಾಧನಗಳು', preferences: 'ಆದ್ಯತೆಗಳು ಮತ್ತು ಉಲ್ಲೇಖ',
