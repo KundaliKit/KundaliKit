@@ -24,6 +24,7 @@ interface EclipseCopy {
   coverSun: string
   coverMoon: string
   worldwide: string
+  peakTime: (time: string) => string
   worldwideTime: (time: string) => string
   timings: (place: string) => string
   ghatiOrigin: string
@@ -56,6 +57,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     summary: (year, total, solar, lunar, visible) => `${total} eclipses in ${year}: ${solar} solar · ${lunar} lunar · ${visible} visible here`,
     rashi: 'Rashi', coverSun: 'Sun covered here', coverMoon: 'Moon inside the umbra', worldwide: 'Worldwide',
     worldwideTime: time => `${time} (greatest eclipse worldwide)`,
+    peakTime: time => `Maximum at ${time}`,
     timings: place => `Timings and Details at ${place}`, belowHorizon: 'below the horizon',
     ghatiOrigin: 'Ghati–Vighati from the preceding geometric sunrise.',
     eclipseDuration: 'Sparsha to Moksha',
@@ -86,6 +88,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     summary: (year, total, solar, lunar, visible) => `${year} में ${total} ग्रहण: ${solar} सूर्य · ${lunar} चंद्र · ${visible} यहाँ दिखाई देंगे`,
     rashi: 'राशि', coverSun: 'यहाँ ढका सूर्य', coverMoon: 'छाया में चंद्रमा', worldwide: 'विश्वभर में',
     worldwideTime: time => `${time} (विश्वभर में अधिकतम ग्रहण)`,
+    peakTime: time => `अधिकतम ग्रहण ${time}`,
     timings: place => `${place} में समय और विवरण`, belowHorizon: 'क्षितिज के नीचे',
     ghatiOrigin: 'पिछले ज्यामितीय सूर्योदय से घटी–विघटी।',
     eclipseDuration: 'स्पर्श से मोक्ष तक',
@@ -116,6 +119,7 @@ export const eclipseMessages: Record<Language, EclipseCopy> = {
     summary: (year, total, solar, lunar, visible) => `${year}ರಲ್ಲಿ ${total} ಗ್ರಹಣಗಳು: ${solar} ಸೂರ್ಯ · ${lunar} ಚಂದ್ರ · ${visible} ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ`,
     rashi: 'ರಾಶಿ', coverSun: 'ಇಲ್ಲಿ ಆವರಿಸಿದ ಸೂರ್ಯ', coverMoon: 'ನೆರಳಿನಲ್ಲಿರುವ ಚಂದ್ರ', worldwide: 'ವಿಶ್ವದಾದ್ಯಂತ',
     worldwideTime: time => `${time} (ವಿಶ್ವದಾದ್ಯಂತ ಗರಿಷ್ಠ ಗ್ರಹಣ)`,
+    peakTime: time => `ಗರಿಷ್ಠ ಗ್ರಹಣ ${time}`,
     timings: place => `${place} ದಲ್ಲಿ ಸಮಯ ಮತ್ತು ವಿವರಗಳು`, belowHorizon: 'ದಿಗಂತದ ಕೆಳಗೆ',
     ghatiOrigin: 'ಹಿಂದಿನ ಜ್ಯಾಮಿತೀಯ ಸೂರ್ಯೋದಯದಿಂದ ಘಟಿ–ವಿಘಟಿ.',
     eclipseDuration: 'ಸ್ಪರ್ಶದಿಂದ ಮೋಕ್ಷದವರೆಗೆ',

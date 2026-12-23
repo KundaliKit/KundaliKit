@@ -14,7 +14,7 @@ import { messages, terms, type Language } from '../shared/language.ts'
 import AppPage from '../shared/AppPage.tsx'
 import { displayedCoverage, headlinePeak } from './eclipseDisplay.ts'
 import { eclipseMessages } from './eclipseLanguage.ts'
-import LunarEclipseDetails from './LunarEclipseDetails.tsx'
+import LunarEclipseDetails, { LunarEclipseDiagram } from './LunarEclipseDetails.tsx'
 import './eclipses.css'
 
 interface Props {
@@ -118,13 +118,38 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
         const title = `${words.types[eclipse.localType ?? eclipse.type]} ${eclipse.body === 'sun' ? words.solar : words.lunar}`
         const completed = Math.max(eclipse.peak, ...eclipse.contacts.map(contact => contact.time)) < now
         const headingId = `eclipse-${eclipse.peak}`
+
+        function contactTime(time: number) {
+          const local = localAt(time)
+          const otherDay = !local.toPlainDate().equals(peak.toPlainDate())
+          return <time dateTime={new Date(time).toISOString()}>
+            {otherDay && `${formatDateParts(local, dateFormat, locale)} `}{clock(local, 'medium')}
+          </time>
+        }
+
+        function diagramContactTime(time: number) {
+          const local = localAt(time).round({ smallestUnit: 'minute', roundingMode: 'halfExpand' })
+          return <time className="eclipse-shadow-time" dateTime={new Date(time).toISOString()}>
+            <span>{formatDateParts(local, dateFormat, locale)}</span>{' '}
+            <span>{clock(local)}</span>
+          </time>
+        }
+
+        const facts = <dl className="eclipse-facts">
+          <div><dt>{words.rashi}</dt><dd>{lunar.signs[eclipse.sign]}</dd></div>
+          <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[eclipse.nakshatra]} · {copy.pada} {number.format(eclipse.pada)}</dd></div>
+          {eclipse.localType && <div><dt>{words.worldwide}</dt><dd>{words.types[eclipse.type]}</dd></div>}
+          {eclipse.obscuration !== null && <div>
+            <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(displayedCoverage(eclipse, eclipse.obscuration))}</dd></div>}
+        </dl>
+
         return <li key={eclipse.peak}>
           <article className="panel eclipse-card" aria-labelledby={headingId} data-visibility={eclipse.visibility}>
-            <header>
-              <span className="eclipse-icon" data-body={eclipse.body} data-type={eclipse.localType ?? eclipse.type} aria-hidden="true" />
+            <header data-diagram={!!lunarDetails || undefined}>
+              {!lunarDetails && <span className="eclipse-icon" data-body={eclipse.body} data-type={eclipse.localType ?? eclipse.type} aria-hidden="true" />}
               <div>
                 <h3 id={headingId}>{title}</h3>
-                <p>{peak.toPlainDate().toLocaleString(locale, { weekday: 'short' })}, {formatDateParts(peak, dateFormat, locale)} · {headline.worldwide ? words.worldwideTime(clock(peak)) : clock(peak)}{headline.belowHorizon && ` (${words.belowHorizon})`}</p>
+                <p>{peak.toPlainDate().toLocaleString(locale, { weekday: 'short' })}, {formatDateParts(peak, dateFormat, locale)} · {headline.worldwide ? words.worldwideTime(clock(peak)) : words.peakTime(clock(peak))}{headline.belowHorizon && ` (${words.belowHorizon})`}</p>
               </div>
               <span className="eclipse-badges">
                 {eclipse.peak === nextPeak && <span className="eclipse-badge" data-kind="next">{words.next}</span>}
@@ -132,37 +157,33 @@ function EclipseYear({ place, location, language, digits, dateFormat, timeFormat
                 <span className="eclipse-badge" data-visibility={eclipse.visibility}>{visibility[eclipse.visibility]}</span>
               </span>
             </header>
-            <dl className="eclipse-facts">
-              <div><dt>{words.rashi}</dt><dd>{lunar.signs[eclipse.sign]}</dd></div>
-              <div><dt>{copy.nakshatra}</dt><dd>{lunar.nakshatras[eclipse.nakshatra]} · {copy.pada} {number.format(eclipse.pada)}</dd></div>
-              {eclipse.localType && <div><dt>{words.worldwide}</dt><dd>{words.types[eclipse.type]}</dd></div>}
-              {eclipse.obscuration !== null && <div>
-                <dt>{eclipse.body === 'sun' ? words.coverSun : words.coverMoon}</dt><dd>{percent.format(displayedCoverage(eclipse, eclipse.obscuration))}</dd></div>}
-            </dl>
+            {lunarDetails && start && end ? <LunarEclipseDiagram details={lunarDetails} language={language} locale={locale}
+              total={eclipse.type === 'total'} duration={durationLabel(end.time - start.time)}
+              sparshaTime={<>{diagramContactTime(start.time)}{start.altitude <= 0 && <small>{words.belowHorizon}</small>}</>}
+              mokshaTime={<>{diagramContactTime(end.time)}{end.altitude <= 0 && <small>{words.belowHorizon}</small>}</>}
+            /> : facts}
             {eclipse.contacts.length > 0 && <details className="eclipse-timings">
               <summary>{words.timings(place)}</summary>
               {sunrises.some(Boolean) && <p className="eclipse-timing-note">{words.ghatiOrigin}</p>}
               <ol>
                 {eclipse.contacts.map((contact, index) => {
-                  const time = localAt(contact.time)
-                  const otherDay = !time.toPlainDate().equals(peak.toPlainDate())
                   const sunrise = sunrises[index]
                   return <li key={contact.id} data-peak={contact.id === 'peak' || undefined} data-below={contact.altitude <= 0 || undefined}>
                     <span>{contactLabel(eclipse, contact.id)}</span>
-                    <span className="eclipse-time"><time dateTime={new Date(contact.time).toISOString()}>
-                      {otherDay && `${formatDateParts(time, dateFormat, locale)} `}{clock(time, 'medium')}
-                    </time>
+                    <span className="eclipse-time">{contactTime(contact.time)}
                       {sunrise && <small>{ghati(contact.time - sunrise.getTime())}</small>}
                       {contact.altitude <= 0 && <small>{words.belowHorizon}</small>}</span>
                   </li>
                 })}
               </ol>
-              {duration !== null && <dl className="eclipse-facts eclipse-duration">
-                <div><dt>{words.eclipseDuration}</dt><dd>{durationLabel(duration)}</dd></div>
+              {((!lunarDetails && duration !== null) || totality !== null) && <dl className="eclipse-facts eclipse-duration">
+                {!lunarDetails && duration !== null && <div><dt>{words.eclipseDuration}</dt><dd>{durationLabel(duration)}</dd></div>}
                 {totality !== null && <div><dt>{words.totalityDuration}</dt><dd>{durationLabel(totality)}</dd></div>}
               </dl>}
-              {lunarDetails && <LunarEclipseDetails details={lunarDetails} language={language} locale={locale}
-                dateFormat={dateFormat} timeZone={zone} />}
+              {lunarDetails && <div className="eclipse-lunar-details">
+                {facts}
+                <LunarEclipseDetails details={lunarDetails} language={language} locale={locale} dateFormat={dateFormat} timeZone={zone} />
+              </div>}
             </details>}
           </article>
         </li>
